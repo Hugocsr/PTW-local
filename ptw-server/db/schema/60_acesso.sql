@@ -121,6 +121,30 @@ begin
   return n;
 end $$;
 
+-- ---------- Minuto do sistema (SPEC 021) ----------
+-- Com várias instâncias da API (Vercel), cada uma tem o seu relógio de 1 minuto; só a primeira que
+-- chega depois do intervalo faz o trabalho (expirar PTs e sessões, varrer análises). Uma linha por
+-- unidade, atualizada atomicamente: quem perde a corrida recebe falso e não faz nada.
+create table ptw.system_tick (
+  unit_id uuid primary key references ptw.unit (id),
+  last_at timestamptz not null
+);
+
+create function ptw.tick_claim(p_every_ms integer) returns boolean
+  language plpgsql as $$
+declare ok boolean;
+begin
+  if ptw.current_unit() is null or p_every_ms < 1000 then
+    raise exception 'Minuto do sistema: contexto ou intervalo inválido' using errcode = 'PTW14';
+  end if;
+  -- Folga de 2 s: as instâncias não batem o minuto no mesmo instante.
+  insert into ptw.system_tick as t (unit_id, last_at) values (ptw.current_unit(), clock_timestamp())
+  on conflict (unit_id) do update set last_at = excluded.last_at
+    where t.last_at <= clock_timestamp() - make_interval(secs => greatest(p_every_ms - 2000, 0) / 1000.0)
+  returning true into ok;
+  return coalesce(ok, false);
+end $$;
+
 -- ---------- Idempotência da API ----------
 -- Uma linha por Idempotency-Key e pessoa: a operação, o SHA-256 do pedido e a resposta. A chave é
 -- reservada na MESMA transação da escrita (idempotency_begin) e a resposta entra antes do commit
@@ -440,7 +464,7 @@ begin
     'stage', 'sign_slot', 'separation', 'form_snapshot', 'permit_counter', 'permit', 'permit_asset', 'permit_team',
     'permit_answer', 'blob', 'attachment', 'visual_analysis', 'visual_review', 'unit_integration', 'permit_revision', 'permit_extension', 'permit_revalidation', 'signature',
     'appearance', 'appearance_asset', 'person_group', 'person_group_member', 'access_profile', 'person_group_profile', 'person_group_scope', 'delegation', 'api_session', 'api_idempotency', 'login_attempt',
-    'audit_event', 'audit_head', 'audit_anchor', 'audit_export', 'audit_archive']
+    'audit_event', 'audit_head', 'audit_anchor', 'audit_export', 'audit_archive', 'system_tick']
   loop
     execute format('alter table ptw.%I enable row level security', t);
     execute format('create policy unit_isolation on ptw.%I using (unit_id = (select ptw.current_unit()))
@@ -499,6 +523,7 @@ grant insert, update, delete on ptw.permit_asset, ptw.permit_team, ptw.permit_an
 grant insert on ptw.visual_review to ptw_app;
 grant insert, update (status, result, raw, error_code, finished_at, provider_key, provider_analysis_id, provider_model, provider_version) on ptw.visual_analysis to ptw_app;
 grant insert, update (enabled, last_test_at, last_test_ok) on ptw.unit_integration to ptw_app;
+grant insert, update (last_at) on ptw.system_tick to ptw_app;
 grant insert on ptw.form_snapshot, ptw.blob, ptw.attachment, ptw.permit_revision, ptw.permit_extension, ptw.permit_revalidation to ptw_app;
 -- Assinatura: inclui; da linha, só anula.
 grant insert, update (voided_at, voided_reason) on ptw.signature to ptw_app;

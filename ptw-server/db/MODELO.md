@@ -301,6 +301,7 @@ Apoio à conferência humana; o banco não conhece o provedor. Resultado CANÔNI
 | Tabela | Papel |
 |---|---|
 | `unit_integration` | `(unit_id, key)`: `visao` habilitada ou não na unidade, último teste. Nunca guarda credencial |
+| `system_tick` | `(unit_id)`: quando foi feito o último trabalho do minuto (expirar PTs e sessões, varrer análises). `ptw.tick_claim(ms)` deixa só uma instância da API fazer cada minuto (SPEC 021) |
 | `visual_analysis` | Uma linha por pedido (foto `attachment_id`, cópia enviada `sent_sha256`). Só-inclusão, exceto a transição única `pendente` → `concluida`/`falhou` (código canônico: `indisponivel`, `foto_recusada`, `tempo_esgotado`, `limite_de_uso`, `desligada`, `resposta_invalida`, `interrompida`) |
 | `visual_review` | Conferência humana (`confirmado`/`descartado`), só-inclusão; vale a mais recente por `(analysis_id, evaluation_key)`. `nova_foto` = manter a foto apesar da sugestão de refazer |
 

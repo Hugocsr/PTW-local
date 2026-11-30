@@ -656,6 +656,34 @@ describe("sistema", () => {
     expect(driver.ended).toBe(true)
   })
 
+  it("várias instâncias (deploy): iniciada uma vez por deploy, parada não é gravada", async () => {
+    t = await start({ config: { deployId: "dpl_teste" } })
+    t.driver.on(/from ptw\.audit_event/, [])
+    expect(await recordStarted(t.app.ptw)).toBe(true)
+    const lock = t.driver.find(/pg_advisory_xact_lock/)
+    expect(lock).toHaveLength(1)
+    expect(lock[0]!.statement.params).toEqual(["dpl_teste"])
+    const on = t.driver.find(/sistema\.servidor\.iniciado'/)
+    expect(JSON.parse(String(on.at(-1)!.statement.params[0]))).toMatchObject({ deploy: "dpl_teste" })
+    // Outra instância do mesmo deploy encontra o evento e não grava de novo.
+    t.driver.on(/from ptw\.audit_event/, [{ one: 1 }])
+    expect(await recordStarted(t.app.ptw)).toBe(false)
+    expect(t.driver.find(/select ptw\.audit_system\('sistema\.servidor\.iniciado'/)).toHaveLength(1)
+    await recordStopped(t.app.ptw)
+    expect(t.driver.find(/sistema\.servidor\.parado/)).toHaveLength(0)
+  })
+
+  it("o minuto que outra instância já fez: só confere o relógio", async () => {
+    t = await start()
+    t.driver.on(/ptw\.tick_claim\(/, [{ ok: false }])
+    const out = await tick(t.app.ptw, { driftRecordedAt: null })
+    expect(out).toMatchObject({ claimed: false, expired: 0 })
+    expect(t.driver.find(/ptw\.expire_due\(/)).toHaveLength(0)
+    expect(t.driver.find(/ptw\.session_expire\(/)).toHaveLength(0)
+    expect(t.driver.find(/clock_timestamp\(\) as now/)).toHaveLength(1)
+    expect(t.driver.find(/ptw\.tick_claim\(/)[0]!.statement.params).toEqual([60_000])
+  })
+
   it("o minuto da API expira as PTs vencidas, como sistema", async () => {
     t = await start()
     t.driver.on(/select ptw\.expire_due\(/, [{ n: 3 }])
@@ -844,6 +872,23 @@ describe.skipIf(!HAS_DB)("com banco (PostgreSQL de verdade, como ptw_api)", () =
       const rows = await events(action)
       expect(rows.at(-1), action).toMatchObject({ ok: true, actor_id: null, auth: "sistema" })
     }
+  })
+
+  it("várias instâncias no banco de verdade: um minuto por vez e uma \"API iniciada\" por deploy", async () => {
+    await db.owner`delete from ptw.system_tick where unit_id = ${T_UNIT}`
+    const first = await tick(app.ptw, { driftRecordedAt: null })
+    const second = await tick(app.ptw, { driftRecordedAt: null })
+    expect([first.claimed, second.claimed]).toEqual([true, false])
+    const multi = { ...app.ptw, config: { ...app.ptw.config, deployId: `dpl_${Date.now()}` } }
+    const before = (await events("sistema.servidor.iniciado")).length
+    const runs = await Promise.all([recordStarted(multi), recordStarted(multi), recordStarted(multi)])
+    expect(runs.filter(Boolean)).toHaveLength(1)
+    const after = await events("sistema.servidor.iniciado")
+    expect(after.length).toBe(before + 1)
+    expect(after.at(-1)!.data).toMatchObject({ deploy: multi.config.deployId })
+    const stoppedBefore = (await events("sistema.servidor.parado")).length
+    await recordStopped(multi)
+    expect((await events("sistema.servidor.parado")).length).toBe(stoppedBefore)
   })
 
   it("GET /events recebe o NOTIFY do banco quando a trilha ganha um evento", async () => {

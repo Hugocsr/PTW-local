@@ -49,6 +49,11 @@ export interface Config {
   checkResponses: boolean
   openapiPath: string
   version: string
+  /**
+   * Implantação com várias instâncias (Vercel): o id do deploy. Com ele, "API iniciada" é gravada uma
+   * vez por deploy e "API parada" não é gravada (instâncias sobem e descem o tempo todo). Nulo = um processo só.
+   */
+  deployId: string | null
   /** Tamanho máximo do corpo JSON. */
   bodyLimit: number
   logLevel: string
@@ -110,6 +115,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     checkResponses: env.PTW_CHECK_RESPONSES === "1",
     openapiPath: env.PTW_OPENAPI ?? defaultOpenapiPath(),
     version: env.PTW_API_VERSION ?? "1.0.0-fase1",
+    deployId: (env.PTW_DEPLOY_ID ?? env.VERCEL_DEPLOYMENT_ID)?.trim() || null,
     bodyLimit: int(env.PTW_BODY_LIMIT, 8 * 1024 * 1024),
     logLevel: env.PTW_LOG_LEVEL ?? "info",
     vision: loadVision(env),

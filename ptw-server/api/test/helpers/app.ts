@@ -41,6 +41,7 @@ export function testConfig(over: Partial<Config> = {}): Config {
     checkResponses: true,
     openapiPath: defaultOpenapiPath(),
     version: "teste",
+    deployId: null,
     bodyLimit: 1024 * 1024,
     logLevel: "silent",
     vision: { provider: "none", url: null, token: () => null, timeoutMs: 1000, hasToken: () => false },
@@ -59,6 +60,8 @@ interface FakePerson {
 
 /** Cadastro mínimo do driver falso: uma unidade e duas pessoas (Bia com a conta desativada). */
 export function seedFake(driver: FakeDriver): { people: Map<string, FakePerson> } {
+  // O minuto do sistema: sem concorrência no driver falso, esta instância sempre ganha.
+  driver.on(/ptw\.tick_claim\(/, [{ ok: true }])
   const people = new Map<string, FakePerson>([
     [ANA, { id: ANA, name: "Ana Souza", login: "ana", enabled: true, status: "ativo", account_expires: null }],
     [BIA, { id: BIA, name: "Bia Lima", login: "bia", enabled: false, status: "ativo", account_expires: null }],

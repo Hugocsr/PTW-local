@@ -2,6 +2,9 @@
  * Sistema: saúde, situação, avisos em tempo real — e o que a API faz sozinha (A21, obrigação 5 do
  * README): `sistema.servidor.iniciado/parado` na trilha, `ptw.expire_due` a cada minuto e
  * `sistema.relogio.desvio` quando o relógio da API se afasta do relógio do banco.
+ *
+ * Várias instâncias (Vercel, SPEC 021): "iniciada" uma vez por deploy, "parada" não é gravada, e o
+ * trabalho do minuto é feito por uma instância só (`ptw.tick_claim`).
  */
 import type { ServerResponse } from "node:http"
 import { defineRoutes } from "../app.js"
@@ -31,13 +34,28 @@ export async function readClock(tx: Tx, now: () => Date): Promise<ClockReading> 
   return { dbNow, driftMs: Math.round(t0 + latencyMs / 2 - dbNow.getTime()), latencyMs: Math.round(latencyMs * 10) / 10 }
 }
 
-export async function recordStarted(state: AppState): Promise<void> {
+/** Grava "API iniciada"; com `deployId`, só a primeira instância do deploy grava. Devolve se gravou. */
+export async function recordStarted(state: AppState): Promise<boolean> {
   const unitId = await state.unit()
-  const data = JSON.stringify({ versao: state.config.version, entrada_dev: state.config.devLogin })
-  await state.db.withContext(systemCtx(unitId), (tx) => tx`select ptw.audit_system('sistema.servidor.iniciado', 'API iniciada'::text, ${data}::jsonb)`)
+  const deploy = state.config.deployId
+  const data = JSON.stringify({ versao: state.config.version, entrada_dev: state.config.devLogin, ...(deploy ? { deploy } : {}) })
+  return state.db.withContext(systemCtx(unitId), async (tx) => {
+    if (deploy) {
+      // Instâncias do mesmo deploy sobem juntas: a trava da transação faz a segunda ver o evento da primeira.
+      await tx`select pg_advisory_xact_lock(hashtext('ptw.servidor.iniciado'), hashtext(${deploy}::text))`
+      const seen = await tx<{ one: number }[]>`select 1 as one from ptw.audit_event
+        where unit_id = ptw.current_unit() and action = 'sistema.servidor.iniciado'
+          and at > now() - interval '90 days' and data ->> 'deploy' = ${deploy}::text limit 1`
+      if (seen.length > 0) return false
+    }
+    await tx`select ptw.audit_system('sistema.servidor.iniciado', 'API iniciada'::text, ${data}::jsonb)`
+    return true
+  })
 }
 
+/** Grava "API parada" (um processo só). Com várias instâncias não há parada da API: não grava. */
 export async function recordStopped(state: AppState): Promise<void> {
+  if (state.config.deployId) return
   const unitId = await state.unit()
   const data = JSON.stringify({ versao: state.config.version })
   await state.db.withContext(systemCtx(unitId), (tx) => tx`select ptw.audit_system('sistema.servidor.parado', 'API parada'::text, ${data}::jsonb)`)
@@ -48,12 +66,21 @@ export interface TickMemo {
   driftRecordedAt: number | null
 }
 
-/** O minuto da API: expira as PTs vencidas e confere o relógio. Devolve quantas expiraram e o desvio. */
-export async function tick(state: AppState, memo: TickMemo): Promise<{ expired: number; driftMs: number }> {
+/**
+ * O minuto da API: expira as PTs vencidas e as sessões e confere o relógio. Com várias instâncias, só a
+ * que ganha `ptw.tick_claim` expira (`claimed`); o relógio é de cada instância e é sempre conferido.
+ */
+export async function tick(state: AppState, memo: TickMemo): Promise<{ expired: number; driftMs: number; claimed: boolean }> {
   const unitId = await state.unit()
   return state.db.withContext(systemCtx(unitId), async (tx) => {
-    const rows = await tx<{ n: number }[]>`select ptw.expire_due(${unitId}::uuid) as n`
-    await tx`select ptw.session_expire(${Math.ceil(state.config.sessionIdleMs/1000)}::integer)`
+    const claim = await tx<{ ok: boolean }[]>`select ptw.tick_claim(${state.config.tickMs}::integer) as ok`
+    const claimed = claim[0]?.ok === true
+    let expired = 0
+    if (claimed) {
+      const rows = await tx<{ n: number }[]>`select ptw.expire_due(${unitId}::uuid) as n`
+      await tx`select ptw.session_expire(${Math.ceil(state.config.sessionIdleMs/1000)}::integer)`
+      expired = Number(rows[0]?.n ?? 0)
+    }
     const clock = await readClock(tx, state.now)
     const limit = state.config.clockDriftLimitMs
     if (Math.abs(clock.driftMs) > limit) {
@@ -64,7 +91,7 @@ export async function tick(state: AppState, memo: TickMemo): Promise<{ expired: 
         memo.driftRecordedAt = at
       }
     } else memo.driftRecordedAt = null
-    return { expired: Number(rows[0]?.n ?? 0), driftMs: clock.driftMs }
+    return { expired, driftMs: clock.driftMs, claimed }
   })
 }
 
@@ -167,8 +194,9 @@ export default defineRoutes((api) => {
     void start()
     timer = setInterval(() => {
       if (!started) return
-      tick(state, memo).catch((err: unknown) => fastify.log.warn({ err }, "expiração por minuto falhou"))
-      state.vision.sweep().catch((err: unknown) => fastify.log.warn({ err }, "varredura das análises visuais falhou"))
+      tick(state, memo)
+        .then((r) => (r.claimed ? state.vision.sweep() : 0))
+        .catch((err: unknown) => fastify.log.warn({ err }, "trabalho do minuto falhou"))
     }, state.config.tickMs)
     timer.unref()
   })

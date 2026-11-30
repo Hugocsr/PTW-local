@@ -64,6 +64,11 @@ describe("adaptador InteliPerm (servidor simulado)", () => {
     await make().analyze({ image: img("ok"), mime: "image/jpeg", analysisKey: "painel_eletrico" })
     expect(seen).toEqual([{ auth: `Bearer ${FAKE_TOKEN}`, path: "/v2/analises", multipart: true }])
   })
+  it("aceita o valor do cabeçalho do kit (\"Bearer …\") sem duplicar o prefixo", async () => {
+    seen.length = 0
+    await make({ token: () => `  Bearer ${FAKE_TOKEN}\n` }).analyze({ image: img("ok"), mime: "image/jpeg", analysisKey: "painel_eletrico" })
+    expect(seen[0]!.auth).toBe(`Bearer ${FAKE_TOKEN}`)
+  })
   it("sem credencial não chama o fornecedor; credencial recusada vira desligada", async () => {
     seen.length = 0
     await expect(make({ token: () => null }).analyze({ image: img("ok"), mime: "image/jpeg", analysisKey: "painel_eletrico" })).rejects.toMatchObject({ code: "desligada" })

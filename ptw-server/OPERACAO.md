@@ -154,3 +154,7 @@ Desligada por padrão (`PTW_VISION_PROVIDER=none`): sem ela o recurso some do ap
 6. Trocar de provedor: `api/src/vision/README.md` (só o servidor muda).
 
 **Testar sem o fornecedor:** `compose.visao-fake.yaml` liga o provedor de teste (nada sai para a rede, sem token). O cenário de todas as fotos vem de `PTW_VISAO_FAKE_CENARIO` (`sem_alerta`, `conferir`, `conferir_agua`, `nova_foto`, `indisponivel`, `recusada`, `tempo_esgotado`, `resposta_invalida`). Nunca em produção.
+
+## Várias instâncias da API (Vercel, SPEC 021)
+
+Com `VERCEL_DEPLOYMENT_ID` (ou `PTW_DEPLOY_ID`) presente, a API considera que roda em várias instâncias: grava **"API iniciada" uma vez por deploy** (o evento traz `deploy` nos dados) e **não grava "API parada"** (instâncias sobem e descem o tempo todo). O trabalho do minuto (expirar PTs e sessões, varrer análises visuais) é feito por **uma instância só** em cada minuto, coordenada pelo banco (`ptw.tick_claim`); o relógio de cada instância continua conferido. Sem essas variáveis (Docker local), o comportamento é o de sempre.
