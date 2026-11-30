@@ -8,7 +8,7 @@
  *
  * Pure. Imports use the ".ts" extension so `node scripts/validar-modelo.ts` runs this file directly.
  */
-import type { AttachKind, CheckAnswer, CheckAnswers, ColumnItem, Condition, FormItem, FormSection, FormSpec, LineAnswer, OptionList, Person } from "@/registry/types"
+import type { AttachKind, CheckAnswer, CheckAnswers, ColumnItem, Condition, FormItem, FormSection, FormSpec, LineAnswer, OptionList, Person, VisualPolicy } from "@/registry/types"
 import type { PermitAttachment } from "@/permit/types"
 import type { RuleError } from "./ptwErrors.ts"
 import { isUuid } from "../lib/id.ts"
@@ -80,6 +80,14 @@ function itemProblem(i: unknown, child: boolean): string | null {
       if (!Array.isArray(i.accept) || i.accept.some((a) => !["foto", "video", "arquivo"].includes(a as string))) return `${nm}: tipos aceitos inválidos`
       if (!(jopt(i, "min", "number") && jopt(i, "hint", "string"))) return `${nm}: campos do anexo inválidos`
       break
+    case "verificacao_visual": {
+      if (typeof i.analysis !== "string" || !/^[a-z][a-z0-9_]{1,40}$/.test(i.analysis)) return `${nm}: tipo de análise inválido`
+      if (!(jopt(i, "hint", "string") && jopt(i, "allowSkip", "boolean") && jopt(i, "min", "number") && jopt(i, "max", "number"))) return `${nm}: campos da verificação visual inválidos`
+      const mn = typeof i.min === "number" ? i.min : 1, mx = typeof i.max === "number" ? i.max : 3
+      if (![mn, mx].every((n) => Number.isInteger(n) && n >= 1 && n <= 5) || mn > mx) return `${nm}: fotos mínimas e máximas inválidas (1 a 5)`
+      if ("policy" in i && (!isObj(i.policy) || Object.entries(i.policy).some(([k, v]) => !/^[a-z][a-z0-9_]{1,40}$/.test(k) || !["info", "confirm", "block"].includes(v as string)))) return `${nm}: política das verificações inválida`
+      break
+    }
     case "documento":
       if (!(jopt(i, "pattern", "string") && jopt(i, "attach", "boolean") && jopt(i, "validity", "boolean"))) return `${nm}: campos do documento inválidos`
       if ("pattern" in i && (i.pattern as string).trim() === "") return `${nm}: formato vazio`
@@ -163,6 +171,12 @@ function normItem(raw: J): FormItem {
       lines: ((raw.lines as J[]) ?? []).map((l) => ({ id: String(l.id), label: String(l.label ?? ""), blockOn: (l.blockOn as LineAnswer[]) ?? [], noteOn: (l.noteOn as LineAnswer[]) ?? [] })),
     }
     case "anexo": return { ...b, kind: "anexo", accept: (raw.accept as AttachKind[]) ?? [], min: typeof raw.min === "number" ? raw.min : 1, hint: typeof raw.hint === "string" ? raw.hint : "" }
+    case "verificacao_visual": return {
+      ...b, kind: "verificacao_visual", analysis: String(raw.analysis ?? ""), ...(typeof raw.hint === "string" ? { hint: raw.hint } : {}),
+      min: typeof raw.min === "number" ? raw.min : 1, max: typeof raw.max === "number" ? raw.max : 3,
+      policy: isObj(raw.policy) ? (Object.fromEntries(Object.entries(raw.policy).filter(([, v]) => ["info", "confirm", "block"].includes(v as string))) as Record<string, VisualPolicy>) : {},
+      allowSkip: raw.allowSkip !== false,
+    }
     case "documento": return { ...b, kind: "documento", ...(typeof raw.pattern === "string" ? { pattern: raw.pattern } : {}), attach: raw.attach === true, validity: raw.validity === true }
     case "data": return { ...b, kind: "data", notBeforeToday: raw.notBeforeToday === true, ...(typeof raw.min === "string" ? { min: raw.min } : {}), ...(typeof raw.max === "string" ? { max: raw.max } : {}) }
     case "pessoa": return { ...b, kind: "pessoa", multiple: raw.multiple === true, ...(typeof raw.roleId === "string" ? { roleId: raw.roleId } : {}), mustBeEligible: raw.mustBeEligible === true }
@@ -276,6 +290,13 @@ function answerProblemText(it: FormItem, v: unknown, ctx: AnswerCtx): string | n
       break
     }
     case "anexo": { const p = filesProblem(o.files, it.accept, ctx); if (p) return `${nm}: ${p}`; break }
+    case "verificacao_visual": {
+      const p = filesProblem(o.files, ["foto"], ctx)
+      if (p) return `${nm}: ${p}`
+      if ((o.files as unknown[]).length > it.max) return `${nm}: fotos demais (até ${it.max})`
+      if ("skip" in o && (!isObj(o.skip) || typeof o.skip.reason !== "string")) return `${nm}: justificativa de seguir sem análise inválida`
+      break
+    }
     case "documento": {
       if (typeof o.code !== "string") return `${nm}: código do documento inválido`
       const p = filesProblem(o.files, null, ctx)

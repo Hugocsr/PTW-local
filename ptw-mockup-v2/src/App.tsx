@@ -27,6 +27,7 @@ import { LoginView } from "@/components/shell/LoginView"
 import { WallView } from "@/components/work/WallView"
 import { NewPermitView } from "@/components/work/NewPermitView"
 import { canReadView, navigationGroup } from "@/core/navigation"
+import { IntegrationsPage } from "@/features/visual-analysis"
 import { toast } from "sonner"
 
 /* Cadastro and Configuração load on first visit; the work screens ship in the main bundle. */
@@ -46,7 +47,7 @@ const DelegationsView = lazy(() => import("@/components/registry/DelegationsView
 /** Screen per route; titles, groups and icons live in the menu table (`shell/nav.ts`). */
 const VIEWS = {
   dashboard: DashboardView, solicitacoes: QuadroView, ativos: AssetManagementView,
-  pessoas: UsersView, modelos: TemplatesView, catalogos: CatalogsView, auditoria: AuditView, identidade: AppearanceView, grupos: GroupsView, perfis: ProfilesView, delegacoes: DelegationsView,
+  pessoas: UsersView, modelos: TemplatesView, catalogos: CatalogsView, auditoria: AuditView, identidade: AppearanceView, grupos: GroupsView, perfis: ProfilesView, delegacoes: DelegationsView, integracoes: IntegrationsPage,
 } satisfies Record<ViewKey, unknown>
 
 /**

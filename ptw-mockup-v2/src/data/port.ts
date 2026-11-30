@@ -311,7 +311,17 @@ export interface QueryPort {
 
 /* ---------- the port ---------- */
 
+/**
+ * What the visual-analysis feature (`src/features/visual-analysis`) needs from the data layer: the
+ * session's HTTP, nothing else. The feature knows only the server's canonical contract, never a vendor.
+ */
+export interface VisualTransport {
+  request<T>(r: { method: "GET" | "HEAD" | "POST" | "PUT"; path: string; body?: unknown; file?: Blob; key?: string; as?: "json" | "none" }): Promise<
+    { ok: true; data: T; status: number } | { ok: false; error: { code: string; message: string }; status: number; down: boolean }>
+}
+
 export interface DataPort {
+  visual: VisualTransport
   appearance: AppearancePort
   groups: GroupPort
   delegations: DelegationPort

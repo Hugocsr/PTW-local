@@ -26,6 +26,10 @@ import { EventHub } from "./http/events.js"
 import { ifMatchOf } from "./http/ifMatch.js"
 import { checkCommonHeaders, clientOf, reasonOf, requestIdOf, undoOf } from "./http/requestId.js"
 import type { AppState, OpOptions, Probe } from "./http/state.js"
+import { createProvider } from "./vision/providers/index.js"
+import { VisionService } from "./vision/service.js"
+import type { VisionProvider } from "./vision/port.js"
+import { S3 } from "./storage/s3.js"
 import { authenticate } from "./session/auth.js"
 import { checkGrants } from "./session/grants.js"
 import { installPerformance } from "./observability/hooks.js"
@@ -57,6 +61,8 @@ export interface BuildOptions {
   /** Módulos a mais (testes). */
   routes?: RouteModule[]
   storageProbe?: () => Promise<Probe>
+  /** Testes: provedor de análise visual e leitura de blob injetados (padrão: o de `PTW_VISION_PROVIDER` e o S3). */
+  vision?: { provider?: VisionProvider | null; readBlob?: (key: string) => Promise<Uint8Array>; retryDelayMs?: number }
   now?: () => Date
   logger?: FastifyBaseLogger | boolean
 }
@@ -131,6 +137,7 @@ export async function buildApp(opts: BuildOptions): Promise<FastifyInstance> {
     db,
     sessions: opts.sessions ?? new DbSessionStore(),
     events: new EventHub(db, (err) => app.log.warn({ err }, "avisos em tempo real (LISTEN ptw) falharam"), config.db.listenPort !== undefined),
+    vision: undefined as never,
     unit: async () => {
       if (unitId !== null) return unitId
       unitPending ??= db
@@ -153,6 +160,21 @@ export async function buildApp(opts: BuildOptions): Promise<FastifyInstance> {
       shutdown.push(fn)
     },
   }
+  let s3: S3 | undefined
+  state.vision = new VisionService({
+    provider: opts.vision && "provider" in opts.vision ? (opts.vision.provider ?? null) : createProvider(config.vision),
+    db,
+    unit: () => state.unit(),
+    readBlob: opts.vision?.readBlob ?? (async (key) => {
+      const res = await (s3 ??= new S3(config.storageUrl)).request("GET", key)
+      if (!res.ok) { await res.body?.cancel(); throw new Error(`HTTP ${res.status}`) }
+      return new Uint8Array(await res.arrayBuffer())
+    }),
+    log: app.log,
+    ...(opts.vision?.retryDelayMs !== undefined ? { retryDelayMs: opts.vision.retryDelayMs } : {}),
+    hasToken: config.vision.hasToken,
+  })
+  state.onShutdown(() => state.vision.close())
   app.decorate("ptw", state)
   app.decorateRequest("ptw", null as never)
 

@@ -168,6 +168,7 @@ export default defineRoutes((api) => {
     timer = setInterval(() => {
       if (!started) return
       tick(state, memo).catch((err: unknown) => fastify.log.warn({ err }, "expiração por minuto falhou"))
+      state.vision.sweep().catch((err: unknown) => fastify.log.warn({ err }, "varredura das análises visuais falhou"))
     }, state.config.tickMs)
     timer.unref()
   })

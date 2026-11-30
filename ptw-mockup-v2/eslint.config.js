@@ -18,8 +18,10 @@ import { defineConfig, globalIgnores } from 'eslint/config'
  * `banned(...)` devolve a regra que recusa os imports dados, com a frase que diz o que fazer.
  */
 const banned = (patterns) => ({
-  'no-restricted-imports': ['error', { patterns: patterns.map(([group, message]) => ({ group, message })) }],
+  'no-restricted-imports': ['error', { patterns: [...patterns, FEATURE_ENTRY].map(([group, message]) => ({ group, message })) }],
 })
+/** O módulo de verificação visual (SPEC 020) é plug-and-play: o resto do app só importa a entrada dele. */
+const FEATURE_ENTRY = [['@/features/visual-analysis/*', '**/features/visual-analysis/*'], 'importe só de @/features/visual-analysis (o index): o módulo é isolado e o provedor se troca no servidor.']
 /** Um assunto grande de core é uma pasta com um arquivo de entrada (core/form.ts → core/form/*). Fora de core, só a entrada. */
 const INSIDE = [['@/core/*/*'], 'importe pela entrada do assunto (ex.: @/core/form), nunca de dentro da pasta.']
 const COMPONENTS = ['@/components/**', '**/components/**']
@@ -77,6 +79,17 @@ export default defineConfig([
       [['@/data/api/**', '@/data/memory/**'], 'componentes falam com os dados só por @/data/port, @/data/hooks e @/data/context.'],
       INSIDE,
     ]),
+  },
+
+  /* ---- módulo isolado: só host.tsx conhece o app; o resto só usa ui, shell, lib e o próprio módulo ---- */
+  {
+    files: ['src/features/visual-analysis/**/*.{ts,tsx}'], ignores: [...TESTS, 'src/features/visual-analysis/host.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{
+        group: ['@/core/**', '@/registry/**', '@/permit/**', '@/audit/**', ...STORES, '@/components/work/**', '@/components/registry/**', '@/components/audit/**', '@/components/signal/**', '@/features/!(visual-analysis)/**'],
+        message: 'o módulo conhece o app só por ./host.tsx e o servidor só pelo contrato canônico (./types).',
+      }] }],
+    },
   },
 
   /* ---- tamanho ---- */

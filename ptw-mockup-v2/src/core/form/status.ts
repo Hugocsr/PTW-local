@@ -86,6 +86,11 @@ export function itemProblems(item: FormItem, a: ItemAnswer | undefined, ctx: For
     else { const r = rangeProblem(item, a.v); if (r) blocked.push(`${item.label}: ${formatMeasure(a.v, item.decimals, item.unit)} está ${r}`) }
   } else if (item.kind === "horario") {
     if (item.required && !(a?.t === "horario" && a.v && timeProblem(a.v, item.seconds) === null)) missing.push(item.label)
+  } else if (item.kind === "verificacao_visual") {
+    // Photo count and the dispensa only; whether each photo was analysed and conferred is the server's rule (PTW16).
+    const n = a?.t === "verificacao_visual" ? a.files.length : 0
+    const skipped = a?.t === "verificacao_visual" && item.allowSkip && (a.skip?.reason.trim().length ?? 0) >= 10
+    if (item.required && !skipped && n < Math.max(1, item.min)) missing.push(item.min > 1 ? `${item.label}: ${n} de ${item.min}` : item.label)
   } else if (item.kind === "anexo") {
     const n = a?.t === "anexo" ? a.files.length : 0
     if (item.required && n < Math.max(1, item.min)) missing.push(item.min > 1 ? `${item.label}: ${n} de ${item.min}` : item.label)

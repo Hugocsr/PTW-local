@@ -19,6 +19,8 @@ export const FillContext = createContext<{ assetIds?: string[]; pathIds?: string
  * refused. The PT provides it; Testar keeps files in memory.
  */
 export interface FormFiles {
+  /** The permit the files belong to (absent in Testar: there is no permit, so no server-side analysis). */
+  permitId?: string
   attachments: PermitAttachment[]
   urlOf(sha256: string): string | undefined
   capture(itemId: string, kind: AttachKind, file: File): Promise<PermitAttachment | null>

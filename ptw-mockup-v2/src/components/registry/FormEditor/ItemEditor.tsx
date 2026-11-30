@@ -12,6 +12,7 @@ import { DeferredText } from "../DeferredText"
 import { Stepper, ToggleField } from "../common"
 import { lineChoices, optionsOf } from "@/core/form"
 import { PickList } from "../PickList"
+import { VisualItemEditor } from "@/features/visual-analysis"
 import { SourceDisclosure } from "../origem"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { AttachKind, CheckLine, FormItem } from "@/registry/types"
@@ -233,6 +234,7 @@ export function ItemEditor({ item, sources, onChange, onDuplicate, setTpl, colum
         </>
       )}
 
+      {item.kind === "verificacao_visual" && <VisualItemEditor item={item} onChange={onChange} />}
       {item.kind === "grupo" && <GroupColumns item={item} onChange={onChange} setTpl={setTpl} />}
 
       {!column && <ShowWhen item={item} sources={sources} lists={lists} onChange={onChange} />}

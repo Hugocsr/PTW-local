@@ -476,6 +476,62 @@ end $$;
 create trigger signature_audit after insert or update on ptw.signature
   for each row execute function ptw.signature_audit();
 
+-- ---------- Verificação visual (SPEC 020) ----------
+-- Eventos próprios (o resultado bruto do provedor nunca entra na trilha, só o resumo por estado).
+create function ptw.visual_audit() returns trigger
+  language plpgsql security definer set search_path = ptw, pg_catalog as $$
+declare rv integer; act text; txt text; dat jsonb; resumo jsonb; lbl text;
+begin
+  if tg_table_name = 'visual_analysis' then
+    select p.revision into rv from ptw.permit p where p.unit_id = new.unit_id and p.id = new.permit_id;
+    if tg_op = 'INSERT' then
+      act := 'anexo.analise.solicitada'; txt := 'Análise visual solicitada: ' || new.item_id;
+      dat := jsonb_build_object('item', new.item_id, 'anexo', new.attachment_id, 'sha256_enviado', encode(new.sent_sha256, 'hex'), 'analise', new.analysis_key);
+    elsif new.status = 'concluida' then
+      select jsonb_object_agg(k, n) into resumo from (select e ->> 'state' k, count(*) n from jsonb_array_elements(new.result -> 'evaluations') e group by 1) t;
+      act := 'anexo.analise.concluida'; txt := 'Análise visual concluída: ' || new.item_id;
+      dat := jsonb_strip_nulls(jsonb_build_object('item', new.item_id, 'anexo', new.attachment_id, 'provedor', new.provider_key, 'modelo', new.provider_model,
+        'versao', new.provider_version, 'analise_id', new.provider_analysis_id, 'resumo', resumo, 'pedir_nova_foto', new.result -> 'requestNewPhoto'));
+    else
+      act := 'anexo.analise.falhou'; txt := 'Análise visual falhou: ' || new.item_id || ' (' || new.error_code || ')';
+      dat := jsonb_build_object('item', new.item_id, 'anexo', new.attachment_id, 'causa', new.error_code);
+    end if;
+    perform ptw.audit_emit(new.unit_id, act, new.status <> 'falhou', txt, dat, new.permit_id, rv, null, 'visual_analysis', new.id);
+  else
+    select p.revision into rv from ptw.permit p where p.unit_id = new.unit_id and p.id = new.permit_id;
+    select coalesce(e ->> 'label', e ->> 'key'), v.item_id into lbl, txt
+      from ptw.visual_analysis v left join lateral (select e from jsonb_array_elements(v.result -> 'evaluations') e where e ->> 'key' = new.evaluation_key) x(e) on true
+     where v.unit_id = new.unit_id and v.id = new.analysis_id;
+    lbl := coalesce(lbl, case when new.evaluation_key = 'nova_foto' then 'Foto mantida' else new.evaluation_key end);
+    dat := jsonb_strip_nulls(jsonb_build_object('item', txt, 'analise', new.analysis_id, 'verificacao', new.evaluation_key, 'decisao', new.decision, 'motivo', new.note));
+    perform ptw.audit_emit(new.unit_id, 'anexo.analise.conferida', true,
+      case when new.evaluation_key = 'nova_foto' then 'Foto mantida mesmo com a sugestão de refazer'
+           else lbl || ': ' || case new.decision when 'confirmado' then 'confirmado' else 'não procede' end end,
+      dat, new.permit_id, rv, null, 'visual_review', new.id);
+  end if;
+  return null;
+end $$;
+create trigger visual_analysis_audit after insert or update on ptw.visual_analysis for each row execute function ptw.visual_audit();
+create trigger visual_review_audit after insert on ptw.visual_review for each row execute function ptw.visual_audit();
+
+create function ptw.integration_audit() returns trigger
+  language plpgsql security definer set search_path = ptw, pg_catalog as $$
+begin
+  if (tg_op = 'INSERT' and new.enabled) or (tg_op = 'UPDATE' and new.enabled is distinct from old.enabled) then
+    perform ptw.audit_emit(new.unit_id, 'config.integracao.alterada', true,
+      'Integração ' || new.key || (case when new.enabled then ' habilitada' else ' desabilitada' end),
+      jsonb_build_object('integracao', new.key, 'de', case when tg_op = 'INSERT' then false else old.enabled end, 'para', new.enabled),
+      null, null, null, 'unit_integration', null);
+  end if;
+  if new.last_test_at is not null and (tg_op = 'INSERT' or new.last_test_at is distinct from old.last_test_at) then
+    perform ptw.audit_emit(new.unit_id, 'config.integracao.testada', new.last_test_ok,
+      'Integração ' || new.key || ' testada: ' || case when new.last_test_ok then 'pronta' else 'sem resposta' end,
+      jsonb_build_object('integracao', new.key, 'ok', new.last_test_ok), null, null, null, 'unit_integration', null);
+  end if;
+  return null;
+end $$;
+create trigger unit_integration_audit after insert or update on ptw.unit_integration for each row execute function ptw.integration_audit();
+
 -- ---------- Eventos do sistema, de sessão, de negação e de acesso ----------
 -- Sistema: sem pessoa (ator nulo). Unidade nula = grava em todas as unidades, exceto quando a
 -- sessão tem unidade (a API): aí grava só na dela.

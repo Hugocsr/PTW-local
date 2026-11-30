@@ -115,3 +115,10 @@ Sistema de Permissão de Trabalho (PT) para uma planta, rodando localmente, sem 
 - **O modelo de dados ganha.** O esquema do banco (`ptw-server/db/schema/`, resumo em `ptw-server/db/MODELO.md`) é a referência: nomes, formatos, estados e regras. Os tipos e o núcleo do app seguem o banco; divergência se resolve mudando o app.
 - Regras de negócio vão no núcleo puro (`ptw-mockup-v2/src/core`) com teste; a tela só mostra.
 - Não faça commit sem pedido ou autorização na tarefa. Este fork usa `github.com/Hugocsr/PTW-local`; a origem de negócio é `joaoCarvalho1000/ptw-in-a-box`. Preparações de entrega usam branch local própria. O Preview Vercel `ptw` usa a branch `ptw-sgi`; `main` está configurada como Production. Conferir `deploy/releases/2026-11-18-nr10.md` antes de publicar. Segredos (`ptw-server/secrets/`), material de clientes (`clientes/`) e o tema ativo (`ptw-server/tema/`) nunca entram.
+
+## Verificação visual de painéis (SPEC 020, 2026-11-30)
+
+- Item de formulário `verificacao_visual`; a integração é da unidade (Configuração › Integrações, grant `cadastro`) e vem **desligada** (`PTW_VISION_PROVIDER=none`). Produção só após aprovação da segurança da informação.
+- **Plug-and-play:** trocar de provedor é mexer só em `ptw-server/api/src/vision/` (porta `VisionProvider`, contrato canônico `VisualResult`, registro de provedores, suíte `describeProviderConformance`). O app (`src/features/visual-analysis/`) só conhece o contrato do servidor; só `host.tsx` toca o app; o ESLint barra imports de dentro do módulo e para dentro dele.
+- **Segredo:** o token do fornecedor vive só como segredo do servidor (`/run/secrets/visao_token` ou `PTW_VISAO_TOKEN`); nunca em código, repositório, log, banco ou navegador. Testes usam o provedor falso.
+- A pessoa confirma ou descarta cada ponto; análise nunca assina nem impede sozinha. "Seguir sem análise" e "Manter assim" exigem justificativa de 10+ letras. Limites: 3 análises por foto, 5 fotos por item, 500 por dia e unidade.

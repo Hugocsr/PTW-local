@@ -32,7 +32,7 @@ Resumo de `db/schema/` (a fonte; em caso de dúvida, vale o SQL). O app alinha o
 |---|---|
 | `record_origin` | `manual`, `csv`, `sugerida`, `ad` |
 | `record_status` | `ativo`, `em_revisao`, `inativo` |
-| `type_family` | `local`, `ativo`, `cargo`, `relacao` |
+| `type_family` | `local`, `ativo`, `cargo`, `relacao`, `trabalho` |
 | `version_status` | `rascunho`, `ativa`, `arquivada` |
 | `version_origin` | `manual`, `sugerida` |
 | `stage_kind` | `solicitacao`, `emissao`, `aceite_campo`, `entrega`, `aceite_area` |
@@ -182,6 +182,7 @@ Seção sem `stageId` vale para todas as etapas. Ids de item únicos no formulá
 | `verificacao` | `answers` (`sim_nao_na` \| `sim_nao` \| `confirmo` \| `lista`), `answerListId?` (só e sempre com `lista`: uuid de `option_list`), `lines` `[{id, label, blockOn?: [r], noteOn?: [r]}]`, r ∈ `sim` `nao` `na` `confirmo` ou, com `lista`, uuid de item da lista |
 | `aviso` | `text` (sem resposta) |
 | `anexo` | `accept` `[foto \| video \| arquivo]`, `min?`, `hint?` |
+| `verificacao_visual` | `analysis` (chave da análise; `^[a-z][a-z0-9_]{1,40}$`), `hint?`, `min?` (1–5, padrão 1), `max?` (`min`–5, padrão 3), `policy?` `{<verificação>: info \| confirm \| block}` (sem chave: `confirm`), `allowSkip?` (padrão sim). SPEC 020 |
 | `documento` | `pattern?` (`#` dígito, `A` letra, resto literal; não vazio), `attach?`, `validity?` |
 | `data` | `notBeforeToday?`, `min?`, `max?` (`AAAA-MM-DD`) |
 | `pessoa` | `multiple?`, `roleId?` (uuid de cargo), `mustBeEligible?` |
@@ -200,6 +201,7 @@ Seção sem `stageId` vale para todas as etapas. Ids de item únicos no formulá
 | `marcacao` | `{"t", "ids": [string], "other"?: string}` | ids das opções ou itens da lista; uma só sem `multiple`; `other` só com `other` |
 | `verificacao` | `{"t", "lines": {<lineId>: {"a": r, "note"?: string}}}` | r dentro de `answers`; com `lista`, id de um item de `answerListId` |
 | `anexo` | `{"t", "files": [<attachment.id>]}` | anexos desta PT, sem repetir, de tipo em `accept` |
+| `verificacao_visual` | `{"t", "files": [<attachment.id>], "skip"?: {"reason": string}}` | anexos `foto` desta PT, sem repetir, até `max`. `skip.reason` com 10+ caracteres (e `allowSkip`) dispensa a análise |
 | `documento` | `{"t", "code": string, "files": [<attachment.id>], "validUntil"?: "AAAA-MM-DD"}` | código fora do formato é aceito (bloqueia) |
 | `data` | `{"t", "v": "AAAA-MM-DD"}` | completa e existente |
 | `pessoa` | `{"t", "ids": [<person.id>]}` | pessoas da unidade; uma só sem `multiple`; com `roleId`, têm o cargo; com `mustBeEligible`, não elegível → `PTW08` |
@@ -283,11 +285,26 @@ Seção sem `stageId` vale para todas as etapas. Ids de item únicos no formulá
 | `PTW32` | Prorrogar sem poder emitir esta PT, ou em nome de outra pessoa |
 | `PTW33` | Prorrogação sem justificativa, com fim que não passa do atual, ou fora de emitida/ativa dentro da janela |
 | `PTW34` | Controle elétrico: política/referências, ordem do procedimento, limite do turno ou revalidação não atendidos |
+| `PTW35` | Análise visual: integração `visao` desabilitada na unidade, foto que não é anexo do item da PT, PT encerrada/cancelada, ou ativar versão com item `verificacao_visual` sem a integração habilitada |
+| `PTW36` | Análise visual: já há uma pendente para a foto, limite de 3 análises por foto, ou teto diário da unidade (500; `ptw.visual_daily_limit` no contexto, só testes) |
+| `PTW37` | Conferência visual: análise não concluída ou de outra PT, verificação que não está em `conferir`, descarte sem motivo (5+) ou foto mantida sem justificativa (10+), PT encerrada |
 | `42501` | Sem permissão (ex.: a API tentou apagar PT, assinatura, anexo ou auditoria, ou assinar em nome de outra pessoa) |
 | `23503` / `23505` / `23514` | Chave estrangeira (inclui PT inexistente num ato), unicidade (inclui o mesmo id de assinatura em outra assinatura), restrição de coluna (ex.: versão sugerida sem pacote; ato sem motivo ou com motivo acima de 500; tipo do sistema removido ou com a chave mudada) |
 | `23502` | Responder sem pessoa na sessão (`permit_answer_put`) |
 | `40P01` | Travas cruzadas entre duas transações (só se uma transação escrever em duas PTs); a API repete |
 
+
+## Verificação visual por foto (SPEC 020, `47_visao.sql`)
+
+Apoio à conferência humana; o banco não conhece o provedor. Resultado CANÔNICO em `visual_analysis.result` (`schemaVersion`, `requestNewPhoto`, `evaluations[{key, state, label, classKey?, classLabel?}]`, `provider{key,label,model?,version?,analysisId?}`); o bruto do provedor fica em `raw`, só para auditoria, e nunca sai pela API.
+
+| Tabela | Papel |
+|---|---|
+| `unit_integration` | `(unit_id, key)`: `visao` habilitada ou não na unidade, último teste. Nunca guarda credencial |
+| `visual_analysis` | Uma linha por pedido (foto `attachment_id`, cópia enviada `sent_sha256`). Só-inclusão, exceto a transição única `pendente` → `concluida`/`falhou` (código canônico: `indisponivel`, `foto_recusada`, `tempo_esgotado`, `limite_de_uso`, `desligada`, `resposta_invalida`, `interrompida`) |
+| `visual_review` | Conferência humana (`confirmado`/`descartado`), só-inclusão; vale a mais recente por `(analysis_id, evaluation_key)`. `nova_foto` = manter a foto apesar da sugestão de refazer |
+
+Regras: `visual_missing` (foto sem análise concluída, ponto `confirm`/`block` sem decisão, sugestão de nova foto sem outra foto aproveitável, ou dispensa com justificativa) e `visual_blocker` (ponto `block` confirmado) entram em `permit_missing`/`permit_blocker` (`PTW16`). Eventos: `anexo.analise.solicitada|concluida|falhou|conferida`, `config.integracao.alterada|testada`.
 
 ## Política elétrica e revalidação de turno
 

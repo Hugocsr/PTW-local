@@ -8,6 +8,7 @@ import { uuidv7 } from "@/lib/id"
 import { DeferredText } from "../DeferredText"
 import { answersLabel, dateRuleLabel, lineChoices, optionBlocks, optionsOf, rangeLabel } from "@/core/form"
 import { joinOr } from "@/core/eligibility"
+import { VISUAL_KIND, newVisualItem, visualSummary } from "@/features/visual-analysis"
 import type { AttachKind, CheckLine, ColumnItem, Condition, FormItem, FormItemKind, OptionList, TemplateContent, TypeDef } from "@/registry/types"
 
 /* The creation engine: a common skeleton (the stages) and a free form hung on it. */
@@ -25,6 +26,7 @@ export const KINDS: Record<FormItemKind, { title: string; icon: typeof TextIcon 
   pessoa: { title: "Pessoa", icon: UserIcon },
   isolamento: { title: "Pontos de isolamento", icon: LockKeyholeIcon },
   grupo: { title: "Grupo repetível", icon: Table2Icon },
+  verificacao_visual: VISUAL_KIND,
 }
 
 export const ATTACH: Record<AttachKind, string> = { foto: "Foto", video: "Vídeo", arquivo: "Arquivo" }
@@ -72,6 +74,7 @@ export function newItem(kind: FormItemKind): FormItem {
   if (kind === "documento") return { ...base, kind, attach: false, validity: false }
   if (kind === "pessoa") return { ...base, kind, multiple: false, mustBeEligible: false }
   if (kind === "isolamento") return { ...base, kind, minRows: 1 }
+  if (kind === "verificacao_visual") return newVisualItem(base.id)
   if (kind === "grupo") return { ...base, kind, minRows: 1, columns: [newItem("horario") as ColumnItem, { ...(newItem("numero") as ColumnItem), required: true }] }
   return { ...base, kind, label: "Aviso", required: false, text: "" }
 }
@@ -93,6 +96,7 @@ export function itemMeta(i: FormItem, lists: OptionList[], roles: TypeDef[] = []
     const stops = i.lines.filter((l) => l.blockOn.length > 0).length
     return `${i.lines.length} ${i.lines.length === 1 ? "linha" : "linhas"} · ${i.answers === "lista" ? answersLabel(i, lists) : ANSWER_SETS[i.answers]}${stops && blocks ? ` · ${stops} ${stops === 1 ? "impede" : "impedem"}` : ""}`
   }
+  if (i.kind === "verificacao_visual") return visualSummary(i)
   if (i.kind === "numero") {
     const range = rangeLabel(i)
     return [i.unit.trim() || "Sem unidade", i.decimals === 0 ? "inteiro" : `${i.decimals} ${i.decimals === 1 ? "casa" : "casas"}`, range].filter(Boolean).join(" · ")

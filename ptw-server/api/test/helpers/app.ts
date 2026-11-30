@@ -43,6 +43,7 @@ export function testConfig(over: Partial<Config> = {}): Config {
     version: "teste",
     bodyLimit: 1024 * 1024,
     logLevel: "silent",
+    vision: { provider: "none", url: null, token: () => null, timeoutMs: 1000, hasToken: () => false },
     ...over,
   }
 }

@@ -20,7 +20,7 @@ describe("menu único por permissões", () => {
     expect(navigationSections({ canEditRegistry: true, canEditModels: true, canAudit: true, canExport: true })).toEqual([
       { group: "operation", views: operation },
       { group: "registry", views: registry }, { group: "access", views: access },
-      { group: "configuration", views: ["modelos", "catalogos", "identidade"] },
+      { group: "configuration", views: ["modelos", "catalogos", "identidade", "integracoes"] },
       { group: "governance", views: ["delegacoes", "auditoria"] },
     ])
   })
@@ -28,7 +28,7 @@ describe("menu único por permissões", () => {
   it("cadastro permite gerir Tipos/Listas sem promover a gestão de Modelos", () => {
     expect(navigationSections({ ...operator, canEditRegistry: true })).toEqual([
       { group: "operation", views: operation }, { group: "registry", views: registry }, { group: "access", views: access },
-      { group: "configuration", views: ["catalogos"] }, { group: "governance", views: ["delegacoes"] }, { group: "reference", views: ["modelos"] },
+      { group: "configuration", views: ["catalogos", "integracoes"] }, { group: "governance", views: ["delegacoes"] }, { group: "reference", views: ["modelos"] },
     ])
   })
 

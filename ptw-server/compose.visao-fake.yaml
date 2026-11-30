@@ -1,0 +1,14 @@
+# Verificação visual com o PROVEDOR DE TESTE (SPEC 020): nada sai para a rede, sem token.
+# Serve para testar telas e regras localmente. Nunca use em produção.
+#
+# Uso (a partir de ptw-server/):
+#   docker compose -f compose.yaml -f compose.ldap-test.yaml -f compose.visao-fake.yaml up -d --build --wait
+# Cenário de todas as fotos (troque e suba de novo só a API):
+#   sem_alerta | conferir | conferir_agua | nova_foto | indisponivel | recusada | tempo_esgotado | resposta_invalida
+#   PowerShell:  $env:PTW_VISAO_FAKE_CENARIO="conferir"
+#   bash:        export PTW_VISAO_FAKE_CENARIO=conferir
+services:
+  api:
+    environment:
+      PTW_VISION_PROVIDER: fake
+      PTW_VISAO_FAKE_CENARIO: ${PTW_VISAO_FAKE_CENARIO:-sem_alerta}

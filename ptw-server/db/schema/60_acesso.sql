@@ -438,7 +438,7 @@ begin
     'type_def', 'location', 'asset', 'asset_location', 'asset_relation', 'asset_part', 'person', 'person_role',
     'option_list', 'option_item', 'template', 'template_version', 'version_location_type', 'version_asset_type', 'version_work_type',
     'stage', 'sign_slot', 'separation', 'form_snapshot', 'permit_counter', 'permit', 'permit_asset', 'permit_team',
-    'permit_answer', 'blob', 'attachment', 'permit_revision', 'permit_extension', 'permit_revalidation', 'signature',
+    'permit_answer', 'blob', 'attachment', 'visual_analysis', 'visual_review', 'unit_integration', 'permit_revision', 'permit_extension', 'permit_revalidation', 'signature',
     'appearance', 'appearance_asset', 'person_group', 'person_group_member', 'access_profile', 'person_group_profile', 'person_group_scope', 'delegation', 'api_session', 'api_idempotency', 'login_attempt',
     'audit_event', 'audit_head', 'audit_anchor', 'audit_export', 'audit_archive']
   loop
@@ -496,6 +496,9 @@ grant update (revoked_at, revoked_by, revoked_reason, slot_id, delegator_id, del
 grant insert, update on ptw.permit, ptw.permit_counter to ptw_app;
 grant insert, update, delete on ptw.permit_asset, ptw.permit_team, ptw.permit_answer to ptw_app;
 -- Somente inclusão.
+grant insert on ptw.visual_review to ptw_app;
+grant insert, update (status, result, raw, error_code, finished_at, provider_key, provider_analysis_id, provider_model, provider_version) on ptw.visual_analysis to ptw_app;
+grant insert, update (enabled, last_test_at, last_test_ok) on ptw.unit_integration to ptw_app;
 grant insert on ptw.form_snapshot, ptw.blob, ptw.attachment, ptw.permit_revision, ptw.permit_extension, ptw.permit_revalidation to ptw_app;
 -- Assinatura: inclui; da linha, só anula.
 grant insert, update (voided_at, voided_reason) on ptw.signature to ptw_app;

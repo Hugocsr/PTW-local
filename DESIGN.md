@@ -739,3 +739,10 @@ A tela **Pessoas** vira **Acesso › Usuários**, no formato da tela Usuários d
 - Gestão de Ativos › detalhe do equipamento: seção **QR Code do ativo** (QR do código/TAG) e **Imprimir etiqueta** (`body[data-print="label"]` esconde o app e imprime só a etiqueta, `index.css`).
 - Conteúdo do QR: o código do ativo. A leitura também aceita `…#ativo/<código>`; outros links e textos de várias linhas não são de ativo.
 - Ao ler, o painel mostra o ativo (nome, código, tipo e local) para **confirmar** antes de entrar na PT: **Adicionar à PT** ou **Ler outro**. Com mais de um local aceito, a pessoa escolhe o local ali.
+
+## Verificação visual por foto (SPEC 020)
+
+- **Item `verificacao_visual`**: três momentos no mesmo cartão (Foto → Análise → Conferência). A análise **sugere**; a pessoa decide. Nenhuma frase diz "aprovado", "seguro" ou "OK": o melhor resultado é **"Sem alerta visual"**, com a nota fixa "Apoio à conferência; não substitui a inspeção de quem assina".
+- **Tons** (sempre pelos de `Status`, nunca cor solta): a conferir = atenção; confirmado que impede = impedimento; sem alerta, não procede e não verificável = neutro; falha do serviço = atenção, com saída ("Tentar de novo" ou "Seguir sem análise").
+- **Foto:** botões de 44 px, uma ação por vez; a cópia para análise é reduzida no aparelho, o original é a evidência. Folha impressa mostra o resultado em palavras (`PRINT_WORD`), sem cor.
+- **Módulo isolado** (`src/features/visual-analysis`): só o `index.ts` é importado pelo resto do app; rótulos, limites e políticas padrão vêm do catálogo do servidor, nunca do fornecedor.

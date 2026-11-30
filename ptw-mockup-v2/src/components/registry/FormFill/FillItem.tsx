@@ -23,6 +23,7 @@ import type { Actor } from "./attachments"
 import { AttachmentList, CaptureButton } from "./attachments"
 import { RequiredMark } from "@/components/ui/required"
 import { FillContext, rowId, useFormContext } from "./context"
+import { VisualItemField } from "@/features/visual-analysis"
 
 /**
  * The visual grammar of a question (DESIGN.md · Itens de formulário): the label (`type-field`, ink)
@@ -374,6 +375,10 @@ export function FillItem({ item, answer, onChange, actor, scope = "", notices = 
         <Button variant="outline" className="min-h-11 w-fit md:min-h-9" onClick={() => set([...rows, { id: rowId("row"), answers: {} }])}><PlusIcon data-icon="inline-start" />Linha</Button>
       </fieldset>
     )
+  }
+
+  if (item.kind === "verificacao_visual") {
+    return <VisualItemField item={item} answer={answer?.t === "verificacao_visual" ? answer : undefined} onChange={onChange} head={head} />
   }
 
   // verificacao

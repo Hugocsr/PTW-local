@@ -1651,13 +1651,13 @@ reset role;
 select t.expect('23514', 'tipo do sistema: nem o dono remove', $$delete from ptw.type_def where id = t.id('a5')$$);
 select t.check((select system_key = 'parte_de' from ptw.type_def where id = t.id('a5')), 'tipo do sistema: continua com a chave');
 
--- Os códigos PTW que o esquema levanta são exatamente os da tabela do README (PTW01–PTW34).
+-- Os códigos PTW que o esquema levanta são exatamente os da tabela do README (PTW01–PTW37).
 -- Código novo: entra no esquema, no README, em db/MODELO.md e aqui (e db/tests/ptw_codes.sh confere o README).
 select t.check((select array_agg(distinct c order by c) from (
                   select (regexp_matches(p.prosrc, 'errcode\s*=\s*''(PTW\d\d)''', 'g'))[1] as c
                     from pg_proc p where p.pronamespace = 'ptw'::regnamespace) x)
-               = (select array_agg('PTW' || lpad(g::text, 2, '0') order by g) from generate_series(1, 34) g),
-               'códigos PTW do esquema = tabela do README (PTW01–PTW34)');
+               = (select array_agg('PTW' || lpad(g::text, 2, '0') order by g) from generate_series(1, 37) g),
+               'códigos PTW do esquema = tabela do README (PTW01–PTW37)');
 
 -- Âncora, adulteração de um byte e reescrita completa.
 select t.check(ptw.audit_verify(:U) is null, 'cadeia íntegra');

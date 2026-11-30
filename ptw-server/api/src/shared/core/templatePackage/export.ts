@@ -41,6 +41,10 @@ export function exportarModelo(tpl: PermitTemplate, cadastro: Cadastro, opcoes: 
       }
       case "isolamento": return { ...base, tipo: "isolamento", minimo_linhas: i.minRows, ...withCond }
       case "grupo": return { ...base, tipo: "grupo", minimo_linhas: i.minRows, colunas: i.columns.map((c) => exportItem(c) as ColunaPacote), ...withCond }
+      case "verificacao_visual": {
+        const pol = { info: "info", confirm: "confirma", block: "impede" } as const
+        return { ...base, tipo: "verificacao_visual", analise: i.analysis, ...(i.hint ? { dica: i.hint } : {}), minimo: i.min, maximo: i.max, politica: Object.fromEntries(Object.entries(i.policy).map(([k, v]) => [k, pol[v]])), permitir_seguir_sem_analise: i.allowSkip, ...withCond }
+      }
       case "anexo": return { ...base, tipo: "anexo", aceita: i.accept, minimo: i.min, dica: i.hint, ...withCond }
       case "numero": return { ...base, tipo: "numero", unidade: i.unit, casas_decimais: i.decimals, negativo: i.negative, ...(i.min !== undefined ? { minimo: i.min } : {}), ...(i.max !== undefined ? { maximo: i.max } : {}), ...withCond }
       case "verificacao": {

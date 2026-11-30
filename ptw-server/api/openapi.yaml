@@ -55,6 +55,8 @@ tags:
   - { name: modelos, description: "Modelos de PT, versões, importação e exportação do pacote `ptw.modelo/1`." }
   - { name: pt, description: Permissões de trabalho e os atos sobre elas. }
   - { name: anexos, description: "Arquivos: conteúdo no S3 pela API, chave = SHA-256." }
+  - { name: analise_visual, description: "Verificação visual por foto (SPEC 020): o app só conhece o contrato canônico, nunca o provedor." }
+  - { name: integracoes, description: "Integrações da unidade (hoje `visao`); requer grant cadastro." }
   - { name: auditoria, description: "Trilha (`v_audit`), cadeia e exportação." }
   - { name: sistema, description: "Saúde, situação e avisos em tempo real." }
 
@@ -64,7 +66,7 @@ security:
 x-ptw-error-map:
   description: "Classe de erro (SQLSTATE do banco ou código da API) → status HTTP."
   "422":
-    - "PTW01–PTW09, PTW11, PTW15–PTW34 (recusa de regra; a mensagem é a do banco)"
+    - "PTW01–PTW09, PTW11, PTW15–PTW37 (recusa de regra; a mensagem é a do banco)"
     - "23514 (restrição de coluna)"
     - "PTA08 (Idempotency-Key reutilizada com outro corpo)"
     - "PTA09 (arquivo: SHA-256 ou tamanho não confere com o enviado)"
@@ -1461,6 +1463,92 @@ paths:
         "422": { $ref: "#/components/responses/Rule" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "4XX": { $ref: "#/components/responses/Error" }
+  /visual-analysis/catalog:
+    get:
+      tags: [analise_visual]
+      operationId: getVisualCatalog
+      summary: "O que a unidade oferece de análise visual: análises, verificações com rótulo e política padrão, limites da imagem. É a única fonte do app (SPEC 020 §5.10)."
+      responses:
+        "200": { description: Catálogo., content: { application/json: { schema: { $ref: "#/components/schemas/VisualCatalog" } } } }
+  /permits/{id}/visual-analyses:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [analise_visual]
+      operationId: listVisualAnalyses
+      summary: "A análise vigente (a mais recente) de cada foto da PT, com as conferências vigentes."
+      responses:
+        "200": { description: Análises., content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/VisualAnalysis" } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [analise_visual]
+      operationId: createVisualAnalysis
+      summary: "Pede a análise de uma foto de um item `verificacao_visual`. Responde na hora (202, pendente); o resultado vem por consulta."
+      x-ptw-codes: [PTW35, PTW36, "23503"]
+      x-ptw-audit: anexo.analise.solicitada, e depois anexo.analise.concluida ou anexo.analise.falhou.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/VisualAnalysisInput" } } } }
+      responses:
+        "202": { description: Pedido registrado., content: { application/json: { schema: { $ref: "#/components/schemas/VisualAnalysis" } } } }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Rule" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /visual-analyses/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [analise_visual]
+      operationId: getVisualAnalysis
+      summary: "Estado e resultado de uma análise."
+      responses:
+        "200": { description: Análise., content: { application/json: { schema: { $ref: "#/components/schemas/VisualAnalysis" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /visual-analyses/{id}/reviews:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [analise_visual]
+      operationId: reviewVisualAnalysis
+      summary: "Confirma ou descarta uma verificação (ou mantém a foto com `nova_foto`). Somente inclusão; vale a mais recente."
+      x-ptw-codes: [PTW37]
+      x-ptw-audit: anexo.analise.conferida.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/VisualReviewInput" } } } }
+      responses:
+        "201": { description: Análise com a conferência., content: { application/json: { schema: { $ref: "#/components/schemas/VisualAnalysis" } } } }
+        "422": { $ref: "#/components/responses/Rule" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /integrations/{key}:
+    parameters: [{ name: key, in: path, required: true, schema: { type: string, enum: [visao] } }]
+    get:
+      tags: [integracoes]
+      operationId: getIntegration
+      summary: "Situação da integração na unidade (a credencial nunca é exibida: só se existe no servidor)."
+      responses:
+        "200": { description: Situação., content: { application/json: { schema: { $ref: "#/components/schemas/IntegrationStatus" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [integracoes]
+      operationId: updateIntegration
+      summary: "Habilita ou desabilita a integração na unidade."
+      x-ptw-audit: config.integracao.alterada.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/IntegrationUpdate" } } } }
+      responses:
+        "200": { description: Situação., content: { application/json: { schema: { $ref: "#/components/schemas/IntegrationStatus" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Rule" }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /integrations/{key}/test:
+    parameters: [{ name: key, in: path, required: true, schema: { type: string, enum: [visao] } }]
+    post:
+      tags: [integracoes]
+      operationId: testIntegration
+      summary: "Testa a conexão com o provedor (feito pelo servidor)."
+      x-ptw-audit: config.integracao.testada.
+      responses:
+        "200": { description: Resultado do teste., content: { application/json: { schema: { $ref: "#/components/schemas/IntegrationStatus" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "4XX": { $ref: "#/components/responses/Error" }
   /attachments/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -2311,7 +2399,7 @@ components:
       required: [id, kind, label]
       properties:
         id: { type: string, pattern: "^[A-Za-z0-9_.:-]{1,64}$" }
-        kind: { type: string, enum: [texto, numero, horario, marcacao, verificacao, aviso, anexo, documento, data, pessoa, isolamento, grupo] }
+        kind: { type: string, enum: [texto, numero, horario, marcacao, verificacao, aviso, anexo, verificacao_visual, documento, data, pessoa, isolamento, grupo] }
         label: { type: string }
         required: { type: boolean }
         showWhen: { $ref: "#/components/schemas/Condition" }
@@ -2499,6 +2587,13 @@ components:
         - { type: object, additionalProperties: false, required: [t, files], properties: { t: { const: anexo }, files: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/Uuid" } } } }
         - type: object
           additionalProperties: false
+          required: [t, files]
+          properties:
+            t: { const: verificacao_visual }
+            files: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/Uuid" } }
+            skip: { type: object, additionalProperties: false, required: [reason], properties: { reason: { type: string, maxLength: 500 } } }
+        - type: object
+          additionalProperties: false
           required: [t, code, files]
           properties:
             t: { const: documento }
@@ -2674,6 +2769,137 @@ components:
         width: { type: [integer, "null"], minimum: 1 }
         height: { type: [integer, "null"], minimum: 1 }
         durationMs: { type: [integer, "null"], minimum: 0 }
+    VisualCheckInfo:
+      type: object
+      additionalProperties: false
+      required: [key, label, hint, defaultPolicy, canBlock]
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]{1,40}$" }
+        label: { type: string }
+        hint: { type: string }
+        defaultPolicy: { type: string, enum: [info, confirm, block] }
+        canBlock: { type: boolean }
+    VisualAnalysisDef:
+      type: object
+      additionalProperties: false
+      required: [key, label, checks]
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]{1,40}$" }
+        label: { type: string }
+        checks: { type: array, items: { $ref: "#/components/schemas/VisualCheckInfo" } }
+    VisualCatalog:
+      type: object
+      additionalProperties: false
+      required: [available, provider, unitEnabled, limits, analyses]
+      properties:
+        available: { type: boolean, description: "Há provedor no servidor E a integração está habilitada na unidade." }
+        provider: { oneOf: [{ type: object, additionalProperties: false, required: [key, label], properties: { key: { type: string }, label: { type: string } } }, { type: "null" }] }
+        unitEnabled: { type: boolean }
+        limits:
+          type: object
+          additionalProperties: false
+          required: [maxPhotosPerItem, imageMaxSide, imageQuality, maxBytes, mimes, maxAttempts]
+          properties:
+            maxPhotosPerItem: { type: integer }
+            imageMaxSide: { type: integer, description: "Lado maior (px) da cópia para análise gerada no aparelho." }
+            imageQuality: { type: number }
+            maxBytes: { type: integer }
+            mimes: { type: array, items: { type: string } }
+            maxAttempts: { type: integer, description: Análises por foto. }
+        analyses: { type: array, items: { $ref: "#/components/schemas/VisualAnalysisDef" } }
+    VisualEvaluation:
+      type: object
+      additionalProperties: false
+      required: [key, state, label]
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]{1,40}$" }
+        state: { type: string, enum: [conferir, sem_alerta, nao_se_aplica, nao_verificavel, informativo] }
+        label: { type: string }
+        classKey: { type: string }
+        classLabel: { type: string }
+    VisualResult:
+      type: object
+      additionalProperties: false
+      required: [schemaVersion, requestNewPhoto, evaluations, provider]
+      properties:
+        schemaVersion: { type: integer, minimum: 1 }
+        requestNewPhoto: { type: boolean }
+        evaluations: { type: array, items: { $ref: "#/components/schemas/VisualEvaluation" } }
+        provider:
+          type: object
+          additionalProperties: false
+          required: [key, label]
+          properties:
+            key: { type: string }
+            label: { type: string }
+            model: { type: string }
+            version: { type: string }
+            analysisId: { type: string }
+    VisualReview:
+      type: object
+      additionalProperties: false
+      required: [evaluationKey, decision, reviewedBy, reviewedAt]
+      properties:
+        evaluationKey: { type: string }
+        decision: { type: string, enum: [confirmado, descartado] }
+        note: { type: string }
+        reviewedBy: { $ref: "#/components/schemas/Uuid" }
+        reviewedAt: { $ref: "#/components/schemas/Instant" }
+    VisualAnalysis:
+      type: object
+      additionalProperties: false
+      required: [id, permitId, itemId, attachmentId, analysisKey, status, attempt, requestedAt, reviews]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        permitId: { $ref: "#/components/schemas/Uuid" }
+        itemId: { type: string }
+        attachmentId: { $ref: "#/components/schemas/Uuid" }
+        analysisKey: { type: string }
+        status: { type: string, enum: [pendente, concluida, falhou] }
+        error: { type: string, enum: [indisponivel, foto_recusada, tempo_esgotado, limite_de_uso, desligada, resposta_invalida, interrompida] }
+        attempt: { type: integer, minimum: 1, description: "Quantas análises esta foto já teve, com esta." }
+        requestedAt: { $ref: "#/components/schemas/Instant" }
+        finishedAt: { $ref: "#/components/schemas/Instant" }
+        result: { $ref: "#/components/schemas/VisualResult" }
+        reviews: { type: array, description: "A conferência vigente de cada verificação.", items: { $ref: "#/components/schemas/VisualReview" } }
+    VisualAnalysisInput:
+      type: object
+      additionalProperties: false
+      required: [itemId, attachmentId]
+      properties:
+        itemId: { type: string, pattern: "^[A-Za-z0-9_.:-]{1,64}$" }
+        attachmentId: { $ref: "#/components/schemas/Uuid" }
+        copySha256: { $ref: "#/components/schemas/Sha256" }
+    VisualReviewInput:
+      type: object
+      additionalProperties: false
+      required: [evaluationKey, decision]
+      properties:
+        evaluationKey: { type: string, pattern: "^[a-z][a-z0-9_]{1,40}$" }
+        decision: { type: string, enum: [confirmado, descartado] }
+        note: { type: string, minLength: 1, maxLength: 500 }
+    IntegrationStatus:
+      type: object
+      additionalProperties: false
+      required: [key, label, provider, situation, enabled, credential, usageMonth]
+      properties:
+        key: { type: string, enum: [visao] }
+        label: { type: string }
+        provider: { oneOf: [{ type: object, additionalProperties: false, required: [key, label], properties: { key: { type: string }, label: { type: string } } }, { type: "null" }] }
+        situation: { type: string, enum: [desabilitada, sem_provedor, sem_credencial, sem_resposta, ativa] }
+        enabled: { type: boolean }
+        credential: { type: string, enum: [configured, missing, none], description: "Só a existência da credencial no servidor; o valor nunca sai." }
+        lastTestAt: { $ref: "#/components/schemas/Instant" }
+        lastTestOk: { type: boolean }
+        usageMonth: { type: integer, minimum: 0 }
+        model: { type: string }
+        version: { type: string }
+    IntegrationUpdate:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
     PermitAttachment:
       allOf:
         - { $ref: "#/components/schemas/AttachmentInput" }

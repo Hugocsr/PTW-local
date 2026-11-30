@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { dateBr, ENERGY_LABEL, formatNumber, lineChoices, optionsOf, type ItemAnswer } from "@/core/form"
+import { VisualSheetBlock } from "@/features/visual-analysis"
 import type { ColumnItem, FormItem, OptionList, Person } from "@/registry/types"
 
 /** What a field of the printed sheet needs besides its item: the lists and the people of the register. */
@@ -42,7 +43,7 @@ const Table = ({ columns, rows, empty }: { columns: string[]; rows: string[][]; 
 
 /** Kinds that take the whole width of the sheet. */
 export const isWide = (item: FormItem) =>
-  item.kind === "aviso" || item.kind === "verificacao" || item.kind === "isolamento" || item.kind === "grupo" || (item.kind === "texto" && item.long)
+  item.kind === "aviso" || item.kind === "verificacao" || item.kind === "verificacao_visual" || item.kind === "isolamento" || item.kind === "grupo" || (item.kind === "texto" && item.long)
   || (item.kind === "marcacao" && (item.listId !== undefined || item.options.length > 3))
 
 /**
@@ -55,6 +56,8 @@ export function SheetItem({ item, answer, ctx }: { item: FormItem; answer: ItemA
   const a = answer
   const body = ((): ReactNode => {
     switch (item.kind) {
+      case "verificacao_visual":
+        return <VisualSheetBlock item={item} answer={a?.t === "verificacao_visual" ? a : undefined} />
       case "texto":
         return <span className={item.long ? "sheet-write sheet-write-long" : "sheet-write"}>{a?.t === "texto" ? a.v : ""}</span>
       case "marcacao": {

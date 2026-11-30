@@ -24,6 +24,7 @@ export function describeAnswer(item: FormItem | undefined, v: ItemAnswer | undef
       return v.rows.map((r, k) => `${k + 1}. ${cols.map((c) => `${c.label}: ${describeAnswer(c, r.answers[c.id], lists, people, attachments)}`).join(", ")}`).join("; ") || "—"
     }
     case "anexo": return v.files.length ? v.files.map(fname).join(", ") : "—"
+    case "verificacao_visual": return [v.files.length ? `${v.files.length} foto${v.files.length === 1 ? "" : "s"}` : "—", v.skip ? `sem análise automática: ${v.skip.reason}` : ""].filter(Boolean).join(" · ")
     case "marcacao": {
       const opts = item?.kind === "marcacao" ? optionsOf(item, lists, true) : []
       const names = v.ids.map((id) => opts.find((o) => o.id === id)?.label ?? id)

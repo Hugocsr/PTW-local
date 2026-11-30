@@ -38,6 +38,8 @@ export type ItemPacote =
   /** `respostas: "lista"`: each line answers one item of the list `lista_respostas` (declared in `listas`, e.g. "SIM / N.A."). */
   | (ItemBasePacote & { tipo: "verificacao"; respostas: "sim_nao_na" | "sim_nao" | "confirmo" | "lista"; lista_respostas?: string; linhas: LinhaPacote[] })
   | (Omit<ItemBasePacote, "rotulo" | "obrigatorio"> & { tipo: "aviso"; rotulo?: string; obrigatorio?: boolean; texto: string; texto_original?: string })
+  /** Verificação visual de painel por foto (SPEC 020); `politica`: verificação → info | confirma | impede (ausente = confirma). */
+  | (ItemBasePacote & { tipo: "verificacao_visual"; analise: string; dica?: string; minimo: number; maximo: number; politica: Record<string, "info" | "confirma" | "impede">; permitir_seguir_sem_analise: boolean })
   | (ItemBasePacote & { tipo: "anexo"; aceita: AttachKind[]; minimo: number; dica: string })
   | (ItemBasePacote & { tipo: "numero"; unidade: string; unidade_original?: string; casas_decimais: number; negativo: boolean; minimo?: number; maximo?: number })
   | (ItemBasePacote & { tipo: "horario"; segundos: boolean })

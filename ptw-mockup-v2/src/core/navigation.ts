@@ -4,7 +4,7 @@
 /** "grupos" and "perfis" (SPEC 002) form the SGI "Acesso" section: groups grant access profiles to their members. */
 /** "pessoas" is "Usuários" in Acesso (SPEC 007, SGI): the key stays, `#usuarios` is an alias in App. */
 /** "ativos" is Gestão de Ativos (SGI): plants, areas and equipment on one screen; the old "locais" route opens it. */
-export const NAVIGATION_VIEWS = ["dashboard", "solicitacoes", "ativos", "grupos", "pessoas", "perfis", "modelos", "catalogos", "identidade", "delegacoes", "auditoria"] as const
+export const NAVIGATION_VIEWS = ["dashboard", "solicitacoes", "ativos", "grupos", "pessoas", "perfis", "modelos", "catalogos", "identidade", "delegacoes", "integracoes", "auditoria"] as const
 export type NavigationView = typeof NAVIGATION_VIEWS[number]
 export interface NavigationAccess { canEditRegistry: boolean; canEditModels: boolean; canAudit: boolean; canExport: boolean }
 export const NAVIGATION_GROUPS = ["operation", "registry", "access", "configuration", "governance", "reference"] as const
@@ -20,6 +20,7 @@ export function canReadView(view: NavigationView, access: NavigationAccess): boo
     case "identidade": return access.canEditModels
     case "grupos": return access.canEditRegistry
     case "delegacoes": return true
+    case "integracoes": return access.canEditRegistry
     default: return false
   }
 }
@@ -37,6 +38,7 @@ export function navigationGroup(view: NavigationView, access: NavigationAccess):
     case "identidade": return "configuration"
     case "grupos": return "access"
     case "delegacoes": return "governance"
+    case "integracoes": return "configuration"
     default: return null
   }
 }

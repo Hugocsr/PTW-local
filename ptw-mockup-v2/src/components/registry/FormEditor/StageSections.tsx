@@ -13,6 +13,7 @@ import { TONE_TEXT } from "@/components/shell/Status"
 import { ItemEditor } from "./ItemEditor"
 import type { SetTpl } from "./shared"
 import { InlineName, KINDS, KindIcon, blockCount, conditionText, insertAt, itemMeta, move, newItem, removedToast } from "./shared"
+import { useVisualOffered } from "@/features/visual-analysis"
 
 /** The sections filled in one stage, edited inside that stage's card in the Fluxo editor. */
 export function StageSections({ tpl, set, stageId, stageName }: { tpl: TemplateContent; set: SetTpl; stageId: string; stageName: string }) {
@@ -84,6 +85,7 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
   onMove: (d: number) => void
 }) {
   const { state } = useRegistry()
+  const visualOffered = useVisualOffered()
   const origins = useContext(SourceContext)
   const [open, setOpen] = useState<string | null>(null)
   const setItems = (items: FormItem[]) => onChange({ ...section, items })
@@ -109,7 +111,7 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
           <DropdownMenuContent align="end">
             {(Object.keys(KINDS) as FormItemKind[]).map((k) => {
               const K = KINDS[k]
-              return <DropdownMenuItem key={k} className="min-h-11 md:min-h-9" onSelect={() => add(k)}><K.icon />{K.title}</DropdownMenuItem>
+              return <DropdownMenuItem key={k} className="min-h-11 md:min-h-9" disabled={k === "verificacao_visual" && !visualOffered} onSelect={() => add(k)}><K.icon />{K.title}{k === "verificacao_visual" && !visualOffered && <span className="type-meta ml-auto">indisponível</span>}</DropdownMenuItem>
             })}
           </DropdownMenuContent>
         </DropdownMenu>

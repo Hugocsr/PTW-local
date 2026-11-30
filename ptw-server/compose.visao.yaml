@@ -1,0 +1,44 @@
+# Verificação visual por foto (SPEC 020), opt-in. A API continua SEM rota para a internet: o único
+# caminho é este repassador TCP de destino fixo (o host do provedor), numa rede interna só dele.
+# O TLS vai de ponta a ponta (o repassador não vê o conteúdo nem o token): a API resolve o nome do
+# provedor para o repassador (alias de rede) e valida o certificado do provedor de verdade.
+#
+# Uso (a partir de ptw-server/):
+#   1. printf '%s' '<token do provedor>' > secrets/visao_token      # segredo; nunca no git, no .env ou no banco
+#   2. export PTW_VISAO_HOST=<host do provedor, sem https://>
+#   3. docker compose -f compose.yaml -f compose.visao.yaml up -d --build --wait
+#   4. No app: Configuração › Integrações › Testar conexão › Habilitar.
+# Sem este arquivo, `PTW_VISION_PROVIDER` fica `none` e o recurso inteiro fica desligado.
+# Para trocar de provedor, veja api/src/vision/README.md (só o servidor muda).
+services:
+  api:
+    environment:
+      PTW_VISION_PROVIDER: ${PTW_VISION_PROVIDER:-inteliperm}
+      PTW_VISAO_URL: https://${PTW_VISAO_HOST:?defina PTW_VISAO_HOST}:8443
+    secrets: [visao_token]
+    networks: [interna, apiweb, visao]
+
+  visao-gateway:
+    image: alpine/socat:1.8.0.0
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    init: true
+    user: "1000:1000"
+    logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+    command: ["TCP-LISTEN:8443,fork,reuseaddr", "TCP:${PTW_VISAO_HOST:?defina PTW_VISAO_HOST}:443"]
+    networks:
+      visao:
+        aliases: ["${PTW_VISAO_HOST}"]
+      borda: {}                        # a única saída para a internet deste recurso
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 32M, pids: 100 }
+
+networks:
+  visao:
+    internal: true                     # só api ↔ visao-gateway
+
+secrets:
+  visao_token: { file: ./secrets/visao_token }

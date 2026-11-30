@@ -1203,6 +1203,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/visual-analysis/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O que a unidade oferece de análise visual: análises, verificações com rótulo e política padrão, limites da imagem. É a única fonte do app (SPEC 020 §5.10). */
+        get: operations["getVisualCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/permits/{id}/visual-analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** A análise vigente (a mais recente) de cada foto da PT, com as conferências vigentes. */
+        get: operations["listVisualAnalyses"];
+        put?: never;
+        /** Pede a análise de uma foto de um item `verificacao_visual`. Responde na hora (202, pendente); o resultado vem por consulta. */
+        post: operations["createVisualAnalysis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visual-analyses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Estado e resultado de uma análise. */
+        get: operations["getVisualAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visual-analyses/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirma ou descarta uma verificação (ou mantém a foto com `nova_foto`). Somente inclusão; vale a mais recente. */
+        post: operations["reviewVisualAnalysis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "visao";
+            };
+            cookie?: never;
+        };
+        /** Situação da integração na unidade (a credencial nunca é exibida: só se existe no servidor). */
+        get: operations["getIntegration"];
+        /** Habilita ou desabilita a integração na unidade. */
+        put: operations["updateIntegration"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/{key}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "visao";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Testa a conexão com o provedor (feito pelo servidor). */
+        post: operations["testIntegration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attachments/{id}": {
         parameters: {
             query?: never;
@@ -1900,7 +2017,7 @@ export interface components {
         FormItem: {
             id: string;
             /** @enum {string} */
-            kind: "texto" | "numero" | "horario" | "marcacao" | "verificacao" | "aviso" | "anexo" | "documento" | "data" | "pessoa" | "isolamento" | "grupo";
+            kind: "texto" | "numero" | "horario" | "marcacao" | "verificacao" | "aviso" | "anexo" | "verificacao_visual" | "documento" | "data" | "pessoa" | "isolamento" | "grupo";
             label: string;
             required?: boolean;
             showWhen?: components["schemas"]["Condition"];
@@ -2125,6 +2242,13 @@ export interface components {
             files: components["schemas"]["Uuid"][];
         } | {
             /** @constant */
+            t: "verificacao_visual";
+            files: components["schemas"]["Uuid"][];
+            skip?: {
+                reason: string;
+            };
+        } | {
+            /** @constant */
             t: "documento";
             code: string;
             files: components["schemas"]["Uuid"][];
@@ -2284,6 +2408,121 @@ export interface components {
             width?: number | null;
             height?: number | null;
             durationMs?: number | null;
+        };
+        VisualCheckInfo: {
+            key: string;
+            label: string;
+            hint: string;
+            /** @enum {string} */
+            defaultPolicy: "info" | "confirm" | "block";
+            canBlock: boolean;
+        };
+        VisualAnalysisDef: {
+            key: string;
+            label: string;
+            checks: components["schemas"]["VisualCheckInfo"][];
+        };
+        VisualCatalog: {
+            /** @description Há provedor no servidor E a integração está habilitada na unidade. */
+            available: boolean;
+            provider: {
+                key: string;
+                label: string;
+            } | null;
+            unitEnabled: boolean;
+            limits: {
+                maxPhotosPerItem: number;
+                /** @description Lado maior (px) da cópia para análise gerada no aparelho. */
+                imageMaxSide: number;
+                imageQuality: number;
+                maxBytes: number;
+                mimes: string[];
+                /** @description Análises por foto. */
+                maxAttempts: number;
+            };
+            analyses: components["schemas"]["VisualAnalysisDef"][];
+        };
+        VisualEvaluation: {
+            key: string;
+            /** @enum {string} */
+            state: "conferir" | "sem_alerta" | "nao_se_aplica" | "nao_verificavel" | "informativo";
+            label: string;
+            classKey?: string;
+            classLabel?: string;
+        };
+        VisualResult: {
+            schemaVersion: number;
+            requestNewPhoto: boolean;
+            evaluations: components["schemas"]["VisualEvaluation"][];
+            provider: {
+                key: string;
+                label: string;
+                model?: string;
+                version?: string;
+                analysisId?: string;
+            };
+        };
+        VisualReview: {
+            evaluationKey: string;
+            /** @enum {string} */
+            decision: "confirmado" | "descartado";
+            note?: string;
+            reviewedBy: components["schemas"]["Uuid"];
+            reviewedAt: components["schemas"]["Instant"];
+        };
+        VisualAnalysis: {
+            id: components["schemas"]["Uuid"];
+            permitId: components["schemas"]["Uuid"];
+            itemId: string;
+            attachmentId: components["schemas"]["Uuid"];
+            analysisKey: string;
+            /** @enum {string} */
+            status: "pendente" | "concluida" | "falhou";
+            /** @enum {string} */
+            error?: "indisponivel" | "foto_recusada" | "tempo_esgotado" | "limite_de_uso" | "desligada" | "resposta_invalida" | "interrompida";
+            /** @description Quantas análises esta foto já teve, com esta. */
+            attempt: number;
+            requestedAt: components["schemas"]["Instant"];
+            finishedAt?: components["schemas"]["Instant"];
+            result?: components["schemas"]["VisualResult"];
+            /** @description A conferência vigente de cada verificação. */
+            reviews: components["schemas"]["VisualReview"][];
+        };
+        VisualAnalysisInput: {
+            itemId: string;
+            attachmentId: components["schemas"]["Uuid"];
+            copySha256?: components["schemas"]["Sha256"];
+        };
+        VisualReviewInput: {
+            evaluationKey: string;
+            /** @enum {string} */
+            decision: "confirmado" | "descartado";
+            note?: string;
+        };
+        IntegrationStatus: {
+            /** @enum {string} */
+            key: "visao";
+            label: string;
+            provider: {
+                key: string;
+                label: string;
+            } | null;
+            /** @enum {string} */
+            situation: "desabilitada" | "sem_provedor" | "sem_credencial" | "sem_resposta" | "ativa";
+            enabled: boolean;
+            /**
+             * @description Só a existência da credencial no servidor; o valor nunca sai.
+             * @enum {string}
+             */
+            credential: "configured" | "missing" | "none";
+            lastTestAt?: components["schemas"]["Instant"];
+            lastTestOk?: boolean;
+            usageMonth: number;
+            model?: string;
+            version?: string;
+        };
+        IntegrationUpdate: {
+            enabled: boolean;
         };
         PermitAttachment: components["schemas"]["AttachmentInput"] & {
             permitId: components["schemas"]["Uuid"];
@@ -5024,6 +5263,218 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Rule"];
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getVisualCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catálogo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualCatalog"];
+                };
+            };
+        };
+    };
+    listVisualAnalyses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Análises. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualAnalysis"][];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createVisualAnalysis: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description uuid gerado pelo cliente para esta criação; repetir a chamada não cria de novo (guardada por 24 h). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisualAnalysisInput"];
+            };
+        };
+        responses: {
+            /** @description Pedido registrado. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualAnalysis"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Rule"];
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getVisualAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Análise. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualAnalysis"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reviewVisualAnalysis: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description uuid gerado pelo cliente para esta criação; repetir a chamada não cria de novo (guardada por 24 h). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisualReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Análise com a conferência. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisualAnalysis"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Rule"];
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "visao";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Situação. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationStatus"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "visao";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Situação. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationStatus"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Rule"];
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    testIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "visao";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resultado do teste. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationStatus"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
             "4XX": components["responses"]["Error"];
         };
     };

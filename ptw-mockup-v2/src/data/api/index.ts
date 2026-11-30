@@ -253,6 +253,7 @@ export async function createApiPort(opts: ApiOptions = {}): Promise<DataPort> {
   }
 
   const port: DataPort & { session: typeof sessionPort; permits: typeof permits; audit: typeof auditPort } = {
+    visual: { request: (r) => http.request(r) },
     appearance: createAppearancePort(http),
     groups: createGroupPort(http, (person) => {
       const r = s.registry.get()

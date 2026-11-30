@@ -8,6 +8,7 @@ import type { ContractValidator } from "../contract/validate.js"
 import type { AuthMethod, Db } from "../db.js"
 import type { SessionStore } from "../session/store.js"
 import type { EventHub } from "./events.js"
+import type { VisionService } from "../vision/service.js"
 
 export interface SessionInfo {
   /** SHA-256 (hexa) do valor do cookie: a chave da sessão. */
@@ -71,6 +72,8 @@ export interface AppState {
   db: Db
   sessions: SessionStore
   events: EventHub
+  /** Análise visual por foto (SPEC 020): o provedor fica atrás da porta `vision/port.ts`. */
+  vision: VisionService
   /** Id da unidade da instalação (resolve o código uma vez). */
   unit(): Promise<string>
   /** Operações com rota registrada. */

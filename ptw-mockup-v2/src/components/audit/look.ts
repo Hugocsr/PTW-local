@@ -1,6 +1,6 @@
 import {
   CalendarClockIcon, CheckIcon, CircleAlertIcon, CircleDotIcon, CircleXIcon, DownloadIcon, EyeIcon, FileInputIcon, FlaskConicalIcon, LinkIcon, LogInIcon, LogOutIcon, OctagonXIcon, PencilIcon, PlayIcon, PlusIcon,
-  RotateCcwIcon, SendIcon, ServerIcon, TimerIcon, TimerOffIcon, Trash2Icon, TriangleAlertIcon, Undo2Icon, UnlinkIcon, type LucideIcon,
+  RotateCcwIcon, SendIcon, ServerIcon, TimerIcon, TimerOffIcon, Trash2Icon, TriangleAlertIcon, Undo2Icon, UnlinkIcon, PlugZapIcon, ScanEyeIcon, type LucideIcon,
 } from "lucide-react"
 import type { StatusTone } from "@/components/shell/Status"
 import type { AuditEvent, JsonObject } from "@/core/audit"
@@ -42,6 +42,9 @@ export function auditLook(e: Pick<AuditEvent, "action" | "ok" | "data">): { tone
   if (a === "modelo.importado") return { tone: "neutral", icon: FileInputIcon }
   if (a.startsWith("acesso.modelo.teste")) return { tone: "neutral", icon: FlaskConicalIcon }
   if (a.startsWith("acesso.exportacao") || a === "acesso.anexo.baixado") return { tone: "neutral", icon: DownloadIcon }
+  if (a === "anexo.analise.falhou") return { tone: "attention", icon: TriangleAlertIcon }
+  if (a.startsWith("anexo.analise.")) return { tone: "neutral", icon: ScanEyeIcon }
+  if (a.startsWith("config.integracao.")) return { tone: "neutral", icon: PlugZapIcon }
   if (a.startsWith("acesso.")) return { tone: "neutral", icon: EyeIcon }
   if (a === "cadastro.ativo.local.incluido") return { tone: "neutral", icon: LinkIcon }
   if (a === "cadastro.ativo.local.removido") return { tone: "neutral", icon: UnlinkIcon }
@@ -53,7 +56,7 @@ export function auditLook(e: Pick<AuditEvent, "action" | "ok" | "data">): { tone
 
 /** Area names for the filter and the detail (first segment of the action). */
 export const AREA_LABEL: Record<string, string> = {
-  pt: "PT", cadastro: "Cadastro", modelo: "Modelos", acesso: "Acessos", sessao: "Sessão", conta: "Conta", sistema: "Sistema",
+  pt: "PT", anexo: "Análise de foto", config: "Configuração", cadastro: "Cadastro", modelo: "Modelos", acesso: "Acessos", sessao: "Sessão", conta: "Conta", sistema: "Sistema",
 }
 
 /** Names of the database tables an event is about (entity), for the detail. */
@@ -62,7 +65,7 @@ export const ENTITY_LABEL: Record<string, string> = {
   person: "Pessoa", person_role: "Cargo da pessoa", option_list: "Lista", option_item: "Item de lista", template: "Modelo", template_version: "Versão de modelo",
   version_location_type: "Tipo de local aceito", version_asset_type: "Tipo de ativo aceito", version_work_type: "Tipo de trabalho", stage: "Etapa", sign_slot: "Assinatura do modelo",
   separation: "Separação", permit: "PT", permit_asset: "Ativo da PT", permit_team: "Equipe", permit_answer: "Resposta", attachment: "Anexo",
-  permit_revision: "Revisão", signature: "Assinatura",
+  permit_revision: "Revisão", signature: "Assinatura", visual_analysis: "Análise visual", visual_review: "Conferência da análise", unit_integration: "Integração",
 }
 
 type Named = { id: string }

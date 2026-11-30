@@ -140,3 +140,17 @@ sh tema.sh padrao            # volta à aparência padrão
 ```
 
 Depois, recarregue a página. As regras do `tema.json` estão em `tema/README.md`. As cores de estado (verde, azul, âmbar, vermelho) não mudam com o tema.
+
+
+## Verificação visual por foto (opcional, SPEC 020)
+
+Desligada por padrão (`PTW_VISION_PROVIDER=none`): sem ela o recurso some do app e o item do modelo oferece só "seguir sem análise".
+
+1. Crie o segredo no servidor (nunca no git, no `.env`, no banco ou no navegador): `printf '%s' '<token>' > secrets/visao_token`. Use um token de **produção separado** do de testes.
+2. `export PTW_VISAO_HOST=<host do provedor, sem https://>`.
+3. `docker compose -f compose.yaml -f compose.visao.yaml up -d --build --wait` (acrescente `-f compose.ldap-test.yaml` se usa o LDAP de teste). O `visao-gateway` encaminha TCP para o host do provedor; a API continua sem rota para a internet e valida o certificado do provedor de verdade.
+4. No app, como administrador: **Configuração › Integrações › Testar conexão** e só então **Habilitar** (o aviso lembra que as fotos vão a um serviço externo: combine com a segurança da informação o que pode ser enviado).
+5. Vercel/Supabase: defina `PTW_VISION_PROVIDER=inteliperm`, `PTW_VISAO_URL` e `PTW_VISAO_TOKEN` como variáveis cifradas do projeto; a API chama direto.
+6. Trocar de provedor: `api/src/vision/README.md` (só o servidor muda).
+
+**Testar sem o fornecedor:** `compose.visao-fake.yaml` liga o provedor de teste (nada sai para a rede, sem token). O cenário de todas as fotos vem de `PTW_VISAO_FAKE_CENARIO` (`sem_alerta`, `conferir`, `conferir_agua`, `nova_foto`, `indisponivel`, `recusada`, `tempo_esgotado`, `resposta_invalida`). Nunca em produção.

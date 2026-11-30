@@ -1,4 +1,4 @@
-import { BoxIcon, LayoutGridIcon, ListTreeIcon, ScrollTextIcon, ClipboardListIcon, FileTextIcon, LibraryBigIcon, PaletteIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon, UsersRoundIcon } from "lucide-react"
+import { BoxIcon, LayoutGridIcon, ListTreeIcon, ScrollTextIcon, ClipboardListIcon, FileTextIcon, LibraryBigIcon, PaletteIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon, UsersRoundIcon, PlugZapIcon } from "lucide-react"
 import type { NavigationGroup, NavigationView } from "@/core/navigation"
 
 /**
@@ -17,6 +17,7 @@ export const NAV = {
   grupos: { title: "Grupos SGI", icon: UsersRoundIcon },
   perfis: { title: "Perfis de acesso", icon: ShieldCheckIcon },
   delegacoes: { title: "Delegações", icon: UsersIcon },
+  integracoes: { title: "Integrações", icon: PlugZapIcon, keywords: "análise visual foto painel provedor" },
 } as const satisfies Record<NavigationView, { title: string; icon: typeof BoxIcon; keywords?: string }>
 
 export type ViewKey = NavigationView

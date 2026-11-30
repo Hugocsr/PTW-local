@@ -110,6 +110,15 @@ export type ColumnItem = TextoItem | NumeroItem | HorarioItem | MarcacaoItem | V
 /** Forms of energy an isolation point holds (NR-10, NR-12; LOTO). */
 export type EnergyKind = "eletrica" | "mecanica" | "hidraulica" | "pneumatica" | "termica" | "quimica" | "gravitacional" | "outra"
 
+/** What the permit does with a point the analysis flags: only show it, require a person to confirm or dismiss it, or stop the stage once a person confirmed it. */
+export type VisualPolicy = "info" | "confirm" | "block"
+/**
+ * Photo(s) of an electrical panel read by an image-analysis service (SPEC 020). `analysis` is the key of
+ * the analysis in the server's catalog; `policy` says, per check, what a flagged point means (a check
+ * without a policy is `confirm`). A person always confirms or dismisses: the analysis never signs or stops anything.
+ */
+export type VerificacaoVisualItem = ItemBase & { kind: "verificacao_visual"; analysis: string; hint?: string; min: number; max: number; policy: Record<string, VisualPolicy>; allowSkip: boolean }
+
 export type FormItem =
   | TextoItem
   | MarcacaoItem
@@ -117,6 +126,7 @@ export type FormItem =
   | (ItemBase & { kind: "aviso"; text: string })
   /** Evidence captured on the spot: photo, video and/or any file, at least `min` of them. */
   | (ItemBase & { kind: "anexo"; accept: AttachKind[]; min: number; hint: string })
+  | VerificacaoVisualItem
   | NumeroItem
   | HorarioItem
   /**

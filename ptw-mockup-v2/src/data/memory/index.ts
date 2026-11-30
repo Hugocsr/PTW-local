@@ -122,6 +122,7 @@ export function createMemoryPort(scenario: Scenario, { tz = DEFAULT_TZ, onReset 
 
   return {
     mode: "memoria",
+    visual: { request: async () => ({ ok: false as const, error: { code: "PTA13", message: "A análise visual exige a API persistente" }, status: 501, down: false }) },
     appearance: {
       read: async () => ({ code: "PTA13", message: "Editor disponível somente com API persistente" }),
       save: async () => ({ code: "PTA13", message: "Editor disponível somente com API persistente" }),

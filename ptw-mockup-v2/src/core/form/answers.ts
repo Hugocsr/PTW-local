@@ -13,6 +13,8 @@ export type ItemAnswer =
   /** `a`: sim/nao/na/confirmo, or the id of an item of the answer list (`answers: "lista"`). */
   | { t: "verificacao"; lines: Record<string, { a: LineAnswer; note?: string }> }
   | { t: "anexo"; files: string[] }
+  /** Photos of the item; `skip` = the inspection was done without the automatic analysis (reason of 10+ characters). */
+  | { t: "verificacao_visual"; files: string[]; skip?: { reason: string } }
   | { t: "numero"; v: number }
   | { t: "horario"; v: string }
   /** `code` as typed; `validUntil` "AAAA-MM-DD". */

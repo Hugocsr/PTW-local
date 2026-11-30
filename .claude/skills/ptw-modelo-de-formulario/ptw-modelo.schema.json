@@ -1295,6 +1295,92 @@
           }
         },
         {
+          "description": "Foto de painel elétrico analisada por visão computacional; a pessoa confere o resultado. Só em modelos de unidades com a integração ligada.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ref",
+            "tipo",
+            "rotulo",
+            "obrigatorio",
+            "analise",
+            "minimo",
+            "maximo",
+            "politica",
+            "permitir_seguir_sem_analise"
+          ],
+          "properties": {
+            "tipo": {
+              "const": "verificacao_visual"
+            },
+            "ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rotulo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "rotulo_original": {
+              "type": "string",
+              "minLength": 1
+            },
+            "obrigatorio": {
+              "type": "boolean"
+            },
+            "mostrar_quando": {
+              "$ref": "#/$defs/condicao"
+            },
+            "origem": {
+              "$ref": "#/$defs/origem_trecho"
+            },
+            "confianca": {
+              "enum": [
+                "alta",
+                "media",
+                "baixa"
+              ]
+            },
+            "observacao": {
+              "type": "string"
+            },
+            "analise": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "dica": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "minimo": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "maximo": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "politica": {
+              "type": "object",
+              "additionalProperties": {
+                "enum": [
+                  "info",
+                  "confirma",
+                  "impede"
+                ]
+              }
+            },
+            "permitir_seguir_sem_analise": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
           "description": "Foto, vídeo ou arquivo pedido no local.",
           "type": "object",
           "additionalProperties": false,

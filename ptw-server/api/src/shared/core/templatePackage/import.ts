@@ -22,7 +22,7 @@ const STAGE_DEFAULT: Record<StageKind, { name: string; meaning: string }> = {
   aceite_area: { name: "Aceite da área", meaning: "Encerra a PT" },
 }
 const TAIL: StageKind[] = ["emissao", "aceite_campo", "entrega", "aceite_area"]
-export const KIND_WORD: Record<FormItemKind, string> = { texto: "texto", marcacao: "marcação", verificacao: "verificação", aviso: "aviso", anexo: "anexo", numero: "número", horario: "horário", data: "data", documento: "documento", pessoa: "pessoa", isolamento: "isolamento", grupo: "grupo" }
+export const KIND_WORD: Record<FormItemKind, string> = { texto: "texto", marcacao: "marcação", verificacao: "verificação", aviso: "aviso", anexo: "anexo", numero: "número", horario: "horário", data: "data", documento: "documento", pessoa: "pessoa", isolamento: "isolamento", grupo: "grupo", verificacao_visual: "verificação visual" }
 
 /** Model names that say the form disables a protection (interlock, bypass, safety device). Tested on the normalised name. */
 const BYPASS_NAME = /intertravamento|bypass|by pass|desabilita|inibic|dispositivo de seguranca|interlock|override/
@@ -247,7 +247,7 @@ export function importarModelo(entrada: unknown, cadastro: Cadastro, opcoes: Opc
   const sections: FormSection[] = []
   const emptyListItems = new Set<string>()
   const allListsNow = () => [...cadastro.optionLists, ...listasNovas]
-  const counts: Record<FormItemKind, number> = { texto: 0, marcacao: 0, verificacao: 0, aviso: 0, anexo: 0, numero: 0, horario: 0, data: 0, documento: 0, pessoa: 0, isolamento: 0, grupo: 0 }
+  const counts: Record<FormItemKind, number> = { texto: 0, marcacao: 0, verificacao: 0, aviso: 0, anexo: 0, numero: 0, horario: 0, data: 0, documento: 0, pessoa: 0, isolamento: 0, grupo: 0, verificacao_visual: 0 }
   let lineCount = 0
 
   const buildItem = (p: ItemPacote, ondeSec: string, coluna = false): FormItem => {
@@ -269,6 +269,12 @@ export function importarModelo(entrada: unknown, cadastro: Cadastro, opcoes: Opc
       case "texto": item = { ...base, kind: "texto", long: p.longo }; break
       case "aviso": item = { ...base, kind: "aviso", text: p.texto.trim() }; break
       case "horario": item = { ...base, kind: "horario", seconds: p.segundos }; break
+      case "verificacao_visual": {
+        const pol = { info: "info", confirma: "confirm", impede: "block" } as const
+        if (p.maximo < p.minimo) erro(onde, "Verificação visual: o máximo de fotos é menor que o mínimo")
+        item = { ...base, kind: "verificacao_visual", analysis: p.analise, ...(p.dica?.trim() ? { hint: p.dica.trim() } : {}), min: p.minimo, max: Math.max(p.maximo, p.minimo), policy: Object.fromEntries(Object.entries(p.politica).map(([k, v]) => [k, pol[v]])), allowSkip: p.permitir_seguir_sem_analise }
+        break
+      }
       case "anexo": item = { ...base, kind: "anexo", accept: [...new Set(p.aceita)], min: p.minimo, hint: p.dica }; break
       case "numero": {
         const d = p.casas_decimais
@@ -454,7 +460,7 @@ export function importarModelo(entrada: unknown, cadastro: Cadastro, opcoes: Opc
   // signature still without cargo, and anything that depends on the plant's people today (nobody
   // eligible, a rule nobody can satisfy), is a warning: the reviewer fixes it before activating.
   // Without a registry (CLI), cargos are not checked: their placeholder ids count as chosen.
-  const draftForChecks = { locationTypeIds, assetTypeIds, stages, separation, form: { sections } }
+  const draftForChecks = { locationTypeIds, assetTypeIds, workTypeIds: [] as string[], stages, separation, form: { sections } }
   const roleTypes = conferirCargos ? [...cadastro.roleTypes, ...cargosNovos] : [...cadastro.roleTypes, ...resolucao.cargos.filter((c) => c.id).map((c): TypeDef => ({ id: c.id!, label: c.nome, active: true }))]
   const checksReg = { people: cadastro.people ?? [], locations: cadastro.locations ?? [], roleTypes }
   for (const issue of signatureIssues(draftForChecks, checksReg, opcoes.agora.slice(0, 10))) {
@@ -483,7 +489,7 @@ export function importarModelo(entrada: unknown, cadastro: Cadastro, opcoes: Opc
   const versao: TemplateVersion = {
     id: novoId("ver"), number, status: "rascunho", createdAt: opcoes.agora, activatedAt: null,
     note,
-    locationTypeIds, assetTypeIds, stages, separation, form,
+    locationTypeIds, assetTypeIds, workTypeIds: [], stages, separation, form,
     maxWindowHours: pkg.modelo.prazo_maximo_horas ?? null,
     holdsEquipment: pkg.modelo.prende_equipamento ?? true,
     origin: "sugerida",

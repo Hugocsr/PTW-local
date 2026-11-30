@@ -106,6 +106,7 @@ export const ESQUEMA_PTW_MODELO: Esquema = {
         item("marcacao", { opcoes: lista(OPCAO()), lista: texto(120), multipla: { type: "boolean" }, outro: { type: "boolean" } }, ["multipla", "outro"], "Marcar opções próprias (opcoes; impede = a opção barra a etapa) ou de uma lista (lista = nome)."),
         item("verificacao", VERIFICACAO(), ["respostas", "linhas"], "Checklist: cada linha responde Sim/Não/N/A, Confirmo, ou os itens de uma lista (respostas = lista, lista_respostas = nome)."),
         objeto(["ref", "tipo", "texto"], { tipo: { const: "aviso" }, ...COMUM, texto: texto(500), texto_original: ORIG }, "Texto impresso sem resposta (declaração, nota)."),
+        item("verificacao_visual", { analise: texto(60), dica: texto(300), minimo: { type: "integer", minimum: 1, maximum: 5 }, maximo: { type: "integer", minimum: 1, maximum: 5 }, politica: { type: "object", additionalProperties: { enum: ["info", "confirma", "impede"] } }, permitir_seguir_sem_analise: { type: "boolean" } }, ["analise", "minimo", "maximo", "politica", "permitir_seguir_sem_analise"], "Foto de painel elétrico analisada por visão computacional; a pessoa confere o resultado. Só em modelos de unidades com a integração ligada."),
         item("anexo", { aceita: lista({ enum: ATTACH }, 1), minimo: { type: "integer", minimum: 1 }, dica: { type: "string" } }, ["aceita", "minimo", "dica"], "Foto, vídeo ou arquivo pedido no local."),
         item("numero", {
           unidade: { type: "string" }, unidade_original: { type: "string" },

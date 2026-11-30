@@ -7,6 +7,7 @@ import { useRegistry } from "@/registry/store"
 import { lineAnswerLabel, dateBr, itemProblems, formatMeasure, optionsOf, rangeProblem, validIso, visibleItems, type FormAnswers, type ItemAnswer } from "@/core/form"
 import type { FormItem, FormSpec, Stage } from "@/registry/types"
 import { TONE_TEXT } from "@/components/shell/Status"
+import { VisualAnswerView } from "@/features/visual-analysis"
 import { Notice } from "./FillItem"
 import { FormSectionHeader, sameText } from "./FormFill"
 import { AttachmentList } from "./attachments"
@@ -34,9 +35,10 @@ export function FormAnswersView({ form, stages, answers, showStage = true }: { f
   const files = (id: string) => (answers[id]?.t === "anexo" ? (answers[id] as Extract<ItemAnswer, { t: "anexo" }>).files : [])
   const ordered = stages.flatMap((st, k) => form.sections.filter((s) => s.stageId === st.id || (s.stageId === undefined && k === 0)).map((s) => ({ s, stage: st.name })))
   // Long answers (lists of lines, rows, files, long text) take the whole width; short ones pair up.
-  const wide = (item: FormItem) => item.kind === "verificacao" || item.kind === "isolamento" || item.kind === "grupo" || item.kind === "anexo" || (item.kind === "texto" && !!item.long)
+  const wide = (item: FormItem) => item.kind === "verificacao" || item.kind === "verificacao_visual" || item.kind === "isolamento" || item.kind === "grupo" || item.kind === "anexo" || (item.kind === "texto" && !!item.long)
   const value = (item: FormItem): ReactNode => {
     const a = answers[item.id]
+    if (item.kind === "verificacao_visual") return <VisualAnswerView item={item} answer={a?.t === "verificacao_visual" ? a : undefined} />
     if (item.kind === "anexo") return files(item.id).length ? <AttachmentList ids={files(item.id)} /> : "—"
     if (item.kind === "documento") {
       if (a?.t !== "documento") return "—"

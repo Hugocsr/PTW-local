@@ -7,6 +7,18 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { loadLdap, type LdapConfig } from "./session/ldap.js"
 
+/** Provedor de análise de imagem (SPEC 020). `none` = desligado. O token nunca é lido aqui: só `token()`, na hora da chamada. */
+export interface VisionConfig {
+  provider: string
+  url: string | null
+  token: () => string | null
+  timeoutMs: number
+  /** Há credencial no servidor? (só a existência; nunca o valor.) */
+  hasToken: () => boolean
+  /** Só para o provedor `fake`: cenário quando a foto não traz o marcador (testes manuais pelo app). */
+  fakeScenario?: string
+}
+
 export interface Config {
   host: string
   port: number
@@ -40,6 +52,7 @@ export interface Config {
   /** Tamanho máximo do corpo JSON. */
   bodyLimit: number
   logLevel: string
+  vision: VisionConfig
   /** Opt-in, sampled operational timings; never records SQL or credentials. */
   performance?: { sampleRate: number }
 }
@@ -99,7 +112,25 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     version: env.PTW_API_VERSION ?? "1.0.0-fase1",
     bodyLimit: int(env.PTW_BODY_LIMIT, 8 * 1024 * 1024),
     logLevel: env.PTW_LOG_LEVEL ?? "info",
+    vision: loadVision(env),
     ...(env.PTW_PERF === "1" ? { performance: { sampleRate: sampleRate(env.PTW_PERF_SAMPLE_RATE) } } : {}),
+  }
+}
+
+function loadVision(env: NodeJS.ProcessEnv): VisionConfig {
+  const file = env.PTW_VISAO_TOKEN_FILE ?? "/run/secrets/visao_token"
+  const token = (): string | null => {
+    const direct = env.PTW_VISAO_TOKEN
+    if (direct !== undefined && direct !== "") return direct
+    try { return readFileSync(file, "utf8").trim() || null } catch { return null }
+  }
+  return {
+    provider: (env.PTW_VISION_PROVIDER ?? "none").trim().toLowerCase(),
+    url: env.PTW_VISAO_URL ?? null,
+    token,
+    timeoutMs: int(env.PTW_VISAO_TIMEOUT_MS, 150_000),
+    hasToken: () => token() !== null,
+    ...(env.PTW_VISAO_FAKE_CENARIO ? { fakeScenario: env.PTW_VISAO_FAKE_CENARIO.trim().toLowerCase() } : {}),
   }
 }
 

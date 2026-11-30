@@ -18,6 +18,7 @@
 --               com "lista", blockOn e noteOn levam ids de itens da lista.
 --   aviso       text (sem resposta)
 --   anexo       accept [foto | video | arquivo], min, hint
+--   verificacao_visual  analysis (chave da análise), hint?, min (1..5), max (min..5), policy {<verificação>: info | confirm | block}, allowSkip (SPEC 020; ver 47_visao.sql)
 --   documento   pattern? ("#" dígito, "A" letra, o resto literal: "APR-####"), attach, validity
 --   data        notBeforeToday, min?, max? ("AAAA-MM-DD")
 --   pessoa      multiple, roleId? (cargo exigido), mustBeEligible
@@ -30,6 +31,7 @@
 --   marcacao    {"t", "ids": [id da opção], "other"?: texto}
 --   verificacao {"t", "lines": {<id da linha>: {"a": "sim" | "nao" | "na" | "confirmo" | <id do item da lista>, "note"?: texto}}}
 --   anexo       {"t", "files": [<id de anexo desta PT>]}
+--   verificacao_visual  {"t", "files": [<id de anexo foto desta PT>], "skip"?: {"reason": texto (10+)}}
 --   documento   {"t", "code": texto, "files": [<id de anexo desta PT>], "validUntil"?: data}
 --   data        {"t", "v": data}
 --   pessoa      {"t", "ids": [<id de pessoa>]}
@@ -121,6 +123,21 @@ begin
         return nm || ': tipos aceitos inválidos';
       end if;
       if not (ptw.jopt(i, 'min', 'number') and ptw.jopt(i, 'hint', 'string')) then return nm || ': campos do anexo inválidos'; end if;
+    when 'verificacao_visual' then
+      if coalesce(i ->> 'analysis', '') !~ '^[a-z][a-z0-9_]{1,40}$' then return nm || ': tipo de análise inválido'; end if;
+      if not (ptw.jopt(i, 'hint', 'string') and ptw.jopt(i, 'allowSkip', 'boolean') and ptw.jopt(i, 'min', 'number') and ptw.jopt(i, 'max', 'number')) then
+        return nm || ': campos da verificação visual inválidos';
+      end if;
+      if coalesce((i ->> 'min')::numeric, 1) not between 1 and 5 or coalesce((i ->> 'max')::numeric, 3) not between 1 and 5
+         or coalesce((i ->> 'min')::numeric, 1) > coalesce((i ->> 'max')::numeric, 3)
+         or coalesce((i ->> 'min')::numeric, 1) <> trunc(coalesce((i ->> 'min')::numeric, 1)) or coalesce((i ->> 'max')::numeric, 3) <> trunc(coalesce((i ->> 'max')::numeric, 3)) then
+        return nm || ': fotos mínimas e máximas inválidas (1 a 5)';
+      end if;
+      if i ? 'policy' and (jsonb_typeof(i -> 'policy') <> 'object' or exists (
+           select 1 from jsonb_each(i -> 'policy') e where e.key !~ '^[a-z][a-z0-9_]{1,40}$' or jsonb_typeof(e.value) <> 'string'
+              or e.value #>> '{}' not in ('info', 'confirm', 'block'))) then
+        return nm || ': política das verificações inválida';
+      end if;
     when 'documento' then
       if not (ptw.jopt(i, 'pattern', 'string') and ptw.jopt(i, 'attach', 'boolean') and ptw.jopt(i, 'validity', 'boolean')) then
         return nm || ': campos do documento inválidos';
@@ -371,6 +388,13 @@ begin
     when 'anexo' then
       p := ptw.files_problem(p_unit, p_permit, v -> 'files', it -> 'accept');
       if p is not null then return nm || ': ' || p; end if;
+    when 'verificacao_visual' then
+      p := ptw.files_problem(p_unit, p_permit, v -> 'files', '["foto"]'::jsonb);
+      if p is not null then return nm || ': ' || p; end if;
+      if jsonb_array_length(v -> 'files') > coalesce((it ->> 'max')::integer, 3) then return nm || ': fotos demais (até ' || coalesce(it ->> 'max', '3') || ')'; end if;
+      if v ? 'skip' and (jsonb_typeof(v -> 'skip') <> 'object' or jsonb_typeof(v -> 'skip' -> 'reason') is distinct from 'string') then
+        return nm || ': justificativa de seguir sem análise inválida';
+      end if;
     when 'documento' then
       if jsonb_typeof(v -> 'code') is distinct from 'string' then return nm || ': código do documento inválido'; end if;
       p := ptw.files_problem(p_unit, p_permit, v -> 'files', null);
@@ -534,6 +558,9 @@ begin
                  || '" impede a etapa';
         end if;
       end loop;
+    when 'verificacao_visual' then
+      n := jsonb_array_length(coalesce(v -> 'files', '[]'));
+      if req and n < greatest(1, coalesce((it ->> 'min')::integer, 1)) and not ptw.visual_skipped(it, v) then return nm; end if;
     when 'documento' then
       code := btrim(coalesce(v ->> 'code', ''));
       if code <> '' then
@@ -609,7 +636,8 @@ begin
   for r in select f.item, f.stage_id from ptw.form_items(form) f where answers ? (f.item ->> 'id') loop
     continue when coalesce((stages ->> r.stage_id)::integer, 0) > p_stage_pos;
     continue when not ptw.answer_visible(answers, r.item -> 'showWhen');
-    b := ptw.item_blocker(p_unit, r.item, answers -> (r.item ->> 'id'), today, loc);
+    b := case when r.item ->> 'kind' = 'verificacao_visual' then ptw.visual_blocker(p_unit, r.item, answers -> (r.item ->> 'id'))
+              else ptw.item_blocker(p_unit, r.item, answers -> (r.item ->> 'id'), today, loc) end;
     if b is not null then return b; end if;
   end loop;
   return null;
@@ -703,6 +731,7 @@ begin
             where coalesce(f.stage_id, first_stage) = p_stage loop
     continue when not ptw.answer_visible(answers, r.item -> 'showWhen');
     m := ptw.item_missing(r.item, answers -> (r.item ->> 'id'));
+    if m is null and r.item ->> 'kind' = 'verificacao_visual' then m := ptw.visual_missing(p_unit, r.item, answers -> (r.item ->> 'id')); end if;
     if m is not null then return m; end if;
   end loop;
   return null;
