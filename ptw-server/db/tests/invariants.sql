@@ -316,6 +316,34 @@ select t.check((select count(*) = 1 from ptw.audit_event where action = 'modelo.
            and (select count(*) = 1 from ptw.audit_event where action = 'modelo.separacao.criada' and entity_id = t.id('e4'))
            and (select count(*) = 1 from ptw.audit_event where action = 'modelo.versao.escopo.incluido'), 'etapa, assinaturas, separação e escopo');
 
+-- SPEC 025: Status da PT (catálogo 'status' e status por etapa). Só rótulo: nenhuma regra lê stage_status.
+insert into ptw.type_def (unit_id, id, family, label, color) values (t.id('1'), t.id('c2501'), 'status', 'Aguardando EHS', 'azul'),
+  (t.id('1'), t.id('c2502'), 'status', 'Bloqueio executado', 'ambar');
+select t.expect('23514', 'status: nome de estado interno recusado', $$insert into ptw.type_def (unit_id, family, label, color) values (t.id('1'), 'status', ' Em Análise ', 'azul')$$);
+select t.expect('23514', 'status: nome da liberação recusado', $$insert into ptw.type_def (unit_id, family, label, color) values (t.id('1'), 'status', 'Trabalho liberado', 'azul')$$);
+select t.expect('23514', 'status: renomear para nome reservado recusado', $$update ptw.type_def set label = 'ativa' where id = t.id('c2501')$$);
+select t.expect('', 'outra família pode usar o nome de um estado', $$insert into ptw.type_def (unit_id, id, family, label) values (t.id('1'), t.id('c2509'), 'trabalho', 'Ativa')$$);
+select t.expect('23514', 'status: cor obrigatória', $$insert into ptw.type_def (unit_id, family, label) values (t.id('1'), 'status', 'Sem cor')$$);
+select t.expect('23514', 'status: cor fora da paleta (verde)', $$insert into ptw.type_def (unit_id, family, label, color) values (t.id('1'), 'status', 'Verde', 'verde')$$);
+select t.expect('23514', 'cor só na família status', $$insert into ptw.type_def (unit_id, family, label, color) values (t.id('1'), 'cargo', 'Cargo colorido', 'azul')$$);
+insert into ptw.template_version (unit_id, id, template_id, number) values (t.id('1'), t.id('c2510'), t.id('e3'), 9);
+insert into ptw.stage (unit_id, id, version_id, position, name) values (t.id('1'), t.id('c2511'), t.id('c2510'), 0, 'Aprovação EHS');
+insert into ptw.stage_status (unit_id, version_id, stage_id, moment, type_id, position) values
+  (t.id('1'), t.id('c2510'), t.id('c2511'), 'chegada', t.id('c2501'), 0),
+  (t.id('1'), t.id('c2510'), t.id('c2511'), 'conclusao', t.id('c2502'), 0);
+select t.check((select count(*) = 2 from ptw.audit_event where action = 'modelo.etapa.status.incluido' and entity_id = t.id('c2511')), 'status da etapa auditado');
+select t.expect('23514', 'status da etapa: no máximo 3 por momento', $$insert into ptw.stage_status (unit_id, version_id, stage_id, moment, type_id, position) values (t.id('1'), t.id('c2510'), t.id('c2511'), 'chegada', t.id('c2502'), 3)$$);
+select t.expect('23505', 'status da etapa: sem repetir no mesmo momento', $$insert into ptw.stage_status (unit_id, version_id, stage_id, moment, type_id, position) values (t.id('1'), t.id('c2510'), t.id('c2511'), 'chegada', t.id('c2501'), 1)$$);
+select t.expect('23503', 'status da etapa: só do catálogo de status', $$insert into ptw.stage_status (unit_id, version_id, stage_id, moment, type_id, position) values (t.id('1'), t.id('c2510'), t.id('c2511'), 'chegada', t.id('c2509'), 1)$$);
+select t.expect('23503', 'status em uso não sai do catálogo', $$delete from ptw.type_def where id = t.id('c2501')$$);
+update ptw.type_def set active = false where id = t.id('c2502');
+select t.check((select not active from ptw.type_def where id = t.id('c2502')), 'status em uso pode ser desativado');
+update ptw.type_def set active = true where id = t.id('c2502');
+select ptw.version_activate(t.id('1'), t.id('c2510'));
+select t.expect('PTW03', 'status da etapa congela com a versão', $$delete from ptw.stage_status where stage_id = t.id('c2511')$$);
+select t.check(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                            where n.nspname = 'ptw' and p.prosrc ilike '%stage_status%'), 'nenhuma função do banco lê stage_status (estado e regras independentes)');
+
 -- PT: campos, ativos, equipe, respostas, anexos, parada e retomada, revisão.
 update ptw.permit set scope = 'Troca da gaveta e reaperto' where id = t.id('106');
 select t.check((select data = '{"de": {"scope": "Serviço 6"}, "para": {"scope": "Troca da gaveta e reaperto"}}' and permit_id = t.id('106') and rev = 1

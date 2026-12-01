@@ -2,7 +2,7 @@
 /**
  * Export: an existing template → package (to move it between plants).
  */
-import type { Condition, FormItem, OptionList, PermitTemplate, TypeDef } from "@/registry/types"
+import type { Condition, FormItem, OptionList, PermitTemplate, Stage, TypeDef } from "@/registry/types"
 import { optionsOf } from "../form.ts"
 import type { Cadastro, ColunaPacote, CondicaoPacote, EtapaPacote, ItemPacote, OpcoesExportacao, PacoteModelo, PendenciaPacote } from "./types.ts"
 import { FORMATO } from "./types.ts"
@@ -68,6 +68,13 @@ export function exportarModelo(tpl: PermitTemplate, cadastro: Cadastro, opcoes: 
     }
   }
 
+  // SPEC 025: the stage's Status da PT, by name and colour (the other plant matches them by name).
+  const statusOut = (list: Stage["statuses"]): Pick<EtapaPacote, "status"> => {
+    const of = (m: "chegada" | "conclusao") => (list ?? []).filter((x) => x.moment === m).map((x) => (cadastro.statusTypes ?? []).find((t) => t.id === x.typeId))
+      .filter((t): t is NonNullable<typeof t> => !!t).map((t) => ({ nome: t.label, cor: t.color ?? "cinza" }))
+    const chegada = of("chegada"), conclusao = of("conclusao")
+    return chegada.length || conclusao.length ? { status: { ...(chegada.length ? { chegada } : {}), ...(conclusao.length ? { conclusao } : {}) } } : {}
+  }
   const etapas: EtapaPacote[] = ver.stages.map((st) => ({
     ref: st.id, nome: st.name, ...(st.kind ? { tipo: st.kind } : {}),
     assinaturas: st.slots.map((sl) => {
@@ -79,6 +86,7 @@ export function exportarModelo(tpl: PermitTemplate, cadastro: Cadastro, opcoes: 
       return { ref: sl.id, significado: sl.meaning ?? "Assinatura", cargo, minimo: sl.min, obrigatoria: sl.required, ...(sl.delegable ? { administrativa_delegavel: true } : {}), ...(quando ? { obrigatoria_quando: quando } : {}) }
     }),
     secoes: (ver.form?.sections ?? []).filter((s) => s.stageId === st.id || (s.stageId === undefined && st === ver.stages[0])).map((s) => ({ ref: s.id, titulo: s.title, itens: s.items.map(exportItem) })),
+    ...statusOut(st.statuses),
   }))
 
   return {

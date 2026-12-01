@@ -32,7 +32,8 @@ Resumo de `db/schema/` (a fonte; em caso de dúvida, vale o SQL). O app alinha o
 |---|---|
 | `record_origin` | `manual`, `csv`, `sugerida`, `ad` |
 | `record_status` | `ativo`, `em_revisao`, `inativo` |
-| `type_family` | `local`, `ativo`, `cargo`, `relacao`, `trabalho` |
+| `type_family` | `local`, `ativo`, `cargo`, `relacao`, `trabalho`, `status` (Status da PT, SPEC 025) |
+| `status_moment` | `chegada`, `conclusao` (quando um Status da PT vale na etapa, SPEC 025) |
 | `version_status` | `rascunho`, `ativa`, `arquivada` |
 | `version_origin` | `manual`, `sugerida` |
 | `stage_kind` | `solicitacao`, `emissao`, `aceite_campo`, `entrega`, `aceite_area` |
@@ -46,7 +47,7 @@ Resumo de `db/schema/` (a fonte; em caso de dúvida, vale o SQL). O app alinha o
 | Tabela | Para quê | Colunas |
 |---|---|---|
 | `unit` | Unidade (planta) | `id`, `code` (`^[A-Z0-9-]{2,16}$`, único), `name`, `timezone` (padrão `America/Sao_Paulo`) |
-| `type_def` | Tipos configuráveis | `id`, `family`, `label` (único por família, sem caixa), `icon?` (`^[a-z0-9_]{1,40}$`, só local e ativo), `system_key?` (`parte_de` na relação que trava equipamento; tipo com chave não sai e a chave não muda nem é dada depois, `23514`), `active` |
+| `type_def` | Tipos configuráveis | `id`, `family`, `label` (único por família, sem caixa), `icon?` (`^[a-z0-9_]{1,40}$`, só local e ativo), `system_key?` (`parte_de` na relação que trava equipamento; tipo com chave não sai e a chave não muda nem é dada depois, `23514`), `active`, `color?` (SPEC 025: só e sempre na família `status`; `azul`, `indigo`, `violeta`, `ciano`, `ambar`, `rosa`, `terracota`, `cinza`, sem verde nem vermelho; status com nome de estado do sistema ou da liberação → `23514`, `status_label_reserved`) |
 | `location` | Árvore de locais (no SGI: planta na raiz, área dentro da planta; tipos com `system_key` `planta`/`area`) | `id`, `parent_id?`, `type_id` (família local), `code` (único, sem caixa), `name`, `aliases[]`, `attrs` (ficha SGI em jsonb ≤ 8 KiB: planta `fuso`, `werks`, `iwerk`, `bukrs`, `regio`; área `tplnr`, `beber`, `kostl`), `origin`, `status`, `path` (gerado), `revision`, `updated_at`. Local não fica dentro de si (`PTW02`). Busca inclui TPLNR e WERKS |
 | `asset` | Equipamento (aninhado = `asset_relation` "é parte de") | `id`, `type_id` (família ativo), `code` (único, sem caixa), `name`, `aliases[]`, `attrs` (ficha SGI em jsonb ≤ 8 KiB: `equnr`, `fabricante`, `modelo`, `nserie`, `statusOp`, campos SAP e o bloco `protecao`), `origin`, `status`, `revision`, `updated_at`. Busca inclui EQUNR e TPLNR |
 | `asset_location` | Ativo em local (n:n) | `asset_id`, `location_id` |
@@ -69,6 +70,7 @@ Resumo de `db/schema/` (a fonte; em caso de dúvida, vale o SQL). O app alinha o
 | `version_location_type` / `version_asset_type` | Escopo: tipos aceitos | `version_id`, `type_id` |
 | `version_work_type` | Escopo: tipos de trabalho do modelo (família `trabalho` de `type_def`; pelo menos um para ativar, regra só na tela) | `version_id`, `type_id` |
 | `stage` | Etapa | `id`, `version_id`, `position` (única na versão), `name`, `kind?` (no máximo uma de cada por versão), `locked` |
+| `stage_status` | Status da PT da etapa (SPEC 025): só rótulo, nenhuma função do banco lê; congela com a versão | `stage_id`, `version_id`, `moment`, `type_id` (família `status`), `position` (0–2: até 3 por etapa e momento) |
 | `sign_slot` | Assinatura da etapa | `id`, `version_id`, `stage_id` (da mesma versão), `position`, `meaning?` (1–120), `kind`, `role_ids[]` (cargos da unidade, sem repetir, até 20; vale **qualquer um**; cargo usado não sai, `23503`; app: `roleIds`), `person_id?` (só e sempre com `kind = pessoa`), `min` (1–20), `required`, `required_when_item?` + `required_when_values[]?` (juntos; exigem `required`), `required_when_line?` (só com o item). `meaning` nulo e `role_ids` vazio só no rascunho: ativar exige (`PTW28`) |
 | `separation` | Duas assinaturas por pessoas diferentes | `version_id`, `slot_a`, `slot_b` (`slot_a < slot_b`, mesma versão), `locked` |
 | `form_snapshot` | Formulário congelado | `sha256`, `form`; somente inclusão, deduplicado |

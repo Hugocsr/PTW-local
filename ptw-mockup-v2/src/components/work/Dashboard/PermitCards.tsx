@@ -13,6 +13,7 @@ import { usePermits } from "@/permit/store"
 import { useRegistry } from "@/registry/store"
 import { useSim } from "@/sim/SimProvider"
 import { MiniRail } from "@/components/signal/MiniRail"
+import { BusinessStatusChips } from "@/components/shell/BusinessStatus"
 import { WindowMeter } from "@/components/signal/WindowMeter"
 import { TONE_SOLID, TONE_TEXT, type StatusTone } from "../../shell/Status"
 import { useT } from "../../shell/i18n"
@@ -48,6 +49,8 @@ function Card({ item, facts, tone, label, quiet = false, children }: { item: Wor
             className="card-link text-left type-section max-md:-my-3 max-md:py-3 after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ring">
             {title}
           </button>
+          {/* SPEC 025: the client's Status da PT, quieter than the action line (the state stays there). */}
+          <BusinessStatusChips status={item.status} />
         </div>
         <dl className="grid grid-cols-[1rem_minmax(0,1fr)] items-start gap-x-2 gap-y-1 type-body">
           <dt className="pt-0.5"><LocationIcon id={permit.locationId} /><span className="sr-only">{t("work.location")}</span></dt><dd className="min-w-0">{local}</dd>

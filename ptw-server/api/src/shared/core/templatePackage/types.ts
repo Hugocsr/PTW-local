@@ -2,7 +2,7 @@
 /**
  * The package `ptw.modelo/1` as TypeScript, and what an import returns.
  */
-import type { AttachKind, FormItemKind, Location, OptionList, Person, PermitTemplate, StageKind, TemplateVersion, TypeDef } from "@/registry/types"
+import type { AttachKind, FormItemKind, Location, OptionList, Person, PermitTemplate, StageKind, StatusColor, TemplateVersion, TypeDef } from "@/registry/types"
 import type { ElectricalPolicy } from "../electrical.ts"
 
 export const FORMATO = "ptw.modelo/1"
@@ -63,7 +63,9 @@ export interface SecaoPacote { ref?: string; titulo: string; titulo_original?: s
  * guess). `cargos` (a list) is accepted in its place; the importer normalizes both to a list.
  */
 export interface AssinaturaPacote extends Nota { ref: string; significado: string; significado_original?: string; cargo?: string | string[] | null; cargos?: string[]; minimo: number; obrigatoria: boolean; administrativa_delegavel?: boolean; /** Exigida só quando o item tem um destes valores. */ obrigatoria_quando?: CondicaoPacote }
-export interface EtapaPacote { ref: string; nome: string; nome_original?: string; tipo?: StageKind; assinaturas: AssinaturaPacote[]; secoes: SecaoPacote[]; origem?: OrigemTrecho }
+/** SPEC 025: a Status da PT by name and colour (the plant's catalog is matched by name; a new one is created). */
+export interface StatusPacote { nome: string; cor: StatusColor }
+export interface EtapaPacote { ref: string; nome: string; nome_original?: string; tipo?: StageKind; assinaturas: AssinaturaPacote[]; secoes: SecaoPacote[]; origem?: OrigemTrecho; status?: { chegada?: StatusPacote[]; conclusao?: StatusPacote[] } }
 export interface SeparacaoPacote { a: string; b: string; travada?: boolean; origem?: OrigemTrecho }
 export interface ListaPacote { nome: string; nome_original?: string; itens: string[]; /** Same order as `itens`, in the document's language. */ itens_originais?: string[]; origem?: OrigemTrecho }
 export type CampoDoSistema = "numero_pt" | "local" | "ativos" | "data" | "janela" | "equipe" | "empresa" | "lider" | "escopo"
@@ -100,6 +102,8 @@ export interface Cadastro {
   roleTypes: TypeDef[]
   locationTypes: TypeDef[]
   assetTypes: TypeDef[]
+  /** SPEC 025: the Status da PT catalog (absent = none yet). */
+  statusTypes?: TypeDef[]
   optionLists: OptionList[]
   templates: PermitTemplate[]
   /** With people (and locations), the import also warns about signatures nobody can give today. */
@@ -134,6 +138,8 @@ export interface Rascunho {
   tiposDeAtivoNovos: TypeDef[]
   /** Cargos the plant does not have yet: created with nobody holding them. */
   cargosNovos: TypeDef[]
+  /** SPEC 025: Status da PT the plant does not have yet (by name), created with the package's colour. */
+  statusNovos: TypeDef[]
   /** Slot id → the cargo names the package asked for (a slot without one keeps roleIds empty). */
   cargoPedido: Record<string, string[]>
 }

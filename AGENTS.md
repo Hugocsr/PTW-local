@@ -137,3 +137,10 @@ Sistema de Permissão de Trabalho (PT) para uma planta, rodando localmente, sem 
 - `PermitDetailView`: dados em cima (largura inteira, 2 colunas em `md`, 3 em `lg`), depois estado (esquerda) e cartão "Próxima ação" (direita). No celular: estado → ações → dados. A ordem do DOM é sempre estado → ações → dados; só `md:order-first` sobe os dados.
 - O espaço da barra fixa "Parar o trabalho" (celular) vem de `max-md:has-[[data-stop-bar]]:pb-20` na `Page`; não coloque espaçador dentro da faixa.
 - Modo demonstração não cria rascunho (a memória não tem `permits.create`): para ver a PT em rascunho use a API.
+
+## SPEC 025 · Status da PT (01/12/2026)
+
+- Família `status` em `type_def` (com `color` da paleta) e `stage_status` (status por etapa e momento, congela com a versão). App: `statusTypes` no registro, `Stage.statuses`, `core/businessStatus.ts` (paleta, nomes reservados, cálculo, validação).
+- **Só rótulo.** O status de negócio é calculado na leitura (app: `businessStatus(rail, …)`; API: `STATUS_IDS_SQL` em `repo/permits/read.ts`, com `permit_current_stage`). Não grave status na PT e não use status em regra, transição, liberação, trava ou notificação: `businessStatus.test.ts` e `db/tests/invariants.sql` conferem que `permitState`, `permitView`, `signing`, `stopResume`, o redutor e as funções do banco não o leem.
+- Criar status (`POST /types` com `family: status`) aceita a permissão Modelos (o "+ Novo status" do Fluxo); renomear, trocar a cor e desativar seguem com Cadastro.
+- Pacote `ptw.modelo/1`: `etapas[].status.chegada|conclusao[] = { nome, cor }`; a importação casa pelo nome e cria o que falta (`statusNovos`). O esquema da skill (`.claude/skills/ptw-modelo-de-formulario/ptw-modelo.schema.json`) é gerado de `schema.ts`.

@@ -131,14 +131,15 @@ export async function confirmImport(tx: Tx, input: ImportInput & { token: string
   const createdListas: string[] = []
   const typeRows: [string, typeof r.cargosNovos, string[]][] = [
     ["cargo", r.cargosNovos, createdCargos], ["local", r.tiposDeLocalNovos, createdTipos], ["ativo", r.tiposDeAtivoNovos, createdTipos],
+    ["status", r.statusNovos ?? [], createdTipos],
   ]
   for (const [family, list, into] of typeRows) {
     for (const d of list) {
       const q = new Q()
       await run(
         tx,
-        `insert into ptw.type_def (unit_id, id, family, label, icon, system_key, active)
-         values (ptw.current_unit(), ${q.p(d.id, "uuid")}, ${q.p(family, "ptw.type_family")}, ${q.p(d.label, "text")}, ${q.p(family === "cargo" ? null : (d.icon ?? null), "text")}, ${q.p(d.systemKey ?? null, "text")}, ${q.p(d.active, "boolean")})`,
+        `insert into ptw.type_def (unit_id, id, family, label, icon, system_key, active, color)
+         values (ptw.current_unit(), ${q.p(d.id, "uuid")}, ${q.p(family, "ptw.type_family")}, ${q.p(d.label, "text")}, ${q.p(family === "local" || family === "ativo" ? (d.icon ?? null) : null, "text")}, ${q.p(d.systemKey ?? null, "text")}, ${q.p(d.active, "boolean")}, ${q.p(family === "status" ? (d.color ?? "cinza") : null, "text")})`,
         q.params,
       )
       into.push(d.id)

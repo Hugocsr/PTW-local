@@ -264,6 +264,27 @@ create table ptw.stage (
 );
 create unique index stage_kind_uq on ptw.stage (unit_id, version_id, kind) where kind is not null;
 
+-- SPEC 025: Status da PT de cada etapa (catálogo 'status'), ao chegar nela e ao concluí-la. Só um
+-- rótulo para a pessoa acompanhar o processo: nenhuma regra, transição ou liberação lê esta tabela
+-- (o status de negócio é calculado na leitura, a partir da trilha). Congela com a versão.
+create table ptw.stage_status (
+  unit_id    uuid not null,
+  version_id uuid not null,
+  stage_id   uuid not null,
+  moment     ptw.status_moment not null,
+  type_id    uuid not null,
+  type_fam   ptw.type_family not null default 'status' check (type_fam = 'status'),
+  position   smallint not null check (position between 0 and 2),
+  primary key (unit_id, stage_id, moment, type_id),
+  -- No máximo 3 por etapa e momento, em ordem.
+  unique (unit_id, stage_id, moment, position) deferrable initially deferred,
+  foreign key (unit_id, stage_id, version_id) references ptw.stage (unit_id, id, version_id) on delete cascade,
+  foreign key (unit_id, version_id) references ptw.template_version (unit_id, id) on delete cascade,
+  foreign key (unit_id, type_id, type_fam) references ptw.type_def (unit_id, id, family)
+);
+create index stage_status_version_ix on ptw.stage_status (unit_id, version_id);
+create index stage_status_type_ix on ptw.stage_status (unit_id, type_id);
+
 -- Assinaturas de uma etapa (em paralelo dentro da etapa). kind 'cargo': qualquer pessoa elegível
 -- com QUALQUER um dos cargos de role_ids; kind 'pessoa': só person_id (os cargos ficam como rótulo).
 -- role_ids: cargos da unidade, sem repetição (sign_slot_roles_check; o cargo em uso não sai).
@@ -388,6 +409,8 @@ create trigger version_asset_type_guard before insert or update or delete on ptw
 create trigger version_work_type_guard before insert or update or delete on ptw.version_work_type
   for each row execute function ptw.version_child_guard();
 create trigger stage_guard before insert or update or delete on ptw.stage
+  for each row execute function ptw.version_child_guard();
+create trigger stage_status_guard before insert or update or delete on ptw.stage_status
   for each row execute function ptw.version_child_guard();
 create trigger sign_slot_guard before insert or update or delete on ptw.sign_slot
   for each row execute function ptw.version_child_guard();

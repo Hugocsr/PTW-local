@@ -14,7 +14,7 @@ describe("Catálogos (SPEC 005)", () => {
     // SPEC 024: Relações stays in the data but is not offered on the screen; its old address falls back.
     expect(catalogOf("relacoes", s.optionLists)).toBe("tipos-local")
     expect(typeCatalog("relacoes")).toBeNull()
-    expect(VISIBLE_TYPE_CATALOGS.map((c) => c.id)).toEqual(["tipos-local", "tipos-ativo", "tipos-trabalho", "cargos"])
+    expect(VISIBLE_TYPE_CATALOGS.map((c) => c.id)).toEqual(["tipos-local", "tipos-ativo", "tipos-trabalho", "cargos", "status-pt"])
     expect(TYPE_CATALOGS.some((c) => c.key === "relationKinds")).toBe(true)
     expect(listIdOf(listCatalogId(epi.id))).toBe(epi.id)
     expect(listIdOf("relacoes")).toBeNull()

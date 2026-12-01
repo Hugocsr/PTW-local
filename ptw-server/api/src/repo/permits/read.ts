@@ -207,6 +207,34 @@ function boardWhere(q: Q, person: string, f: Filters): string[] {
   return where
 }
 
+/**
+ * SPEC 025: o Status da PT de negócio de `p` (só rótulo, calculado na leitura; nenhuma regra o usa): os
+ * "ao chegar" da etapa em curso (`ptw.permit_current_stage`, a mesma do trilho do app), senão os "ao
+ * concluir" da última etapa anterior que tenha (sem etapa em curso: da versão inteira). Mesma regra de
+ * `core/businessStatus` do app; a diferença é que uma etapa pulada na devolução da área conta como anterior.
+ */
+const STATUS_IDS_SQL = `(select coalesce(
+    (select array_agg(ss.type_id order by ss.position) from ptw.stage_status ss
+      where ss.unit_id = p.unit_id and ss.stage_id = cs.id and ss.moment = 'chegada'),
+    (select array_agg(ss.type_id order by ss.position) from ptw.stage_status ss
+      where ss.unit_id = p.unit_id and ss.moment = 'conclusao' and ss.stage_id = (
+        select st.id from ptw.stage st
+         where st.unit_id = p.unit_id and st.version_id = p.version_id
+           and (cs.id is null or st.position < cs.position)
+           and exists (select 1 from ptw.stage_status s2 where s2.unit_id = st.unit_id and s2.stage_id = st.id and s2.moment = 'conclusao')
+         order by st.position desc limit 1)),
+    '{}'::uuid[])
+   from (select 1) one
+   left join ptw.stage cs on cs.unit_id = p.unit_id and cs.id = ptw.permit_current_stage(p.unit_id, p.id))`
+
+/** Os Status da PT das PTs da página (uma consulta de conjunto, só para a página). */
+async function statusIdsOf(tx: Tx, ids: readonly string[]): Promise<Map<string, string[]>> {
+  if (ids.length === 0) return new Map()
+  const q = new Q()
+  const rows = await run<{ id: string; ids: string[] }>(tx, `select p.id, ${STATUS_IDS_SQL} as ids from ptw.permit p where p.unit_id = ptw.current_unit() and p.id = any (${q.uuids(ids)})`, q.params)
+  return new Map(rows.map((r) => [r.id, r.ids]))
+}
+
 interface BoardDbRow {
   id: string
   h: Header
@@ -250,6 +278,13 @@ export async function listBoard(tx: Tx, unit: string, person: string, query: OpQ
     else where.push(`b.id in ${MINE_IDS(q, unit, person)}`)
   }
   if (query.state !== undefined && query.state.length > 0) where.push(`b.state = any (${q.p(`{${query.state.join(",")}}`, "ptw.permit_state[]")})`)
+  if (query.statusId !== undefined && query.statusId.length > 0) {
+    const ids = query.statusId.filter((x) => x !== "sem")
+    const parts: string[] = []
+    if (ids.length) parts.push(`${STATUS_IDS_SQL} && ${q.uuids(ids)}`)
+    if (query.statusId.includes("sem")) parts.push(`cardinality(${STATUS_IDS_SQL}) = 0`)
+    where.push(`(${parts.join(" or ")})`)
+  }
   const page = query.page ?? 0
   const pageSize = query.pageSize ?? 50
   const sql = `select b.id, ${HEADER_JSON} as h, b.state_label, b.released, b.author_name, b.location_name, b.location_path::text as location_path,
@@ -266,6 +301,7 @@ export async function listBoard(tx: Tx, unit: string, person: string, query: OpQ
     total = Number(c[0]?.n ?? 0)
   }
   const next = await nextOf(tx, unit, person, rows.map((r) => r.id))
+  const statusIds = await statusIdsOf(tx, rows.map((r) => r.id))
   const items: BoardRow[] = rows.map((r) => {
     const n = next.get(r.id)
     return {
@@ -279,6 +315,7 @@ export async function listBoard(tx: Tx, unit: string, person: string, query: OpQ
       versionNumber: Number(r.version_number),
       assetCodes: r.asset_codes ?? [],
       currentStageId: n?.stage_id ?? null,
+      statusIds: statusIds.get(r.id) ?? [],
       next: n?.label ?? "—",
       mine: n?.mine ?? false,
       ...(query.answers ? { answers: r.answers ?? {} } : {}),

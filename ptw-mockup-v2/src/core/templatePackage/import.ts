@@ -1,13 +1,14 @@
 /**
  * Import: package → draft version (`importarModelo`), and validation without a plant (`validarPacote`).
  */
-import type { CheckLine, ColumnItem, Condition, FormItem, FormItemKind, FormSection, OptionList, Separation, SignSlot, SourceExcerpt, Stage, StageKind, TemplateVersion, TypeDef } from "@/registry/types"
+import type { CheckLine, ColumnItem, Condition, FormItem, FormItemKind, FormSection, OptionList, Separation, SignSlot, SourceExcerpt, Stage, StageKind, StatusColor, TemplateVersion, TypeDef } from "@/registry/types"
 import { answersOf, lineChoices, optionsOf, validateForm } from "../form.ts"
 import { signatureIssues, STRUCTURAL } from "../templateChecks.ts"
 import { formProblem, isoDate } from "../formRules.ts"
 import { remapElectricalPolicy } from "../electrical.ts"
 import { normalizeSeparation, separationKey } from "../templateVersions.ts"
 import { sha256Hex } from "../audit.ts"
+import { isStatusColor, RESERVED_STATUS_MESSAGE, statusLabelReserved } from "../businessStatus.ts"
 import { uuidv7 } from "../../lib/id.ts"
 import { errosDeEsquema } from "./schema.ts"
 import { UNIDADES, decimalsFit, normalizar, rotuloNoTrecho } from "./text.ts"
@@ -186,6 +187,20 @@ export function importarModelo(entrada: unknown, cadastro: Cadastro, opcoes: Opc
   const tailOrder = order.filter((k): k is StageKind => k !== undefined && TAIL.includes(k))
   if (tailOrder.some((k, i) => i > 0 && TAIL.indexOf(k) < TAIL.indexOf(tailOrder[i - 1]))) erro("etapas", "Etapas fixas fora de ordem: Emissão, Aceite no campo, Entrega, Aceite da área")
 
+  // SPEC 025: Status da PT by name: the plant's when it has one, else created with the package's colour.
+  const statusNovos: TypeDef[] = []
+  const statusIds = new Map<string, string>()
+  const resolveStatus = (s: { nome: string; cor: StatusColor }, onde: string, alvo: string): string | null => {
+    const nome = s.nome.trim()
+    const key = normalizar(nome)
+    const known = statusIds.get(key)
+    if (known) return known
+    if (statusLabelReserved(nome)) { aviso(onde, `Status “${nome}”: ${RESERVED_STATUS_MESSAGE}. Ficou de fora`, alvo); return null }
+    const m = matchByName(nome, cadastro.statusTypes ?? [], (t) => t.label)
+    const id = m ? m.hit.id : (() => { const t: TypeDef = { id: novoId("stt"), label: nome, active: true, color: isStatusColor(s.cor) ? s.cor : "cinza" }; statusNovos.push(t); return t.id })()
+    statusIds.set(key, id)
+    return id
+  }
   const slotByRef = new Map<string, SignSlot>()
   const cargoSlots = new Map<string, string[]>()
   const cargoPedido: Record<string, string[]> = {}
@@ -220,7 +235,11 @@ export function importarModelo(entrada: unknown, cadastro: Cadastro, opcoes: Opc
       slotByRef.set(a.ref, slot)
       return slot
     })
-    const stage: Stage = { id: stageId, name: e.nome.trim(), ...(e.tipo ? { kind: e.tipo } : {}), ...(e.tipo && TAIL.includes(e.tipo) ? { locked: true } : {}), slots }
+    const statuses = (["chegada", "conclusao"] as const).flatMap((m) => {
+      const ids = [...new Set((e.status?.[m] ?? []).map((x) => resolveStatus(x, `${onde} › Status`, stageId)).filter((x): x is string => !!x))]
+      return ids.map((typeId) => ({ typeId, moment: m }))
+    })
+    const stage: Stage = { id: stageId, name: e.nome.trim(), ...(e.tipo ? { kind: e.tipo } : {}), ...(e.tipo && TAIL.includes(e.tipo) ? { locked: true } : {}), slots, ...(statuses.length ? { statuses } : {}) }
     stageOfPkg.set(e, stage)
     return stage
   }
@@ -503,7 +522,7 @@ export function importarModelo(entrada: unknown, cadastro: Cadastro, opcoes: Opc
       trechos,
     },
   }
-  const previa: Rascunho = { modeloId: tplId, modeloNome: existing ? existing.hit.name : name, modeloExistente: !!existing, versao, listasNovas, tiposDeLocalNovos, tiposDeAtivoNovos, cargosNovos, cargoPedido }
+  const previa: Rascunho = { modeloId: tplId, modeloNome: existing ? existing.hit.name : name, modeloExistente: !!existing, versao, listasNovas, tiposDeLocalNovos, tiposDeAtivoNovos, cargosNovos, statusNovos, cargoPedido }
   const blocked = problemas.some((p) => p.nivel === "erro")
   return { rascunho: blocked ? null : previa, previa, problemas, pendencias, resolucao, resumo }
 }

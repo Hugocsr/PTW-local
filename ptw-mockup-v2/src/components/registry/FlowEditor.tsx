@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react"
+import { StageStatusArea } from "./StageStatusArea"
 import { ArrowDownIcon, ArrowUpIcon, EqualNotIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, UsersIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -324,6 +325,9 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                     })}
                   </div>
                 </div>
+
+                {/* 3 · SPEC 025: the Status da PT of this stage (labels of the client's process, read by no rule) */}
+                <StageStatusArea stage={st} onChange={(next) => setStage(st.id, { statuses: next.statuses })} />
               </section>
             </li>
           </Fragment>

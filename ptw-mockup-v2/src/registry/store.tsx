@@ -6,7 +6,7 @@ import { useCell, useData } from "@/data/context"
 import type { Action, WithId } from "@/data/memory/registry"
 import type { Act } from "@/data/port"
 import type { Permit } from "@/permit/types"
-import type { Location, RecordList, RegistryState, TypeDef, TypeList } from "./types"
+import type { Location, RecordList, RegistryState, StatusColor, TypeDef, TypeList } from "./types"
 
 /**
  * The registry's rules and writes are in `@/data/memory/registry` (pure); they are exported from here
@@ -20,7 +20,9 @@ interface Store {
   bindPermits: (get: () => Permit[]) => void
   /** Every write returns false when it was refused (the store shows why). */
   upsert: (list: RecordList, item: WithId) => Promise<boolean>
-  addType: (list: TypeList, label: string) => Promise<boolean>
+  /** `o.id` names the new type up front (to use it right away); `o.color` = Status da PT (SPEC 025). */
+  addType: (list: TypeList, label: string, o?: { id?: string; color?: StatusColor }) => Promise<boolean>
+  setTypeColor: (list: TypeList, id: string, color: StatusColor) => Promise<boolean>
   removeRelation: (id: string) => Promise<boolean>
   renameType: (list: TypeList, id: string, label: string) => Promise<boolean>
   setTypeIcon: (list: TypeList, id: string, icon: string) => Promise<boolean>
@@ -62,7 +64,8 @@ export function RegistryProvider({ children }: { children: ReactNode }) {
       state,
       bindPermits,
       upsert: (list, item) => run({ kind: "upsert", list, item }),
-      addType: (list, label) => run({ kind: "addType", list, label }),
+      addType: (list, label, o) => run({ kind: "addType", list, label, ...(o?.id ? { id: o.id } : {}), ...(o?.color ? { color: o.color } : {}) }),
+      setTypeColor: (list, id, color) => run({ kind: "setTypeColor", list, id, color }),
       removeRelation: (id) => run({ kind: "removeRelation", id }),
       renameType: (list, id, label) => run({ kind: "renameType", list, id, label }),
       setTypeIcon: (list, id, icon) => run({ kind: "setTypeIcon", list, id, icon }),

@@ -3,7 +3,7 @@
  * JSON Schema (draft 2020-12) of the package, its validator and the JSON reader. The skill folder keeps a copy
  * of the schema on disk (`ptw-modelo.schema.json`); a test keeps the two identical.
  */
-import type { AttachKind, FormItemKind, StageKind } from "@/registry/types"
+import type { AttachKind, FormItemKind, StageKind, StatusColor } from "@/registry/types"
 import { MAX_DECIMALS } from "../form.ts"
 import type { CampoDoSistema, MotivoPendencia } from "./types.ts"
 import { FORMATO } from "./types.ts"
@@ -13,6 +13,7 @@ const ATTACH: AttachKind[] = ["foto", "video", "arquivo"]
 const IDIOMA = "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
 const CAMPOS: CampoDoSistema[] = ["numero_pt", "local", "ativos", "data", "janela", "equipe", "empresa", "lider", "escopo"]
 const MOTIVOS: MotivoPendencia[] = ["sem_tipo", "ilegivel", "fora_do_produto", "duvida", "sem_fonte"]
+const STATUS_CORES: StatusColor[] = ["azul", "indigo", "violeta", "ciano", "ambar", "rosa", "terracota", "cinza"]
 
 type Esquema = { [k: string]: unknown }
 const texto = (max?: number): Esquema => (max ? { type: "string", minLength: 1, maxLength: max } : { type: "string", minLength: 1 })
@@ -94,7 +95,10 @@ export const ESQUEMA_PTW_MODELO: Esquema = {
     etapa: objeto(["ref", "nome", "assinaturas", "secoes"], {
       ref: texto(), nome: texto(80), nome_original: ORIG, tipo: { enum: STAGE_KINDS },
       assinaturas: lista(ref("assinatura")), secoes: lista(ref("secao")), origem: ref("origem_trecho"),
+      status: objeto([], { chegada: { ...lista(ref("status_pt")), maxItems: 3 }, conclusao: { ...lista(ref("status_pt")), maxItems: 3 } },
+        "Status da PT (SPEC 025): rótulos do processo do cliente ao chegar na etapa e ao concluí-la. Só identificação: não mudam estado nem regra."),
     }),
+    status_pt: objeto(["nome", "cor"], { nome: texto(80), cor: { enum: STATUS_CORES } }, "Um Status da PT: nome do processo da planta e cor da paleta (sem verde nem vermelho)."),
     secao: objeto(["titulo", "itens"], { ref: texto(), titulo: texto(120), titulo_original: ORIG, itens: lista(ref("item")), origem: ref("origem_trecho") }),
     linha: objeto(["rotulo", "impede", "justificar"], {
       ref: texto(), rotulo: texto(300), rotulo_original: ORIG, impede: lista(texto(200)), justificar: lista(texto(200)), ...NOTA,

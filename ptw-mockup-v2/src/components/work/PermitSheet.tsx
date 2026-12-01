@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { slotRequired, visibleItems } from "@/core/form"
 import { locationPath } from "@/registry/store"
+import { businessStatus, businessStatusText } from "@/core/businessStatus"
 import { PERMIT_STATE_LABEL } from "@/core/permitState"
 import type { StageView } from "@/core/permitView"
 import { dmHms } from "@/core/time"
@@ -33,6 +34,7 @@ export function PermitSheet({ permit, form, rail, registry, tplName, versionNumb
   const assets = permit.assetIds.map((id) => registry.assets.find((a) => a.id === id)).filter((a) => !!a)
   const team = Object.entries(permit.team).filter(([, ids]) => ids.length > 0).map(([roleId, ids]) => `${role(roleId)}: ${ids.map(person).filter(Boolean).join(", ")}`)
   const first = rail[0]?.stage.id
+  const status = businessStatus(rail, registry.statusTypes, { state: permit.state })
   const answers = blank ? {} : permit.answers
   const foot = `${permit.number ?? "Rascunho"} · impresso por ${printedBy} em ${dmHms(now)}`
   return (
@@ -69,6 +71,8 @@ export function PermitSheet({ permit, form, rail, registry, tplName, versionNumb
         <div><dt>Estado na impressão</dt><dd>{PERMIT_STATE_LABEL[permit.state]}</dd></div>
         <div><dt>Solicitante</dt><dd>{person(permit.authorId) || "—"}</dd></div>
         <div className="sheet-c4"><dt>Modelo</dt><dd>{tplName} · versão {versionNumber}</dd></div>
+        {/* SPEC 025: the client's Status da PT (a label of the process; empty on the blank sheet). */}
+        {status && <div className="sheet-c4"><dt>{status.last ? "Último status do processo" : "Status do processo"}</dt><dd>{blank ? "" : businessStatusText(status)}</dd></div>}
         {team.length > 0 && <div className="sheet-c4"><dt>Equipe</dt><dd>{team.join(" · ")}</dd></div>}
       </dl>
 

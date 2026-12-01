@@ -4,6 +4,7 @@
  * more stages, item kinds, conditional signatures and separation rules as the work gets riskier.
  * Own id families (0x0a42…, 0x0a8x), so the other models and the load scenario are untouched.
  */
+import { withDemoStatuses } from "./status"
 import type { FormItem, FormSection, PermitTemplate, SignSlot, Stage, TemplateVersion } from "@/registry/types"
 import { seedUuid } from "@/registry/seedIds"
 import { normalizeSeparation } from "@/core/templateVersions"
@@ -27,7 +28,7 @@ const ID = {
 
 /** What a registry must supply: its cargos (by the role the demo needs), lists and scope. */
 type RoleKey = "tecMec" | "tecEle" | "tecIns" | "coordMan" | "supTurno" | "coordArea" | "lider" | "operador" | "gerMan" | "tecSeg" | "gerArea" | "gerInd" | "vigia"
-export interface DemoCfg { roles: Record<RoleKey, string>; perigosListId: string; locationTypeIds: string[]; assetTypeIds: string[] }
+export interface DemoCfg { roles: Record<RoleKey, string>; perigosListId: string; locationTypeIds: string[]; assetTypeIds: string[]; /** SPEC 025: tie the plant's Status da PT to the stages. */ statuses?: boolean }
 let R: DemoCfg["roles"] = C.role
 let CFG: DemoCfg
 const at = (day: string, time = "09:00:00") => `${day}T${time}-03:00`
@@ -91,7 +92,7 @@ function version(m: DemoKey, maxWindowHours: number, st: Stage[], sections: Form
   return {
     id: ID.version(m), number: 1, status: "ativa", createdAt: at("2026-10-20"), activatedAt: at("2026-10-22"), note,
     origin: "manual", sourceSha256: null, maxWindowHours, holdsEquipment: true,
-    locationTypeIds: CFG.locationTypeIds, assetTypeIds: CFG.assetTypeIds, workTypeIds: DEMO_WORK[m].map(workTypeId), stages: st,
+    locationTypeIds: CFG.locationTypeIds, assetTypeIds: CFG.assetTypeIds, workTypeIds: DEMO_WORK[m].map(workTypeId), stages: CFG.statuses ? withDemoStatuses(st) : st,
     separation: separation.map(([a, b, fixed]) => normalizeSeparation(ID.slot(m, a), ID.slot(m, b), fixed ?? false)),
     form: { sections },
   }
@@ -216,7 +217,7 @@ export function buildDemoTemplates(cfg: DemoCfg): PermitTemplate[] {
 
 /** The pulp mill's version. */
 export const demoTemplates: PermitTemplate[] = buildDemoTemplates({
-  roles: C.role, perigosListId: LIST.perigos,
+  roles: C.role, perigosListId: LIST.perigos, statuses: true,
   locationTypeIds: [C.locationType.area, C.locationType.sala, C.locationType.ponto, C.locationType.patio],
   assetTypeIds: Object.values(C.assetType),
 })

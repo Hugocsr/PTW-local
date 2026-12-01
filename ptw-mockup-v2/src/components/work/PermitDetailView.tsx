@@ -42,6 +42,8 @@ import { planExtend } from "@/core/extension"
 import { StopSheet } from "./StopSheet"
 import { DownBanner, EstadoAutorizacao } from "./state"
 import { DATA_STEP, StageRail } from "./StageRail"
+import { businessStatus, type BusinessStatus } from "@/core/businessStatus"
+import { BusinessStatusChips } from "@/components/shell/BusinessStatus"
 import { PermitSheet } from "./PermitSheet"
 import { useData } from "@/data/context"
 import { usePermitHistory, usePlaceProblem } from "@/data/hooks"
@@ -179,7 +181,8 @@ export function PermitDetailView({ id, tab }: { id: string; tab: string }) {
           so screen readers always hear the state first; only the visual order changes from md. */}
       <section aria-label="Estado e ações da PT" className="flex min-w-0 flex-col gap-4 md:gap-5">
         <ActionPanel permit={permit} rail={rail} ver={ver} next={next} nextMine={nextMine} />
-        <PermitFacts permit={permit} tplName={tplName} holdsEquipment={ver.holdsEquipment} />
+        <PermitFacts permit={permit} tplName={tplName} holdsEquipment={ver.holdsEquipment}
+          status={businessStatus(rail, state.statusTypes, { state: permit.state, serverDown: sim.serverDown })} />
       </section>
       <StageRail rail={rail} lead="feita" onPick={(stageId) => { if (current !== "etapas") toTab(id, "etapas"); requestAnimationFrame(() => document.getElementById(stageId === DATA_STEP ? "pf-dados" : `pf-${stageId}`)?.scrollIntoView({ behavior: "smooth", block: "start" })) }} />
       <div className="flex min-w-0 flex-col gap-4">
@@ -211,14 +214,16 @@ export function PermitDetailView({ id, tab }: { id: string; tab: string }) {
  * SPEC 023: across the whole frame, above the state and the actions from md (two columns on a tablet,
  * three from lg); under them on a phone, where long values take the full row.
  */
-function PermitFacts({ permit, tplName, holdsEquipment }: { permit: Permit; tplName: string; holdsEquipment: boolean }) {
+function PermitFacts({ permit, tplName, holdsEquipment, status }: { permit: Permit; tplName: string; holdsEquipment: boolean; status: BusinessStatus | null }) {
   const { state } = useRegistry()
   const path = locationPath(state.locations, permit.locationId)
   const here = path.at(-1)
   const author = state.people.find((p) => p.id === permit.authorId)
   const assets = permit.assetIds.map((a) => state.assets.find((s) => s.id === a))
   const code = (c: string | undefined) => c ? <span className="type-data whitespace-nowrap text-muted-foreground">{c}</span> : null
-  const facts: { label: string; value: ReactNode; wide?: boolean }[] = [
+  const facts: { label: string; value: ReactNode; wide?: boolean; full?: boolean }[] = [
+    // SPEC 025: the client's Status da PT, first (a label of the process: the state block stays the only state).
+    ...(status ? [{ label: status.last ? "Último status do processo" : "Status do processo", full: true, value: <BusinessStatusChips status={status} /> }] : []),
     {
       label: "Local", wide: true,
       value: <span className="flex items-start gap-2"><LocationIcon id={permit.locationId} className="mt-0.5" /><span className="min-w-0">{path.slice(0, -1).map((l) => l.name).join(" › ")}{path.length > 1 && " › "}<span className="font-medium">{here?.name ?? "—"}</span> {code(here?.code)}</span></span>,
@@ -241,7 +246,7 @@ function PermitFacts({ permit, tplName, holdsEquipment }: { permit: Permit; tplN
   return (
     <dl aria-label="Dados da PT" className="doc-block min-w-0 grid-cols-2 md:order-first lg:grid-cols-3">
       {facts.map((f) => (
-        <div key={f.label} className={cn("doc-cell flex flex-col gap-1", f.wide && "max-sm:col-span-2")}>
+        <div key={f.label} className={cn("doc-cell flex flex-col gap-1", f.wide && "max-sm:col-span-2", f.full && "col-span-2 lg:col-span-3")}>
           <dt className="type-label">{f.label}</dt>
           <dd className="min-w-0 break-words type-body">{f.value}</dd>
         </div>

@@ -280,6 +280,31 @@ export async function syncChildren(tx: Tx, versionId: string, c: VersionInput): 
     }
   }
 
+  // 2b. Status da PT de cada etapa (SPEC 025): a lista de cada momento, na ordem; mudou, refaz a da etapa.
+  const curStatus = await run<{ stage_id: string; type_id: string; moment: string }>(
+    tx,
+    `select stage_id, type_id, moment::text as moment from ptw.stage_status where unit_id = ptw.current_unit() and version_id = ${V} order by stage_id, moment, position`,
+    base,
+  )
+  for (const st of stages) {
+    const want = (["chegada", "conclusao"] as const).flatMap((m) => (st.statuses ?? []).filter((x) => x.moment === m).map((x) => `${m}|${x.typeId}`))
+    const have = curStatus.filter((r) => r.stage_id === st.id).map((r) => `${r.moment}|${r.type_id}`)
+    if (same(want, have)) continue
+    const dq = new Q()
+    await run(tx, `delete from ptw.stage_status where unit_id = ptw.current_unit() and stage_id = ${dq.p(st.id, "uuid")}`, dq.params)
+    for (const m of ["chegada", "conclusao"] as const) {
+      for (const [position, x] of (st.statuses ?? []).filter((y) => y.moment === m).entries()) {
+        const q = new Q()
+        await run(
+          tx,
+          `insert into ptw.stage_status (unit_id, version_id, stage_id, moment, type_id, position)
+           values (ptw.current_unit(), ${q.p(versionId, "uuid")}, ${q.p(st.id, "uuid")}, ${q.p(m, "ptw.status_moment")}, ${q.p(x.typeId, "uuid")}, ${q.p(position, "integer")})`,
+          q.params,
+        )
+      }
+    }
+  }
+
   // 3. Assinaturas.
   const curSlot = new Map(curSlots.map((r) => [String(r.id), r]))
   for (const { st, sl, i } of wantedSlots) {

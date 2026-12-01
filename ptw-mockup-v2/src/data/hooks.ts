@@ -124,12 +124,12 @@ export function usePermitBoard(asked: ListView, local?: Partial<ListLocal<BoardR
   const { permits, signatures } = usePermits()
   const sim = useSim()
   const [cache] = useState(createBoardCache)
-  const { people, locations, templates, assets } = state
+  const { people, locations, templates, assets, statusTypes } = state
   // The rows follow the clock only through account expiry (and the day): not rebuilt on every tick.
   const epoch = accountEpoch(people, sim.now)
   const rows = useMemo<BoardRow[]>(
-    () => (port.whole ? boardRows({ permits, signatures, people, locations, templates, personId: sim.personId, today: sim.today, now: sim.now }, cache) : NO_ROWS),
-    [port.whole, permits, signatures, people, locations, templates, sim.personId, sim.today, epoch, cache], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (port.whole ? boardRows({ permits, signatures, people, locations, templates, personId: sim.personId, today: sim.today, now: sim.now, statusTypes }, cache) : NO_ROWS),
+    [port.whole, permits, signatures, people, locations, templates, statusTypes, sim.personId, sim.today, epoch, cache], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const match = useMemo(() => withLocal(boardLocal(assets, locations), local), [assets, locations, local])
   const here = useMemo(() => (port.whole ? pageOf(rows, view, match) : null), [port.whole, rows, view, match])

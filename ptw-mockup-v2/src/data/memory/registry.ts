@@ -7,6 +7,7 @@
 import { deniedEvent, type AuditCtx, type AuditDraft } from "@/core/audit"
 import { newCollision, nonHoldingVersionIds, partOfKindIds } from "@/core/equipmentLock"
 import type { RuleError } from "@/core/ptwErrors"
+import { stageStatusDenied } from "@/core/businessStatus"
 import { locationParentDenied, partOfCycle, uniqueDenied } from "@/core/registryRules"
 import { aplicarImportacao, type Rascunho } from "@/core/templatePackage"
 import { templateNameDenied, versionChangeDenied } from "@/core/templateVersions"
@@ -15,7 +16,7 @@ import type { Permit } from "@/permit/types"
 import { registryEvents, registryLookups } from "@/registry/audit"
 import { importEvents, templateEvents } from "@/registry/auditModelos"
 import { guessTypeIcon } from "@/registry/typeIcons"
-import type { RecordList, RegistryState, TypeDef, TypeList } from "@/registry/types"
+import type { RecordList, RegistryState, StatusColor, TypeDef, TypeList } from "@/registry/types"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type WithId = { id: string } & Record<string, any>
@@ -25,7 +26,9 @@ export type RegistryAction = Action
 
 export type Action =
   | { kind: "upsert"; list: RecordList; item: WithId }
-  | { kind: "addType"; list: TypeList; label: string }
+  /** `id` lets the screen use the new type right away (e.g. "+ Novo status" in the Fluxo); `color` is the Status da PT's (SPEC 025). */
+  | { kind: "addType"; list: TypeList; label: string; id?: string; color?: StatusColor }
+  | { kind: "setTypeColor"; list: TypeList; id: string; color: StatusColor }
   | { kind: "removeRelation"; id: string }
   | { kind: "renameType"; list: TypeList; id: string; label: string }
   | { kind: "setTypeIcon"; list: TypeList; id: string; icon: string }
@@ -62,7 +65,8 @@ function reducer(state: RegistryState, action: Action, at: string): RegistryStat
     }
     case "addType": {
       const t: TypeDef = {
-        id: uuidv7(), label: action.label, active: true,
+        id: action.id ?? uuidv7(), label: action.label, active: true,
+        ...(action.list === "statusTypes" ? { color: action.color ?? "azul" } : {}),
         // A new location or asset type starts with the icon its name suggests; it can be changed after.
         ...(action.list === "locationTypes" || action.list === "assetTypes" ? { icon: guessTypeIcon(action.label, action.list) } : {}),
       }
@@ -70,6 +74,8 @@ function reducer(state: RegistryState, action: Action, at: string): RegistryStat
     }
     case "setTypeIcon":
       return { ...state, [action.list]: state[action.list].map((t) => (t.id === action.id ? { ...t, icon: action.icon } : t)) }
+    case "setTypeColor":
+      return { ...state, [action.list]: state[action.list].map((t) => (t.id === action.id ? { ...t, color: action.color } : t)) }
     case "setTypeActive":
       return { ...state, [action.list]: state[action.list].map((t) => (t.id === action.id ? { ...t, active: action.active } : t)) }
     case "renameType":
@@ -108,7 +114,7 @@ function reducer(state: RegistryState, action: Action, at: string): RegistryStat
 
 export interface RegistryStep { state: RegistryState; events: AuditDraft[]; /** Why the write was refused (nothing applied; one denied event recorded). */ denied?: RuleError }
 
-const TYPE_LISTS: TypeList[] = ["locationTypes", "assetTypes", "roleTypes", "relationKinds", "workTypes"]
+const TYPE_LISTS: TypeList[] = ["locationTypes", "assetTypes", "roleTypes", "relationKinds", "workTypes", "statusTypes"]
 const RECORD_LISTS: Exclude<RecordList, "templates">[] = ["locations", "assets", "people", "relations", "optionLists"]
 
 /** Items of `after` that are new or were rewritten (the reducer keeps untouched items by reference). */
@@ -123,6 +129,7 @@ export function typeInUse(s: RegistryState, list: TypeList, id: string): boolean
     case "assetTypes": return s.assets.some((a) => a.typeId === id) || versions.some((v) => v.assetTypeIds.includes(id))
     case "workTypes": return versions.some((v) => v.workTypeIds.includes(id))
     case "relationKinds": return s.relations.some((r) => r.kindId === id)
+    case "statusTypes": return versions.some((v) => v.stages.some((st) => (st.statuses ?? []).some((x) => x.typeId === id)))
     case "roleTypes": return s.people.some((p) => p.roles.some((r) => r.roleId === id))
       || versions.some((v) => v.stages.some((st) => st.slots.some((sl) => sl.roleIds.includes(id)))
         || (v.form?.sections ?? []).some((sec) => sec.items.some((i) => i.kind === "pessoa" && i.roleId === id)))
@@ -156,6 +163,8 @@ function guard(before: RegistryState, after: RegistryState, permits: Permit[]): 
   if (before.templates !== after.templates) {
     const usedBy = (versionId: string) => permits.some((p) => p.versionId === versionId)
     for (const t of touched(before.templates, after.templates)) { const e = templateNameDenied(after.templates, t); if (e) return e }
+    // SPEC 025: stage statuses come from the Status da PT catalog (the foreign key of ptw.stage_status).
+    for (const t of touched(before.templates, after.templates)) for (const v of t.versions) { const e = stageStatusDenied(v.stages, after.statusTypes); if (e) return e }
     for (const id of new Set([...before.templates, ...after.templates].map((t) => t.id))) {
       const b = before.templates.find((t) => t.id === id), a = after.templates.find((t) => t.id === id)
       if (b === a) continue

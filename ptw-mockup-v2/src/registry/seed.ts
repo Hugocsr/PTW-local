@@ -66,6 +66,8 @@ export const seed: RegistryState = {
     { id: ID.relationKind.parte, label: "é parte de", systemKey: PART_OF_KEY, active: true },
   ],
   workTypes: LIST_LABELS.trabalho.map((label): TypeDef => ({ id: ID.workType(label), label, active: true })),
+  // SPEC 025: the catalog starts empty; each client names the statuses of its own process.
+  statusTypes: [],
   locations: [
     { ...base(ID.loc(1)), parentId: null, typeId: ID.locationType.predio, code: "PRD-01", name: "Prédio de Produção", aliases: ["Galpão 1"] },
     { ...base(ID.loc(2)), parentId: ID.loc(1), typeId: ID.locationType.linha, code: "L02", name: "Linha 02", aliases: ["Linha dois"] },

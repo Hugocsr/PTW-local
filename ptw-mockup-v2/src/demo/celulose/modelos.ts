@@ -3,6 +3,7 @@
  * would configure them, with content inspired by public Brazilian permit forms (NR-10, NR-33, NR-35,
  * hot work). The interlock model is not here: it arrives through the import (`intertravamento.ts`).
  */
+import { withDemoStatuses } from "./status"
 import type { FormItem, FormSection, PermitTemplate, SignSlot, Stage, TemplateVersion } from "@/registry/types"
 import { normalizeSeparation } from "@/core/templateVersions"
 import { C, type ModelKey } from "./ids"
@@ -89,7 +90,7 @@ const WORK_TYPES: Record<ModelKey, Parameters<typeof workTypeId>[0][]> = {
 function version(m: ModelKey, maxWindowHours: number, locationTypeIds: string[], assetTypeIds: string[], st: Stage[], sections: FormSection[], note: string, extraSep: [SlotKey, SlotKey][] = []): TemplateVersion {
   return {
     id: C.version[m], number: 1, status: "ativa", createdAt: at("2026-10-01"), activatedAt: at("2026-10-05"), note,
-    origin: "manual", sourceSha256: null, maxWindowHours, holdsEquipment: true, locationTypeIds, assetTypeIds, workTypeIds: WORK_TYPES[m].map(workTypeId), stages: st,
+    origin: "manual", sourceSha256: null, maxWindowHours, holdsEquipment: true, locationTypeIds, assetTypeIds, workTypeIds: WORK_TYPES[m].map(workTypeId), stages: withDemoStatuses(st),
     separation: [
       normalizeSeparation(C.slot(m, "emi"), C.slot(m, "campo"), true),
       normalizeSeparation(C.slot(m, "ent"), C.slot(m, "area"), true),

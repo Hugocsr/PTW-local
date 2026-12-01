@@ -10,6 +10,7 @@ import { rowTs } from "@/core/audit"
 import type { RuleError } from "@/core/ptwErrors"
 import { DEFAULT_TZ, dayOf, isoAt, msOf, nextDayStart } from "@/core/time"
 import { isUuid } from "@/lib/id"
+import { isStatusColor, RESERVED_STATUS_MESSAGE, statusLabelReserved } from "@/core/businessStatus"
 import type { Asset, AssetRelation, Location, OptionList, Person, RecordList, RegistryState, RoleAssignment, TypeDef, TypeList } from "@/registry/types"
 
 const deny = (code: RuleError["code"], message: string, detail?: string): RuleError => (detail ? { code, message, detail } : { code, message })
@@ -55,10 +56,11 @@ export function partOfCycle(relations: AssetRelation[], partOf: string[], add: A
   return false
 }
 
-const TYPE_FAMILY: Record<TypeList, "local" | "ativo" | "cargo" | "relacao" | "trabalho"> = {
-  locationTypes: "local", assetTypes: "ativo", roleTypes: "cargo", relationKinds: "relacao", workTypes: "trabalho",
+const TYPE_FAMILY: Record<TypeList, TypeFamily> = {
+  locationTypes: "local", assetTypes: "ativo", roleTypes: "cargo", relationKinds: "relacao", workTypes: "trabalho", statusTypes: "status",
 }
-const TYPE_NOUN: Record<TypeList, string> = { locationTypes: "tipo de local", assetTypes: "tipo de ativo", roleTypes: "cargo", relationKinds: "tipo de relação", workTypes: "tipo de trabalho" }
+const TYPE_NOUN: Record<TypeList, string> = { locationTypes: "tipo de local", assetTypes: "tipo de ativo", roleTypes: "cargo", relationKinds: "tipo de relação", workTypes: "tipo de trabalho", statusTypes: "status" }
+export type TypeFamily = "local" | "ativo" | "cargo" | "relacao" | "trabalho" | "status"
 
 const isTypeList = (l: RecordList | TypeList): l is TypeList => l in TYPE_FAMILY
 
@@ -73,6 +75,9 @@ export function uniqueDenied(list: RecordList | TypeList, state: RegistryState, 
     const t = item as unknown as TypeDef
     if (!between(t.label, 1, 80)) return deny("23514", "O nome do tipo precisa ter de 1 a 80 caracteres")
     if (t.icon != null && (!ICON_RE.test(t.icon) || (list !== "locationTypes" && list !== "assetTypes"))) return deny("23514", "Ícone inválido para este tipo")
+    // SPEC 025: a Status da PT has a colour of the palette (and only it has one); it never takes a name of the system.
+    if ((list === "statusTypes") !== (t.color != null) || (t.color != null && !isStatusColor(t.color))) return deny("23514", list === "statusTypes" ? "Escolha uma cor da paleta para o status" : "Cor inválida para este tipo")
+    if (list === "statusTypes" && statusLabelReserved(t.label)) return deny("23514", RESERVED_STATUS_MESSAGE)
     if (others(state[list]).some((x) => same(x.label, t.label))) return deny("23505", `Já existe ${TYPE_NOUN[list]} “${t.label}”`)
     if (t.systemKey != null && others(state[list]).some((x) => x.systemKey === t.systemKey)) return deny("23505", "Já existe um tipo com esta chave do sistema")
     return null
@@ -160,8 +165,8 @@ export function personRoleRow(p: Person, r: RoleAssignment): Row {
   return { id: r.id, person_id: p.id, role_id: r.roleId, scope_location_id: r.scopeLocationId, valid_until: r.validUntil }
 }
 
-export function typeRow(t: TypeDef, family: "local" | "ativo" | "cargo" | "relacao" | "trabalho"): Row {
-  return { id: t.id, family, label: t.label, icon: t.icon ?? null, system_key: t.systemKey ?? null, active: t.active }
+export function typeRow(t: TypeDef, family: TypeFamily): Row {
+  return { id: t.id, family, label: t.label, icon: t.icon ?? null, system_key: t.systemKey ?? null, active: t.active, ...(t.color ? { color: t.color } : {}) }
 }
 
 export const typeFamily = (list: TypeList) => TYPE_FAMILY[list]

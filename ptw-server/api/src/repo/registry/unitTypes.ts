@@ -12,9 +12,10 @@ export async function getUnit(tx: Tx): Promise<Schemas["Unit"]> {
   return rows[0]
 }
 
-const COLUMNS = `t.id, t.family, t.label, t.icon, t.system_key, t.active`
-const mapType = (r: { id: string; family: TypeDef["family"]; label: string; icon: string | null; system_key: string | null; active: boolean }): TypeDef => ({
+const COLUMNS = `t.id, t.family, t.label, t.icon, t.system_key, t.active, t.color`
+const mapType = (r: { id: string; family: TypeDef["family"]; label: string; icon: string | null; system_key: string | null; active: boolean; color: string | null }): TypeDef => ({
   id: r.id, family: r.family, label: r.label, icon: r.icon, systemKey: r.system_key, active: r.active,
+  ...(r.color !== null ? { color: r.color as NonNullable<TypeDef["color"]> } : {}),
 })
 
 export async function listTypes(tx: Tx, query: OpQuery<"listTypes">): Promise<PageOut<TypeDef>> {
@@ -38,9 +39,9 @@ export async function createType(tx: Tx, body: OpBody<"createType">): Promise<Ty
   const q = new Q()
   const rows = await run<{ id: string }>(
     tx,
-    `insert into ptw.type_def (unit_id, id, family, label, icon, active)
+    `insert into ptw.type_def (unit_id, id, family, label, icon, active, color)
      values (ptw.current_unit(), coalesce(${q.p(body.id, "uuid")}, uuidv7()), ${q.p(body.family, "ptw.type_family")}, ${q.p(body.label, "text")},
-             ${q.p(body.icon, "text")}, coalesce(${q.p(body.active, "boolean")}, true)) returning id`,
+             ${q.p(body.icon, "text")}, coalesce(${q.p(body.active, "boolean")}, true), ${q.p(body.color, "text")}) returning id`,
     q.params,
   )
   return getType(tx, rows[0]!.id)
@@ -52,7 +53,8 @@ export async function updateType(tx: Tx, id: string, body: OpBody<"updateType">)
     tx,
     `update ptw.type_def set label = coalesce(${q.p(body.label, "text")}, label),
             icon = case when ${q.p("icon" in body, "boolean")} then ${q.p(body.icon, "text")} else icon end,
-            active = coalesce(${q.p(body.active, "boolean")}, active)
+            active = coalesce(${q.p(body.active, "boolean")}, active),
+            color = coalesce(${q.p(body.color, "text")}, color)
       where unit_id = ptw.current_unit() and id = ${q.p(id, "uuid")} returning id`,
     q.params,
   )

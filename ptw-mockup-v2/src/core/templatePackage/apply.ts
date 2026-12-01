@@ -19,6 +19,7 @@ export function aplicarImportacao(state: RegistryState, r: Rascunho): RegistrySt
   return {
     ...state,
     roleTypes: add(state.roleTypes, r.cargosNovos),
+    statusTypes: add(state.statusTypes, r.statusNovos ?? []),
     locationTypes: add(state.locationTypes, r.tiposDeLocalNovos),
     assetTypes: add(state.assetTypes, r.tiposDeAtivoNovos),
     optionLists: add(state.optionLists, r.listasNovas),

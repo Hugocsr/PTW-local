@@ -23,8 +23,8 @@ async function loadDelegations(s: Shared, r: RegistryState): Promise<RuleError |
 }
 
 /** `TypeDef.family` of the contract → the app's four lists (the only shape conversion of the layer). */
-const FAMILY: Record<TypeList, string> = { locationTypes: "local", assetTypes: "ativo", roleTypes: "cargo", relationKinds: "relacao", workTypes: "trabalho" }
-const LIST_OF: Record<string, TypeList> = { local: "locationTypes", ativo: "assetTypes", cargo: "roleTypes", relacao: "relationKinds", trabalho: "workTypes" }
+const FAMILY: Record<TypeList, string> = { locationTypes: "local", assetTypes: "ativo", roleTypes: "cargo", relationKinds: "relacao", workTypes: "trabalho", statusTypes: "status" }
+const LIST_OF: Record<string, TypeList> = { local: "locationTypes", ativo: "assetTypes", cargo: "roleTypes", relacao: "relationKinds", trabalho: "workTypes", status: "statusTypes" }
 type WireType = TypeDef & { family: string }
 const toType = ({ family, ...t }: WireType): { list: TypeList; type: TypeDef } => { void family; return { list: LIST_OF[family], type: t } }
 
@@ -57,7 +57,7 @@ export async function loadReference(s: Shared): Promise<RuleError | null> {
   ])
   if (!unit.ok) return unit.error
   for (const x of [types, locations, people, lists, templates, relations]) if (failed(x)) return x
-  const r: RegistryState = { ...s.registry.get(), units: [unit.data], locationTypes: [], assetTypes: [], roleTypes: [], relationKinds: [], workTypes: [], locations: locations as Location[], people: people as Person[], optionLists: lists as OptionList[], templates: templates as PermitTemplate[], relations: relations as AssetRelation[] }
+  const r: RegistryState = { ...s.registry.get(), units: [unit.data], locationTypes: [], assetTypes: [], roleTypes: [], relationKinds: [], workTypes: [], statusTypes: [], locations: locations as Location[], people: people as Person[], optionLists: lists as OptionList[], templates: templates as PermitTemplate[], relations: relations as AssetRelation[] }
   for (const w of types as WireType[]) { const { list, type } = toType(w); if (list) r[list] = [...r[list], type] }
   const delegationError = await loadDelegations(s, r)
   if (delegationError) return delegationError
@@ -102,7 +102,7 @@ export async function syncReference(s: Shared, since: string, domains: readonly 
   if (failed(relations)) return relations
   const r: RegistryState = { ...s.registry.get(), relations }
   if (types) {
-    r.locationTypes = []; r.assetTypes = []; r.roleTypes = []; r.relationKinds = []; r.workTypes = []
+    r.locationTypes = []; r.assetTypes = []; r.roleTypes = []; r.relationKinds = []; r.workTypes = []; r.statusTypes = []
     for (const w of types) { const { list, type } = toType(w); if (list) r[list] = [...r[list], type] }
   }
   const delegationError = domains.includes("delegations") || domains.includes("templates") ? await loadDelegations(s, r) : null
@@ -240,17 +240,19 @@ export function createRegistryWrites(s: Shared) {
         return saveRecord(action.list, action.fn(cur) as Rec, undo, false)
       }
       case "addType": {
-        const r = await http.request<WireType>({ method: "POST", path: "/types", body: { id: uuidv7(), family: FAMILY[action.list], label: action.label }, key: uuidv7(), undo })
+        const color = action.list === "statusTypes" ? { color: action.color ?? "azul" } : {}
+        const r = await http.request<WireType>({ method: "POST", path: "/types", body: { id: action.id ?? uuidv7(), family: FAMILY[action.list], label: action.label, ...color }, key: uuidv7(), undo })
         if (r.ok) putType(action.list, r.data)
         return errOf(r)
       }
       case "restoreType": {
-        const r = await http.request<WireType>({ method: "POST", path: "/types", body: { id: action.item.id, family: FAMILY[action.list], label: action.item.label, icon: action.item.icon ?? null, active: action.item.active }, key: uuidv7(), undo })
+        const r = await http.request<WireType>({ method: "POST", path: "/types", body: { id: action.item.id, family: FAMILY[action.list], label: action.item.label, icon: action.item.icon ?? null, active: action.item.active, ...(action.item.color ? { color: action.item.color } : {}) }, key: uuidv7(), undo })
         if (r.ok) putType(action.list, r.data)
         return errOf(r)
       }
       case "renameType": return saveType(action.list, action.id, { label: action.label }, undo)
       case "setTypeIcon": return saveType(action.list, action.id, { icon: action.icon }, undo)
+      case "setTypeColor": return saveType(action.list, action.id, { color: action.color }, undo)
       case "setTypeActive": return saveType(action.list, action.id, { active: action.active }, undo)
       case "removeType": {
         const r = await http.request<void>({ method: "DELETE", path: `/types/${action.id}`, undo })

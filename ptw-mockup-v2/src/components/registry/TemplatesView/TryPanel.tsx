@@ -26,6 +26,8 @@ import { FillContext, FormFilesContext, useFormContext, type FormFiles } from ".
 import { TONE_SOLID, TONE_TEXT, type StatusTone } from "@/components/shell/Status"
 import { useT } from "@/components/shell/i18n"
 import { sectionsOf } from "./shared"
+import { businessStatus } from "@/core/businessStatus"
+import { BusinessStatusChips } from "@/components/shell/BusinessStatus"
 
 /* =============================================================== */
 /*  Testar: simulate a permit of this version end to end           */
@@ -72,7 +74,7 @@ export function TryPanel({ tpl, head }: { tpl: TemplateContent; head: { template
   const { t } = useT()
   const { state } = useRegistry()
   const { today, now } = useSim()
-  const { locations, assets, people, assetTypes, locationTypes, roleTypes } = state
+  const { locations, assets, people, assetTypes, locationTypes, roleTypes, statusTypes } = state
   const [locId, setLocId] = useState("")
   const [assetIds, setAssetIds] = useState<string[]>([])
   const [answers, setAnswers] = useState<FormAnswers>({})
@@ -224,6 +226,8 @@ export function TryPanel({ tpl, head }: { tpl: TemplateContent; head: { template
               <><CircleDotIcon className={cn("size-6 shrink-0", TONE_TEXT.pending)} aria-hidden /><span className="font-medium">{t("tp.nowPickAsset")}</span></>
             )}
           </div>
+          {/* SPEC 025: the Status da PT this test permit would show now. */}
+          {ready && <BusinessStatusChips status={businessStatus(tpl.stages.map((st, i) => ({ stage: st, status: finished || i < cur ? "feita" as const : i === cur ? "atual" as const : "futura" as const })), statusTypes, { state: finished ? "encerrada" : "em_analise" })} />}
           {/* Barra de progresso: um segmento por etapa (feita, atual, futura), para situar o teste de relance. */}
           {ready && (
             <div className="flex gap-1" role="img" aria-label={finished ? t("tp.allDone") : t("tp.stageProgress", { n: cur + 1, total: tpl.stages.length })}>

@@ -419,7 +419,7 @@ paths:
     get:
       tags: [cadastro]
       operationId: listTypes
-      summary: "Tipos configuráveis (`type_def`) das quatro famílias."
+      summary: "Tipos configuráveis (`type_def`): local, ativo, cargo, relação, trabalho e status."
       parameters:
         - { name: family, in: query, schema: { $ref: "#/components/schemas/TypeFamily" } }
         - { name: active, in: query, schema: { type: boolean } }
@@ -433,7 +433,7 @@ paths:
     post:
       tags: [cadastro]
       operationId: createType
-      summary: "Cria um tipo (também refaz um tipo removido, com o mesmo `id` e `X-Ptw-Undo`)."
+      summary: "Cria um tipo (também refaz um tipo removido, com o mesmo `id` e `X-Ptw-Undo`). Status da PT (`family: status`) também pode ser criado com a permissão Modelos (SPEC 025)."
       x-ptw-codes: ["23505", "23514"]
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }, { $ref: "#/components/parameters/Undo" }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TypeInput" } } } }
@@ -469,6 +469,7 @@ paths:
               properties:
                 label: { type: string, minLength: 1, maxLength: 80 }
                 icon: { type: [string, "null"], pattern: "^[a-z0-9_]{1,40}$" }
+                color: { $ref: "#/components/schemas/StatusColor" }
                 active: { type: boolean }
       responses:
         "200": { description: Alterado., content: { application/json: { schema: { $ref: "#/components/schemas/TypeDef" } } } }
@@ -1104,6 +1105,7 @@ paths:
         - { name: windowTo, in: query, description: Janela que começa antes deste instante., schema: { type: string, format: date-time } }
         - { name: sort, in: query, schema: { type: string, enum: [state, -state, number, -number, windowStart, -windowStart, windowEnd, -windowEnd, updatedAt, -updatedAt, location, -location, template, -template, assets, -assets], default: state } }
         - { name: answers, in: query, description: "Inclui `answers` em cada linha (painel Desabilitados agora). Não conta como PT aberta.", schema: { type: boolean, default: false } }
+        - { name: statusId, in: query, description: "SPEC 025: PTs com qualquer um destes Status da PT (`statusIds` da linha); `sem` = PTs sem status.", schema: { type: array, maxItems: 50, items: { type: string, pattern: "^(sem|[0-9a-fA-F-]{36})$" } } }
         - { $ref: "#/components/parameters/Page" }
         - { $ref: "#/components/parameters/PageSize" }
       responses:
@@ -2118,7 +2120,19 @@ components:
         total: { type: integer, minimum: 0, description: Total com os filtros aplicados. }
     RecordOrigin: { type: string, enum: [manual, csv, sugerida, ad] }
     RecordStatus: { type: string, enum: [ativo, em_revisao, inativo] }
-    TypeFamily: { type: string, enum: [local, ativo, cargo, relacao, trabalho] }
+    TypeFamily: { type: string, enum: [local, ativo, cargo, relacao, trabalho, status] }
+    StatusColor:
+      type: string
+      description: "SPEC 025: cor do Status da PT, de uma paleta fixa sem verde nem vermelho (cores do estado e da liberação)."
+      enum: [azul, indigo, violeta, ciano, ambar, rosa, terracota, cinza]
+    StageStatus:
+      type: object
+      additionalProperties: false
+      description: "SPEC 025: Status da PT (catálogo `status`) que vale ao chegar na etapa ou depois de concluída. Só rótulo: nenhuma regra o lê."
+      required: [typeId, moment]
+      properties:
+        typeId: { $ref: "#/components/schemas/Uuid" }
+        moment: { type: string, enum: [chegada, conclusao] }
     AuthMethod: { type: string, enum: [senha, ldap, pin, sessao, emergencia, servico, sistema] }
     SystemMeta:
       type: object
@@ -2175,6 +2189,7 @@ components:
         icon: { type: [string, "null"], pattern: "^[a-z0-9_]{1,40}$", description: Só local e ativo. }
         systemKey: { type: [string, "null"], description: "`parte_de` na relação que trava equipamento; só leitura." }
         active: { type: boolean }
+        color: { oneOf: [{ $ref: "#/components/schemas/StatusColor" }, { type: "null" }], description: "Só a família `status` (e ela sempre tem)." }
     TypeInput:
       type: object
       additionalProperties: false
@@ -2184,6 +2199,7 @@ components:
         family: { $ref: "#/components/schemas/TypeFamily" }
         label: { type: string, minLength: 1, maxLength: 80 }
         icon: { type: [string, "null"], pattern: "^[a-z0-9_]{1,40}$" }
+        color: { $ref: "#/components/schemas/StatusColor" }
         active: { type: boolean, default: true }
     TypePage:
       allOf: [{ $ref: "#/components/schemas/PageMeta" }, { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/TypeDef" } } } }]
@@ -2383,6 +2399,7 @@ components:
         kind: { $ref: "#/components/schemas/StageKind" }
         locked: { type: boolean }
         slots: { type: array, items: { $ref: "#/components/schemas/SignSlot" } }
+        statuses: { type: array, maxItems: 6, items: { $ref: "#/components/schemas/StageStatus" }, description: "SPEC 025: até 3 por momento, na ordem de exibição." }
     Separation:
       type: object
       additionalProperties: false
@@ -2942,6 +2959,12 @@ components:
         versionNumber: { type: integer }
         assetCodes: { type: array, items: { type: string } }
         currentStageId: { oneOf: [{ $ref: "#/components/schemas/Uuid" }, { type: "null" }] }
+        statusIds:
+          type: array
+          items: { $ref: "#/components/schemas/Uuid" }
+          description: >-
+            SPEC 025: Status da PT de negócio (só rótulo): os "ao chegar" da etapa em curso (`permit_current_stage`), senão os
+            "ao concluir" da última etapa anterior que tenha (sem etapa em curso: a última da versão que tenha).
         next: { type: string, description: 'Quem move a seguir, como `nextLabel` do app ("Marina Costa · Emissão", "Sem elegível · …", "—").' }
         mine: { type: boolean, description: É a vez da pessoa da sessão (`waitsFor`). }
         answers: { type: object, additionalProperties: true, description: "Respostas por item, como em `PermitDetail.permit.answers`. Só com `answers=true`." }

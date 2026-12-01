@@ -363,10 +363,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tipos configuráveis (`type_def`) das quatro famílias. */
+        /** Tipos configuráveis (`type_def`): local, ativo, cargo, relação, trabalho e status. */
         get: operations["listTypes"];
         put?: never;
-        /** Cria um tipo (também refaz um tipo removido, com o mesmo `id` e `X-Ptw-Undo`). */
+        /** Cria um tipo (também refaz um tipo removido, com o mesmo `id` e `X-Ptw-Undo`). Status da PT (`family: status`) também pode ser criado com a permissão Modelos (SPEC 025). */
         post: operations["createType"];
         delete?: never;
         options?: never;
@@ -1801,7 +1801,18 @@ export interface components {
         /** @enum {string} */
         RecordStatus: "ativo" | "em_revisao" | "inativo";
         /** @enum {string} */
-        TypeFamily: "local" | "ativo" | "cargo" | "relacao" | "trabalho";
+        TypeFamily: "local" | "ativo" | "cargo" | "relacao" | "trabalho" | "status";
+        /**
+         * @description SPEC 025: cor do Status da PT, de uma paleta fixa sem verde nem vermelho (cores do estado e da liberação).
+         * @enum {string}
+         */
+        StatusColor: "azul" | "indigo" | "violeta" | "ciano" | "ambar" | "rosa" | "terracota" | "cinza";
+        /** @description SPEC 025: Status da PT (catálogo `status`) que vale ao chegar na etapa ou depois de concluída. Só rótulo: nenhuma regra o lê. */
+        StageStatus: {
+            typeId: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            moment: "chegada" | "conclusao";
+        };
         /** @enum {string} */
         AuthMethod: "senha" | "ldap" | "pin" | "sessao" | "emergencia" | "servico" | "sistema";
         /** @description Campos do sistema; nunca enviados pelo cliente (`SystemMeta` em `registry/types.ts`). */
@@ -1845,12 +1856,15 @@ export interface components {
             /** @description `parte_de` na relação que trava equipamento; só leitura. */
             systemKey?: string | null;
             active: boolean;
+            /** @description Só a família `status` (e ela sempre tem). */
+            color?: components["schemas"]["StatusColor"] | null;
         };
         TypeInput: {
             id?: components["schemas"]["Uuid"];
             family: components["schemas"]["TypeFamily"];
             label: string;
             icon?: string | null;
+            color?: components["schemas"]["StatusColor"];
             /** @default true */
             active: boolean;
         };
@@ -2005,6 +2019,8 @@ export interface components {
             kind?: components["schemas"]["StageKind"];
             locked?: boolean;
             slots: components["schemas"]["SignSlot"][];
+            /** @description SPEC 025: até 3 por momento, na ordem de exibição. */
+            statuses?: components["schemas"]["StageStatus"][];
         };
         Separation: {
             slotA: components["schemas"]["Uuid"];
@@ -2569,6 +2585,8 @@ export interface components {
             versionNumber: number;
             assetCodes: string[];
             currentStageId?: components["schemas"]["Uuid"] | null;
+            /** @description SPEC 025: Status da PT de negócio (só rótulo): os "ao chegar" da etapa em curso (`permit_current_stage`), senão os "ao concluir" da última etapa anterior que tenha (sem etapa em curso: a última da versão que tenha). */
+            statusIds?: components["schemas"]["Uuid"][];
             /** @description Quem move a seguir, como `nextLabel` do app ("Marina Costa · Emissão", "Sem elegível · …", "—"). */
             next: string;
             /** @description É a vez da pessoa da sessão (`waitsFor`). */
@@ -3656,6 +3674,7 @@ export interface operations {
                 "application/json": {
                     label?: string;
                     icon?: string | null;
+                    color?: components["schemas"]["StatusColor"];
                     active?: boolean;
                 };
             };
@@ -4694,6 +4713,8 @@ export interface operations {
                 sort?: "state" | "-state" | "number" | "-number" | "windowStart" | "-windowStart" | "windowEnd" | "-windowEnd" | "updatedAt" | "-updatedAt" | "location" | "-location" | "template" | "-template" | "assets" | "-assets";
                 /** @description Inclui `answers` em cada linha (painel Desabilitados agora). Não conta como PT aberta. */
                 answers?: boolean;
+                /** @description SPEC 025: PTs com qualquer um destes Status da PT (`statusIds` da linha); `sem` = PTs sem status. */
+                statusId?: string[];
                 page?: components["parameters"]["Page"];
                 pageSize?: components["parameters"]["PageSize"];
             };

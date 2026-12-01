@@ -8,6 +8,7 @@
  * The package is the client's (clientes/desabilitacao-intertravamento) minus one pendência that quoted
  * the form's footer contacts (phone numbers stay out of the app's data).
  */
+import { withDemoStatuses } from "./status"
 import { sha256Hex, type AuditCtx, type AuditDraft } from "@/core/audit"
 import { importarModelo, lerPacote, normalizar } from "@/core/templatePackage"
 import { registryStep, type Action } from "@/registry/store"
@@ -111,7 +112,7 @@ export function importInterlockModel(before: RegistryState, when: { importa: Who
       note: "Revisada: cargos da planta, escopo e lista de intertravamentos",
       locationTypeIds: Object.values(C.locationType),
       assetTypeIds: Object.values(C.assetType),
-      stages: v.stages.map((st) => ({ ...st, slots: st.slots.map(resolve) })),
+      stages: withDemoStatuses(v.stages.map((st) => ({ ...st, slots: st.slots.map(resolve) }))),
     })) as never,
   }, when.revisa)
   // The disabling of an interlock accompanies another PT on the same equipment (maintenance, hot

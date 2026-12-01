@@ -3,6 +3,7 @@
  * their "parte de" hierarchy, people and cargos, lists and the plant's own models. All names and tags
  * are fictional.
  */
+import { celuloseStatusTypes } from "./status"
 import { PART_OF_KEY, type Asset, type Location, type Origin, type Person, type RegistryState, type RoleAssignment, type Status, type TypeDef } from "@/registry/types"
 import { C, type PersonKey } from "./ids"
 import { celuloseLists, LIST_LABELS, workTypeId } from "./lists"
@@ -181,6 +182,7 @@ export const celuloseRegistry: RegistryState = {
     { id: AT.precip, label: "Precipitador eletrostático", icon: "antena", active: true },
   ],
   workTypes: LIST_LABELS.trabalho.map((label): TypeDef => ({ id: workTypeId(label), label, active: true })),
+  statusTypes: celuloseStatusTypes,
   relationKinds: [
     { id: K.alimenta, label: "alimenta", active: true },
     { id: K.abastece, label: "abastece", active: true },

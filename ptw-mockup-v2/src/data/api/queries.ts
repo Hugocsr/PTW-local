@@ -13,7 +13,7 @@ import type { Permit } from "@/permit/types"
 import type { RuleError } from "@/core/ptwErrors"
 import { readCache } from "./readCache"
 
-interface WireBoardRow { permit: Omit<Permit, "answers" | "answerMeta">; next: string; mine: boolean; answers?: Permit["answers"] }
+interface WireBoardRow { permit: Omit<Permit, "answers" | "answerMeta">; next: string; mine: boolean; answers?: Permit["answers"]; statusIds?: string[] }
 
 const sortOf = (v: ListView) => (v.sort ? `${v.sort.dir === "desc" ? "-" : ""}${v.sort.id}` : undefined)
 const isDay = (x: string) => /^\d{4}-\d{2}-\d{2}$/.test(x)
@@ -75,7 +75,7 @@ export function createQueries(s: Shared): QueryPort {
 
     async permitBoard(view): Promise<Page<BoardRow>> {
       const f = view.filters ?? {}
-      const q = { q: view.q.trim() || undefined, segment: f.segment && f.segment !== "all" ? f.segment : undefined, sort: sortOf(view), page: view.page, pageSize: view.pageSize, answers: view.answers || undefined }
+      const q = { q: view.q.trim() || undefined, segment: f.segment && f.segment !== "all" ? f.segment : undefined, statusId: f.status && f.status !== "all" ? [f.status] : undefined, sort: sortOf(view), page: view.page, pageSize: view.pageSize, answers: view.answers || undefined }
       const c = totals()
       const [page, all] = await Promise.all([
         must(http.request<Wire<WireBoardRow>>({ method: "GET", path: "/permits", query: q })),
@@ -86,12 +86,15 @@ export function createQueries(s: Shared): QueryPort {
         const found = await must(http.request<Wire<Asset>>({ method: "GET", path: "/assets", query: { id: ids.slice(start, start + 200), pageSize: 200 } }))
         addAssets(s, found.items)
       }
-      const { templates } = s.registry.get()
+      const { templates, statusTypes } = s.registry.get()
       const items: BoardRow[] = []
       for (const row of page.items) {
         const tpl = byId(templates, row.permit.templateId)
         const ver = tpl?.versions.find((v) => v.id === row.permit.versionId)
-        if (tpl && ver) items.push({ p: { ...row.permit, answers: row.answers ?? {}, answerMeta: {} }, tpl, ver, next: row.next, mine: row.mine })
+        // SPEC 025: the server's Status da PT ids (same rule as core/businessStatus), named from the catalog.
+        const named = (row.statusIds ?? []).map((id) => byId(statusTypes, id)).filter((t): t is NonNullable<typeof t> => !!t)
+        const status = named.length ? { items: named, last: row.permit.state === "cancelada" || row.permit.state === "expirada" } : null
+        if (tpl && ver) items.push({ p: { ...row.permit, answers: row.answers ?? {}, answerMeta: {} }, tpl, ver, next: row.next, mine: row.mine, status })
       }
       return { items, total: page.total, all, page: page.page, pageSize: page.pageSize }
     },

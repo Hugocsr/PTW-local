@@ -219,7 +219,7 @@ export function createMemoryPort(scenario: Scenario, { tz = DEFAULT_TZ, onReset 
       changed: box(0),
       async permitBoard(view) {
         const r = registry.get(), d = permits.get(), s = session.get()
-        const rows = boardRows({ permits: d.permits, signatures: d.signatures, people: r.people, locations: r.locations, templates: r.templates, personId: s.personId, today: s.today, now: s.now }, boardCache)
+        const rows = boardRows({ permits: d.permits, signatures: d.signatures, people: r.people, locations: r.locations, templates: r.templates, personId: s.personId, today: s.today, now: s.now, statusTypes: r.statusTypes }, boardCache)
         return pageOf(rows, view, boardLocal(r.assets, r.locations))
       },
       async assets(view) {

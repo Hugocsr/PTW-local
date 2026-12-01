@@ -48,6 +48,10 @@ export function signSlotRow(v: TemplateVersion, s: Stage, sl: SignSlot, position
   }
 }
 
+/** SPEC 025: one Status da PT of a stage (ptw.stage_status), at its position within the moment. */
+export const stageStatusRow = (v: TemplateVersion, s: Stage, moment: string, typeId: string, position: number): Row =>
+  ({ version_id: v.id, stage_id: s.id, moment, type_id: typeId, type_fam: "status", position })
+
 export const separationRow = (v: TemplateVersion, r: Separation): Row => ({ version_id: v.id, slot_a: r.slotA, slot_b: r.slotB, locked: r.locked })
 
 /* ---------- events ---------- */
@@ -64,13 +68,15 @@ function children(v: TemplateVersion) {
     version_asset_type: v.assetTypeIds.map((id) => ({ key: id, row: scopeRow(v, id) })),
     version_work_type: v.workTypeIds.map((id) => ({ key: id, row: scopeRow(v, id) })),
     stage: stages,
+    stage_status: v.stages.flatMap((s) => (["chegada", "conclusao"] as const).flatMap((m) => (s.statuses ?? []).filter((x) => x.moment === m)
+      .map((x, i) => ({ key: `${s.id}|${m}|${x.typeId}`, row: stageStatusRow(v, s, m, x.typeId, i) })))),
     sign_slot: slots,
     separation: v.separation.map((r) => ({ key: `${r.slotA}|${r.slotB}`, row: separationRow(v, r) })),
   }
 }
 type ChildTable = keyof ReturnType<typeof children>
 /** Insert order (parents first); removals run the other way, as the cascade does. */
-const CHILD_ORDER: ChildTable[] = ["version_location_type", "version_asset_type", "version_work_type", "stage", "sign_slot", "separation"]
+const CHILD_ORDER: ChildTable[] = ["version_location_type", "version_asset_type", "version_work_type", "stage", "stage_status", "sign_slot", "separation"]
 
 function diffRows(table: ChildTable, b: Keyed[], a: Keyed[], ctx: AuditCtx, phase: "upsert" | "delete"): AuditDraft[] {
   const out: AuditDraft[] = []

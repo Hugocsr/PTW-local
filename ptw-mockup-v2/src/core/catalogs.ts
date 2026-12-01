@@ -5,7 +5,7 @@
  */
 import type { OptionList, RegistryState, TypeDef, TypeList } from "@/registry/types"
 
-export type TypeCatalogId = "tipos-local" | "tipos-ativo" | "tipos-trabalho" | "cargos" | "relacoes"
+export type TypeCatalogId = "tipos-local" | "tipos-ativo" | "tipos-trabalho" | "cargos" | "status-pt" | "relacoes"
 /** A route tab: a type family, or `lista/<id>`. */
 export type CatalogId = TypeCatalogId | `lista/${string}`
 
@@ -17,6 +17,7 @@ export const TYPE_CATALOGS: readonly TypeCatalog[] = [
   { id: "tipos-ativo", key: "assetTypes", title: "Tipos de ativo", hint: "Equipamentos e escopo", newLabel: "Novo tipo de ativo" },
   { id: "tipos-trabalho", key: "workTypes", title: "Tipos de trabalho", hint: "Classificam os modelos", newLabel: "Novo tipo de trabalho" },
   { id: "cargos", key: "roleTypes", title: "Cargos", hint: "Pessoas e assinaturas", newLabel: "Novo cargo" },
+  { id: "status-pt", key: "statusTypes", title: "Status da PT", hint: "Etapas do seu processo", newLabel: "Novo status (ex.: Aguardando EHS)" },
   { id: "relacoes", key: "relationKinds", title: "Relações", hint: "Entre equipamentos", newLabel: "Nova relação (ex.: alimenta)", hidden: true },
 ]
 
@@ -33,6 +34,7 @@ export const TYPE_CATALOG_ABOUT: Record<TypeCatalogId, string> = {
   "tipos-ativo": "Usados nos equipamentos e no Escopo dos modelos de PT",
   "tipos-trabalho": "Classificam o serviço de cada modelo de PT (elétrico, altura, espaço confinado…), escolhidos no Escopo",
   cargos: "Atribuídos às pessoas (com validade e escopo) e exigidos nas assinaturas dos modelos",
+  "status-pt": "Nomes do seu processo, ligados às etapas no Fluxo dos modelos; aparecem ao lado do estado da PT, sem mudar regra nenhuma",
   relacoes: "Ligam equipamentos; “é parte de” define o aninhamento e a trava de equipamento",
 }
 
@@ -71,6 +73,12 @@ export function typeUsage(s: RegistryState, key: TypeList, id: string, assetCoun
       return count(versions((v) => v.workTypeIds.includes(id)), "modelo", "modelos")
     case "relationKinds":
       return count(s.relations.filter((r) => r.kindId === id).length, "relação", "relações")
+    case "statusTypes": {
+      // SPEC 025: stages of any version (drafts too) and the models they belong to.
+      const stages = s.templates.flatMap((t) => t.versions.flatMap((v) => v.stages)).filter((st) => (st.statuses ?? []).some((x) => x.typeId === id)).length
+      const models = s.templates.filter((t) => t.versions.some((v) => v.stages.some((st) => (st.statuses ?? []).some((x) => x.typeId === id)))).length
+      return both(count(stages, "etapa", "etapas"), count(models, "modelo", "modelos"))
+    }
   }
 }
 

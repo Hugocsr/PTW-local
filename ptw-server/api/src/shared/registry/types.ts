@@ -30,7 +30,8 @@ export interface Unit {
 
 /**
  * Site-configurable type (Configuração › Catálogos). The family is the list it lives in
- * (locationTypes = local, assetTypes = ativo, roleTypes = cargo, relationKinds = relacao, workTypes = trabalho).
+ * (locationTypes = local, assetTypes = ativo, roleTypes = cargo, relationKinds = relacao, workTypes = trabalho,
+ * statusTypes = status).
  */
 export interface TypeDef {
   id: string
@@ -42,7 +43,12 @@ export interface TypeDef {
   systemKey?: string | null
   /** false = no longer offered; records that use it keep it. */
   active: boolean
+  /** Status da PT only (SPEC 025): a key of STATUS_COLORS (core/businessStatus); never green or red. */
+  color?: StatusColor
 }
+
+/** SPEC 025: the fixed palette of the Status da PT, without the state and release colours (green, red). */
+export type StatusColor = "azul" | "indigo" | "violeta" | "ciano" | "ambar" | "rosa" | "terracota" | "cinza"
 
 /** systemKey of the relation that makes two assets one piece of equipment (equipment lock). */
 export const PART_OF_KEY = "parte_de"
@@ -138,6 +144,11 @@ export interface RegistryState {
   relationKinds: TypeDef[]
   /** Tipos de trabalho (catálogo, família "trabalho"): o modelo escolhe um ou mais no Escopo (SPEC 012). */
   workTypes: TypeDef[]
+  /**
+   * Status da PT (catálogo, família "status", SPEC 025): labels of the client's process, tied to the
+   * stages of each model version. Shown beside the state, never read by a rule.
+   */
+  statusTypes: TypeDef[]
   locations: Location[]
   assets: Asset[]
   relations: AssetRelation[]
@@ -146,5 +157,5 @@ export interface RegistryState {
   optionLists: OptionList[]
 }
 
-export type TypeList = "locationTypes" | "assetTypes" | "roleTypes" | "relationKinds" | "workTypes"
+export type TypeList = "locationTypes" | "assetTypes" | "roleTypes" | "relationKinds" | "workTypes" | "statusTypes"
 export type RecordList = "locations" | "assets" | "people" | "relations" | "templates" | "optionLists"

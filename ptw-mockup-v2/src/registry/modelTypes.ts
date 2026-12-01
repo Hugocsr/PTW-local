@@ -55,7 +55,16 @@ export interface Stage {
   kind?: StageKind
   locked?: boolean
   slots: SignSlot[]
+  /**
+   * SPEC 025: Status da PT (catálogo `statusTypes`) shown while this stage is the current one
+   * ("chegada") or once it is done ("conclusao"), up to 3 per moment, in order. Labels only: no rule,
+   * transition or release reads them (core/businessStatus).
+   */
+  statuses?: StageBusinessStatus[]
 }
+
+export type StatusMoment = "chegada" | "conclusao"
+export interface StageBusinessStatus { typeId: string; moment: StatusMoment }
 
 /* ---------- Form: what the paper permit asks, configured per template version ---------- */
 

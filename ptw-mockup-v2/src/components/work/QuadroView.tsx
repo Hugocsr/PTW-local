@@ -17,6 +17,7 @@ import { NAV } from "../shell/nav"
 import { fmtRemaining, fmtWindow, minutesToEnd, permitName } from "@/core/permitFormat"
 import { navigate, openPermit } from "./nav"
 import { DownBanner, PermitStateBadge } from "./state"
+import { BusinessStatusChips } from "@/components/shell/BusinessStatus"
 
 /**
  * Who moves next. Mine: blue, "Você" in place of my name, with the pen (pending). Nobody eligible:
@@ -58,7 +59,7 @@ const NOUN: [string, string] = ["PT", "PTs"]
 const DEFAULT_SORT = { id: "state", dir: "asc" } as const
 const PAGE_SIZES = [25, 50, 100]
 const FILTER = { label: "Filtrar por situação", options: SEGMENTS }
-const FILTER_NAMES = { segment: "segment" }
+const FILTER_NAMES = { segment: "segment", select: "status" }
 
 export function QuadroView({ segment }: { segment?: string } = {}) {
   const { state } = useRegistry()
@@ -72,7 +73,8 @@ export function QuadroView({ segment }: { segment?: string } = {}) {
   const setSeg = useRef(list.setSeg)
   useEffect(() => { setSeg.current = list.setSeg })
   useEffect(() => { if (segment) setSeg.current(segment) }, [segment])
-  const { locations, templates, assets, relations, relationKinds } = state
+  const { locations, templates, assets, relations, relationKinds, statusTypes } = state
+  const hasStatuses = statusTypes.length > 0
 
   // My drafts whose equipment another open PT holds: Enviar is impossible until it is free.
   const held = useMemo(() => {
@@ -92,7 +94,7 @@ export function QuadroView({ segment }: { segment?: string } = {}) {
       id: "number", header: "PT", sortable: true, className: "whitespace-normal lg:max-w-88",
       // Narrow screens hide columns, so what matters from them moves under the name: the window
       // (with the time left of an ativa) below 640 px, who acts next below 1024 px.
-      cell: ({ p, next, mine }) => (
+      cell: ({ p, next, mine, status }) => (
         <>
           <button type="button" className="flex min-h-11 items-center gap-1.5 rounded-sm text-left font-medium md:min-h-0 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={(e) => { e.stopPropagation(); open(p.id) }}>
             {permitName(p)}{p.number && <span className="type-meta font-normal">r{p.revision}</span>}
@@ -103,10 +105,13 @@ export function QuadroView({ segment }: { segment?: string } = {}) {
             <span className="tabular-nums">{fmtWindow(p)}{p.state === "ativa" && <> · <Remaining p={p} /></>}</span>
           </span>
           {next !== "—" && <span className="flex flex-wrap items-center gap-x-1 type-meta lg:hidden">Próximo: <NextWho next={next} mine={mine} /></span>}
+          {/* SPEC 025: the Status da PT moves under the name where its column is hidden. */}
+          <BusinessStatusChips status={status} className="pt-1 lg:hidden" />
         </>
       ),
     },
     { id: "state", header: "Estado", sortable: true, cell: ({ p }) => <StateCell p={p} /> },
+    ...(hasStatuses ? [{ id: "status", header: "Status", className: "hidden lg:table-cell min-w-36 whitespace-normal", cell: ({ status }: Row) => (status ? <BusinessStatusChips status={status} /> : <span className="type-meta">—</span>) }] : []),
     // One "where" column: the asset on top, its place under it. Two code columns side by side read as noise.
     {
       id: "location", header: "Ativo · Local", className: "hidden xl:table-cell", sortable: true,
@@ -128,7 +133,12 @@ export function QuadroView({ segment }: { segment?: string } = {}) {
       ),
     },
     { id: "next", header: "Próximo", className: "hidden lg:table-cell min-w-36 whitespace-normal", cell: ({ next, mine }) => <NextWho next={next} mine={mine} /> },
-  ], [held, assetCodes, locCode])
+  ], [held, assetCodes, locCode, hasStatuses])
+  // SPEC 025: filter by Status da PT (one at a time), only when the catalog has any (matched by `boardLocal` / the server).
+  const selectFilter = useMemo(() => hasStatuses ? {
+    label: "Filtrar por status", allLabel: "Todos os status",
+    options: [...[...statusTypes].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")).map((t) => ({ value: t.id, label: t.active ? t.label : `${t.label} (inativo)` })), { value: "sem", label: "Sem status" }],
+  } : undefined, [hasStatuses, statusTypes])
 
   return (
     // Model A (Lista): header with the collection total, then the toolbar and the table, full frame width.
@@ -145,6 +155,7 @@ export function QuadroView({ segment }: { segment?: string } = {}) {
         searchLabel="Buscar PT, ativo, local ou pessoa"
         onRowClick={onRowClick}
         filter={FILTER}
+        selectFilter={selectFilter}
         pageSizes={PAGE_SIZES}
       />
     </Page>

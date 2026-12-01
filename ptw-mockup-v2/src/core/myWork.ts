@@ -8,7 +8,8 @@
  * it depends on changed: the permit, its signatures, the day, the accounts that expired, which side
  * of its window "now" is on (and, for a draft, the other permits: the equipment lock).
  */
-import type { FormSpec, Location, OptionList, Person, PermitTemplate, TemplateVersion } from "@/registry/types"
+import type { FormSpec, Location, OptionList, Person, PermitTemplate, TemplateVersion, TypeDef } from "@/registry/types"
+import { businessStatus, type BusinessStatus } from "./businessStatus"
 import type { Permit, SignatureRec } from "@/permit/types"
 import { isFinalState, nextLabel, pathIds, permitFormOf, railOf, stageProgress } from "./permitView"
 import { actionLabel, pickSlot, planSign, STAGE, type Equipment } from "./signing"
@@ -41,6 +42,8 @@ export interface WorkItem {
   why: string
   /** Open PTs holding this permit's equipment, named in `reasons`: screens link their numbers. */
   holders?: { id: string; number: string }[]
+  /** SPEC 025: the Status da PT of the permit (a label only). */
+  status?: BusinessStatus | null
 }
 export type MyWork = Record<Group, WorkItem[]>
 
@@ -58,6 +61,8 @@ interface Input {
   today?: string
   timezone?: string
   equipment: Equipment
+  /** SPEC 025: the Status da PT catalog (none = no status on the cards). */
+  statusTypes?: TypeDef[]
   /** Frozen forms (`PermitData.formSnapshots`) and the lists a draft's form reads. */
   formSnapshots?: Record<string, FormSpec>
   optionLists?: OptionList[]
@@ -189,7 +194,8 @@ export function myWork(input: Input, cache?: MyWorkCache): MyWork {
     const emi = emissionSlot(ver)
     const resumeWhy = emi && emi.kind !== "pessoa" ? `Seu cargo: ${heldOf(emi.roleIds)}` : "Você emite esta PT"
     let why = relWhy
-    const item = (act: Act, label: string, reasons: string[] = [], stage?: string, own = act !== "abrir"): WorkItem => ({ permitId: permit.id, act, label, own, reasons, stage, why, progress })
+    const status = input.statusTypes?.length ? businessStatus(rail, input.statusTypes, { state: permit.state }) : null
+    const item = (act: Act, label: string, reasons: string[] = [], stage?: string, own = act !== "abrir"): WorkItem => ({ permitId: permit.id, act, label, own, reasons, stage, why, progress, status })
     const put = (group: Group, it: WorkItem): Placed => ({ group, item: it })
 
     const cta = actionLabel(permit, plan, plan.fillOnly)

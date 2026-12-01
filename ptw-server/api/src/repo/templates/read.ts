@@ -76,7 +76,19 @@ async function loadChildren(tx: Tx, versionIds: string[]): Promise<Children> {
     }
     push(byStage, s.stage_id, slot)
   }
-  for (const s of stages) push(out.stages, s.version_id, { id: s.id, name: s.name, ...(s.kind ? { kind: s.kind } : {}), locked: s.locked, slots: byStage.get(s.id) ?? [] })
+  // SPEC 025: Status da PT de cada etapa, por momento e posição (só aparece quando há).
+  const qs = new Q()
+  const statusRows = await run<{ stage_id: string; type_id: string; moment: "chegada" | "conclusao" }>(
+    tx,
+    `select stage_id, type_id, moment from ptw.stage_status where unit_id = ptw.current_unit() and version_id = any (${qs.uuids(versionIds)}) order by stage_id, moment, position`,
+    qs.params,
+  )
+  const statusOf = new Map<string, Schemas["StageStatus"][]>()
+  for (const r of statusRows) push(statusOf, r.stage_id, { typeId: r.type_id, moment: r.moment })
+  for (const s of stages) {
+    const statuses = statusOf.get(s.id)
+    push(out.stages, s.version_id, { id: s.id, name: s.name, ...(s.kind ? { kind: s.kind } : {}), locked: s.locked, slots: byStage.get(s.id) ?? [], ...(statuses ? { statuses } : {}) })
+  }
 
   const q3 = new Q()
   const seps = await run<{ version_id: string; slot_a: string; slot_b: string; locked: boolean }>(
@@ -204,11 +216,11 @@ export async function getVersion(tx: Tx, templateId: string, versionId: string):
 
 /** O que o importador e a exportação precisam do cadastro da unidade. */
 export async function loadCadastro(tx: Tx, opts: { people: boolean; templates: "stubs" | "none" }): Promise<Cadastro> {
-  const types = await run<{ id: string; family: string; label: string; icon: string | null; system_key: string | null; active: boolean }>(
+  const types = await run<{ id: string; family: string; label: string; icon: string | null; system_key: string | null; active: boolean; color: string | null }>(
     tx,
-    `select id, family, label, icon, system_key, active from ptw.type_def where unit_id = ptw.current_unit() order by lower(label), id`,
+    `select id, family, label, icon, system_key, active, color from ptw.type_def where unit_id = ptw.current_unit() order by lower(label), id`,
   )
-  const of = (fam: string) => types.filter((t) => t.family === fam).map((t) => ({ id: t.id, label: t.label, icon: t.icon, systemKey: t.system_key, active: t.active }))
+  const of = (fam: string) => types.filter((t) => t.family === fam).map((t) => ({ id: t.id, label: t.label, icon: t.icon, systemKey: t.system_key, active: t.active, ...(t.color ? { color: t.color as NonNullable<Cadastro["roleTypes"][number]["color"]> } : {}) }))
   const lists = await run<{ id: string; name: string; revision: number; updated_at: Date; items: { id: string; label: string; active: boolean }[] }>(
     tx,
     `select l.id, l.name, l.revision, l.updated_at,
@@ -220,6 +232,7 @@ export async function loadCadastro(tx: Tx, opts: { people: boolean; templates: "
     roleTypes: of("cargo"),
     locationTypes: of("local"),
     assetTypes: of("ativo"),
+    statusTypes: of("status"),
     optionLists: lists.map((l) => ({ id: l.id, name: l.name, revision: Number(l.revision), updatedAt: iso(l.updated_at), items: l.items })),
     templates: [],
   }

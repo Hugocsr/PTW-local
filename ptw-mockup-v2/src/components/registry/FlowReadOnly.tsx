@@ -1,4 +1,6 @@
-import { EqualNotIcon, EyeIcon, LockIcon, PenLineIcon, ClipboardListIcon } from "lucide-react"
+import { EqualNotIcon, EyeIcon, LockIcon, PenLineIcon, ClipboardListIcon, TagIcon } from "lucide-react"
+import { MOMENT_LABEL, stageStatusIds } from "@/core/businessStatus"
+import { StatusChip } from "@/components/shell/BusinessStatus"
 import { cn } from "@/lib/utils"
 import { label, useRegistry } from "@/registry/store"
 import { rolesText, slotKind } from "@/core/eligibility"
@@ -95,6 +97,22 @@ export function FlowReadOnly({ tpl }: { tpl: TemplateContent }) {
                   )
                 })}
               </div>
+
+              {/* SPEC 025: the Status da PT of this stage, as text. */}
+              {(st.statuses?.length ?? 0) > 0 && (
+                <div className="flex flex-col gap-2">
+                  <h4 className="flex items-center gap-1.5 type-subtitle"><TagIcon className="size-4 text-muted-foreground" aria-hidden />Status da PT</h4>
+                  {(["chegada", "conclusao"] as const).map((m) => {
+                    const items = stageStatusIds(st, m).map((id) => state.statusTypes.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x)
+                    return items.length ? (
+                      <div key={m} className="flex flex-wrap items-center gap-1.5">
+                        <span className="type-meta">{MOMENT_LABEL[m]}:</span>
+                        {items.map((x) => <StatusChip key={x.id} type={x} muted={!x.active} />)}
+                      </div>
+                    ) : null
+                  })}
+                </div>
+              )}
             </section>
           </li>
         )

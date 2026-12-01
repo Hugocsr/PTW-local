@@ -87,7 +87,11 @@ export const boardLocal = last((assets: Asset[], locations: Location[]): ListLoc
   }
   return {
     searchText: (r) => [numberOf(r), assetCodes(r), locCode(r), r.p.scope, r.next, r.tpl.name].join(" "),
-    tests: { segment: (r, v) => BOARD_SEGMENTS[v]?.(r) ?? true },
+    tests: {
+      segment: (r, v) => BOARD_SEGMENTS[v]?.(r) ?? true,
+      // SPEC 025: "sem" = no Status da PT; otherwise any of the row's statuses.
+      status: (r, v) => (v === "sem" ? !r.status : !!r.status?.items.some((t) => t.id === v)),
+    },
     sorts: {
       number: (a, b) => cmpText(numberOf(a), numberOf(b)),
       state: (a, b) => stateRank(a.p.state) - stateRank(b.p.state),

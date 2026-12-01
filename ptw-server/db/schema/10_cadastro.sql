@@ -22,10 +22,14 @@ create table ptw.type_def (
   icon       text check (icon ~ '^[a-z0-9_]{1,40}$'),
   system_key text check (system_key ~ '^[a-z_]{1,40}$'),
   active     boolean not null default true,
+  -- SPEC 025: cor do Status da PT, de uma paleta fixa sem verde nem vermelho (cores do estado e da
+  -- liberação). Só a família 'status' tem, e ela sempre tem.
+  color      text check (color in ('azul', 'indigo', 'violeta', 'ciano', 'ambar', 'rosa', 'terracota', 'cinza')),
   primary key (unit_id, id),
   -- Alvo das chaves compostas (unit_id, tipo, família): um local só aponta para tipo de local etc.
   unique (unit_id, id, family),
-  check (icon is null or family in ('local', 'ativo'))
+  check (icon is null or family in ('local', 'ativo')),
+  check ((family = 'status') = (color is not null))
 );
 create unique index type_def_label_uq  on ptw.type_def (unit_id, family, lower(label));
 create unique index type_def_system_uq on ptw.type_def (unit_id, family, system_key) where system_key is not null;
@@ -43,6 +47,23 @@ begin
 end $$;
 create trigger type_def_system_guard before update or delete on ptw.type_def
   for each row execute function ptw.type_def_system_guard();
+
+-- SPEC 025: o Status da PT é um rótulo do processo do cliente e não pode imitar o sistema: os nomes
+-- dos estados internos e da liberação do trabalho são recusados (sem diferenciar maiúsculas nem acentos).
+create function ptw.status_label_reserved(p text) returns boolean
+  language sql stable parallel safe
+  return lower(public.unaccent(btrim(p))) = any (array[
+    'rascunho', 'em analise', 'devolvida', 'emitida', 'ativa', 'suspensa', 'entregue', 'encerrada', 'cancelada', 'expirada',
+    'trabalho liberado', 'trabalho nao liberado', 'liberado', 'nao liberado']);
+create function ptw.type_def_status_guard() returns trigger language plpgsql as $$
+begin
+  if new.family = 'status' and ptw.status_label_reserved(new.label) then
+    raise exception 'Esse nome é de um estado do sistema; use um nome do seu processo' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create trigger type_def_status_guard before insert or update of label, family on ptw.type_def
+  for each row execute function ptw.type_def_status_guard();
 
 -- Atributos de ficha (local e ativo): um objeto JSON de até 8 KiB. As chaves e os formatos são da tela
 -- (core/assetAttrs.ts); o banco só garante que é um objeto pequeno.
