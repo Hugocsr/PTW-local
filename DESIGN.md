@@ -634,7 +634,7 @@ Substitui as telas "Minha área" e "Desabilitados agora" (as seções acima desc
 
 ### Catálogos (SPEC 005, 25/11/2026)
 
-Tipos e Listas viram uma tela só: **Configuração › Catálogos** (`#catalogos`). Para quem não tem Gestão de cadastros, ela fica em Consultas, só leitura. `#tipos` e `#listas` são apelidos. Banco e API não mudaram: `type_def` e `option_list`/`option_item` continuam separados.
+Tipos e Listas viram uma tela só: **Configuração › Catálogos** (`#catalogos`). Para quem não tem Gestão de cadastros, ela fica em Consultas, só leitura. `#tipos` e `#listas` são apelidos. Banco e API não mudaram: `type_def` e `option_list`/`option_item` continuam separados. **Relações não aparece na tela (SPEC 024):** a família `relationKinds` continua no banco e nas regras ("é parte de" define o aninhamento e a trava de equipamento) e as relações entre equipamentos continuam sendo escolhidas na Gestão de Ativos, mas o catálogo não é listado nem aberto; `#catalogos/relacoes` cai em Tipos de local.
 
 - **Layout:** duas colunas, no molde de Grupos SGI.
   - **À esquerda:**
@@ -657,7 +657,7 @@ Tipos e Listas viram uma tela só: **Configuração › Catálogos** (`#catalogo
 - **Busca de itens (SPEC 006):** "Buscar item" fica logo após o filtro Ativos/Inativos e busca só no catálogo aberto, sem acento, combinada com o filtro. ✕ ou Esc limpa; trocar de catálogo limpa. O status mostra "N de M itens". Durante a busca, subir/descer ficam travados ("Limpe a busca para reordenar"); item novo fora do filtro avisa por toast.
 - **Aviso em tooltip (SPEC 006):** as regras do catálogo ficam num ⓘ ao lado da busca (`InfoTip`), aberto por hover do mouse, foco do teclado ou toque; Esc fecha. Listas: "Itens não são removidos…"; Tipos: em uso só desativa, cadeado só renomeia.
 - **Celular:** lista de catálogos → itens, com "← Catálogos".
-- **Busca Ctrl+K:** "tipos", "listas", "cargos" e "relações" também acham Catálogos.
+- **Busca Ctrl+K:** "tipos", "listas" e "cargos" também acham Catálogos.
 
 ### Usuários (SPEC 007, 25/11/2026)
 

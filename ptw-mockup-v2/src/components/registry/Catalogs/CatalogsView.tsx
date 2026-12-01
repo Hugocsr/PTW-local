@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { ArrowRightIcon, BoxIcon, HardHatIcon, ListIcon, MapPinIcon, PlusIcon, SearchIcon, ShieldCheckIcon, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
-import { catalogOf, filterCatalogs, isListCatalog, listCatalogId, listIdOf, TYPE_CATALOGS, typeCatalog, type CatalogId, type TypeCatalogId } from "@/core/catalogs"
+import { catalogOf, filterCatalogs, isListCatalog, listCatalogId, listIdOf, typeCatalog, VISIBLE_TYPE_CATALOGS, type CatalogId, type TypeCatalogId } from "@/core/catalogs"
 import { cn } from "@/lib/utils"
 import { newId, useRegistry } from "@/registry/store"
 import type { OptionList } from "@/registry/types"
@@ -26,9 +26,9 @@ export function CatalogIcon({ id }: { id: CatalogId }) {
 }
 
 /**
- * Configuração › Catálogos (SPEC 005): Tipos (local, ativo, cargos, relações) and Listas de opções in one
+ * Configuração › Catálogos (SPEC 005): Tipos (local, ativo, trabalho, cargos; relações hidden since SPEC 024) and Listas de opções in one
  * place. Left: the catalogs, a search over every item and "+ Nova lista"; right: the chosen catalog.
- * `#catalogos/<tipos-local|tipos-ativo|cargos|relacoes|lista/<id>>`; `#tipos` and `#listas` are aliases.
+ * `#catalogos/<tipos-local|tipos-ativo|tipos-trabalho|cargos|lista/<id>>`; `#tipos` and `#listas` are aliases.
  * Below lg: catalogs → items with "← Catálogos".
  */
 export function CatalogsView({ tab }: { tab?: string }) {
@@ -40,12 +40,12 @@ export function CatalogsView({ tab }: { tab?: string }) {
   const opened = !!tab
   const lists = useMemo(() => [...state.optionLists].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")), [state.optionLists])
   // SPEC 006: this search finds catalogs by name; items are searched inside the open catalog.
-  const types = filterCatalogs(TYPE_CATALOGS, q)
+  const types = filterCatalogs(VISIBLE_TYPE_CATALOGS, q)
   const shownLists = filterCatalogs(lists.map((l) => ({ ...l, title: l.name })), q)
   const open = (id: CatalogId) => navigate(`catalogos/${id}`)
   const list = listIdOf(current) ? state.optionLists.find((l) => l.id === listIdOf(current)) : undefined
   const type = typeCatalog(current)
-  const total = TYPE_CATALOGS.length + lists.length
+  const total = VISIBLE_TYPE_CATALOGS.length + lists.length
 
   const row = (id: CatalogId, title: string, hint: string, n: number) => (
     <li key={id}>
@@ -61,7 +61,7 @@ export function CatalogsView({ tab }: { tab?: string }) {
 
   return (
     <Page frame="80rem">
-      <PageHeader icon={NAV.catalogos.icon} title="Catálogos" meta="Valores pré-cadastrados que o sistema oferece: tipos de local, de ativo e de trabalho, cargos, relações e listas de opções dos formulários" />
+      <PageHeader icon={NAV.catalogos.icon} title="Catálogos" meta="Valores pré-cadastrados que o sistema oferece: tipos de local, de ativo e de trabalho, cargos e listas de opções dos formulários" />
       {sim.serverDown && <DownBanner now={sim.now} />}
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[21rem_minmax(0,1fr)]">
         <nav aria-label="Catálogos" className={cn("flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card shadow-(--shadow-elev-2) lg:sticky lg:top-20", opened && "max-lg:hidden")}>

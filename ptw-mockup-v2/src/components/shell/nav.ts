@@ -11,7 +11,7 @@ export const NAV = {
   ativos: { title: "Ativos", icon: ListTreeIcon },
   pessoas: { title: "Usuários", icon: CircleUserRoundIcon, keywords: "pessoas usuários cargos perfis grupos acesso" },
   modelos: { title: "Modelos de PT", icon: FileTextIcon },
-  catalogos: { title: "Catálogos", icon: LibraryBigIcon, keywords: "tipos listas cargos relações opções" },
+  catalogos: { title: "Catálogos", icon: LibraryBigIcon, keywords: "tipos listas cargos opções" },
   auditoria: { title: "Auditoria", icon: ScrollTextIcon },
   identidade: { title: "Identidade visual", icon: PaletteIcon },
   grupos: { title: "Grupos SGI", icon: UsersRoundIcon },

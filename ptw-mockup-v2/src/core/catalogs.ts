@@ -9,15 +9,23 @@ export type TypeCatalogId = "tipos-local" | "tipos-ativo" | "tipos-trabalho" | "
 /** A route tab: a type family, or `lista/<id>`. */
 export type CatalogId = TypeCatalogId | `lista/${string}`
 
-export interface TypeCatalog { id: TypeCatalogId; key: TypeList; title: string; hint: string; newLabel: string }
+/** `hidden`: kept in the data and the rules, but not offered on the Catálogos screen (SPEC 024). */
+export interface TypeCatalog { id: TypeCatalogId; key: TypeList; title: string; hint: string; newLabel: string; hidden?: true }
 
 export const TYPE_CATALOGS: readonly TypeCatalog[] = [
   { id: "tipos-local", key: "locationTypes", title: "Tipos de local", hint: "Locais e escopo dos modelos", newLabel: "Novo tipo de local" },
   { id: "tipos-ativo", key: "assetTypes", title: "Tipos de ativo", hint: "Equipamentos e escopo", newLabel: "Novo tipo de ativo" },
   { id: "tipos-trabalho", key: "workTypes", title: "Tipos de trabalho", hint: "Classificam os modelos", newLabel: "Novo tipo de trabalho" },
   { id: "cargos", key: "roleTypes", title: "Cargos", hint: "Pessoas e assinaturas", newLabel: "Novo cargo" },
-  { id: "relacoes", key: "relationKinds", title: "Relações", hint: "Entre equipamentos", newLabel: "Nova relação (ex.: alimenta)" },
+  { id: "relacoes", key: "relationKinds", title: "Relações", hint: "Entre equipamentos", newLabel: "Nova relação (ex.: alimenta)", hidden: true },
 ]
+
+/**
+ * SPEC 024: the catalogs the screen lists and opens. Relações stays in `type_def` ("é parte de" defines
+ * nesting and the equipment lock; the asset pages still pick existing relations), but nobody edits the
+ * family from Catálogos: `#catalogos/relacoes` falls back to the first catalog.
+ */
+export const VISIBLE_TYPE_CATALOGS: readonly TypeCatalog[] = TYPE_CATALOGS.filter((c) => !c.hidden)
 
 /** What each type catalog is for, under its title. */
 export const TYPE_CATALOG_ABOUT: Record<TypeCatalogId, string> = {
@@ -31,12 +39,12 @@ export const TYPE_CATALOG_ABOUT: Record<TypeCatalogId, string> = {
 export const listCatalogId = (listId: string): CatalogId => `lista/${listId}`
 export const isListCatalog = (id: CatalogId): id is `lista/${string}` => id.startsWith("lista/")
 export const listIdOf = (id: CatalogId): string | null => (isListCatalog(id) ? id.slice("lista/".length) : null)
-export const typeCatalog = (id: CatalogId) => TYPE_CATALOGS.find((c) => c.id === id) ?? null
+export const typeCatalog = (id: CatalogId) => VISIBLE_TYPE_CATALOGS.find((c) => c.id === id) ?? null
 
 /** The tab of `#catalogos/<tab>`: unknown or removed lists fall back to the first catalog. */
 export function catalogOf(tab: string | undefined, lists: readonly Pick<OptionList, "id">[]): CatalogId {
   if (!tab) return "tipos-local"
-  if (TYPE_CATALOGS.some((c) => c.id === tab)) return tab as TypeCatalogId
+  if (VISIBLE_TYPE_CATALOGS.some((c) => c.id === tab)) return tab as TypeCatalogId
   const id = tab.startsWith("lista/") ? tab.slice(6) : null
   return id && lists.some((l) => l.id === id) ? listCatalogId(id) : "tipos-local"
 }

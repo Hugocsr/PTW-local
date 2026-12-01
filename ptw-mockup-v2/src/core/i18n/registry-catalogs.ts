@@ -1,7 +1,7 @@
 import type { Dict } from "./types"
 
 /**
- * Catálogos (SPEC 005/006): Tipos (local, ativo, cargos, relações) e Listas de opções numa tela.
+ * Catálogos (SPEC 005/006): Tipos (local, ativo, trabalho, cargos; Relações escondida desde a SPEC 024) e Listas de opções numa tela.
  * Os títulos, dicas, "sobre" e rótulos de "novo" de cada família vêm de `core/catalogs` (TYPE_CATALOGS,
  * TYPE_CATALOG_ABOUT); aqui ficam por id (`cat.<id>.title` etc.), lidos com chave dinâmica no componente.
  * Texto de uso ("9 locais · 3 modelos", de `typeUsage`) e nomes de modelo (`listUses`) seguem em pt:
@@ -10,7 +10,7 @@ import type { Dict } from "./types"
 export const catalogsDict: Dict = {
   pt: {
     "cat.pageTitle": "Catálogos",
-    "cat.pageMeta": "Valores pré-cadastrados que o sistema oferece: tipos de local e de ativo, cargos, relações e listas de opções dos formulários",
+    "cat.pageMeta": "Valores pré-cadastrados que o sistema oferece: tipos de local, de ativo e de trabalho, cargos e listas de opções dos formulários",
     "cat.searchCatalog": "Buscar catálogo",
     "cat.noneFound": "Nenhum catálogo com “{q}”.",
     "cat.typesLabel": "Tipos",
@@ -118,7 +118,7 @@ export const catalogsDict: Dict = {
   },
   en: {
     "cat.pageTitle": "Catalogs",
-    "cat.pageMeta": "Pre-registered values the system offers: location and asset types, roles, relations and the forms' option lists",
+    "cat.pageMeta": "Pre-registered values the system offers: location, asset and work types, roles and the forms' option lists",
     "cat.searchCatalog": "Search catalog",
     "cat.noneFound": "No catalog matching “{q}”.",
     "cat.typesLabel": "Types",

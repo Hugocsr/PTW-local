@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { sgiSeed } from "@/demo/sgi/registry"
-import { byActive, catalogOf, filterCatalogs, filterItems, listCatalogId, listIdOf, listUses, moveItem, TYPE_CATALOGS, typeActions, typeInUse, typeUsage } from "./catalogs"
+import { byActive, catalogOf, filterCatalogs, filterItems, listCatalogId, listIdOf, listUses, moveItem, TYPE_CATALOGS, typeActions, typeCatalog, VISIBLE_TYPE_CATALOGS, typeInUse, typeUsage } from "./catalogs"
 
 const s = sgiSeed
 const epi = s.optionLists.find((l) => l.name === "EPI")!
@@ -11,6 +11,11 @@ describe("Catálogos (SPEC 005)", () => {
     expect(catalogOf("cargos", s.optionLists)).toBe("cargos")
     expect(catalogOf(`lista/${epi.id}`, s.optionLists)).toBe(listCatalogId(epi.id))
     expect(catalogOf("lista/nao-existe", s.optionLists)).toBe("tipos-local")
+    // SPEC 024: Relações stays in the data but is not offered on the screen; its old address falls back.
+    expect(catalogOf("relacoes", s.optionLists)).toBe("tipos-local")
+    expect(typeCatalog("relacoes")).toBeNull()
+    expect(VISIBLE_TYPE_CATALOGS.map((c) => c.id)).toEqual(["tipos-local", "tipos-ativo", "tipos-trabalho", "cargos"])
+    expect(TYPE_CATALOGS.some((c) => c.key === "relationKinds")).toBe(true)
     expect(listIdOf(listCatalogId(epi.id))).toBe(epi.id)
     expect(listIdOf("relacoes")).toBeNull()
   })
@@ -40,7 +45,7 @@ describe("Catálogos (SPEC 005)", () => {
     const lists = s.optionLists.map((l) => ({ ...l, title: l.name }))
     expect(filterCatalogs(lists, "epi").map((l) => l.title)).toEqual(["EPI"])
     expect(filterCatalogs(TYPE_CATALOGS, "tipos").map((c) => c.id)).toEqual(["tipos-local", "tipos-ativo", "tipos-trabalho"])
-    expect(filterCatalogs(TYPE_CATALOGS, "relaco").map((c) => c.id)).toEqual(["relacoes"])
+    expect(filterCatalogs(VISIBLE_TYPE_CATALOGS, "relaco")).toEqual([])
     expect(filterCatalogs(lists, "luva")).toEqual([])
     expect(filterCatalogs(lists, "  ").length).toBe(lists.length)
     expect(filterItems(epi.items, "todos", "LUV", (i) => i.label).map((i) => i.label)).toEqual(["Luvas"])
