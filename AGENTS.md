@@ -131,3 +131,9 @@ Sistema de Permissão de Trabalho (PT) para uma planta, rodando localmente, sem 
 - **Identidade:** `Brand.colors.button` (opcional) é a cor própria do botão; o contrato (`openapi.yaml`), `core/brand.ts`/`core/appearance.ts` e a cópia da API (`sync-shared`) andam juntos.
 - **Storybook** (`ptw-mockup-v2/.storybook`, `stories/`) documenta os componentes reais; não entra na imagem publicada. Componente novo reutilizável ganha story.
 - **Entregas na pasta do usuário:** depois de gravar, confira o conteúdo (hash) do que chegou; a SPEC 022 achou mudanças antigas que tinham chegado na versão anterior.
+
+## SPEC 023 · Faixa de cabeçalho da PT (01/12/2026)
+
+- `PermitDetailView`: dados em cima (largura inteira, 2 colunas em `md`, 3 em `lg`), depois estado (esquerda) e cartão "Próxima ação" (direita). No celular: estado → ações → dados. A ordem do DOM é sempre estado → ações → dados; só `md:order-first` sobe os dados.
+- O espaço da barra fixa "Parar o trabalho" (celular) vem de `max-md:has-[[data-stop-bar]]:pb-20` na `Page`; não coloque espaçador dentro da faixa.
+- Modo demonstração não cria rascunho (a memória não tem `permits.create`): para ver a PT em rascunho use a API.

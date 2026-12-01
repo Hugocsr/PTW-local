@@ -56,7 +56,7 @@ const COPY: Record<PermitState, { title: string; sub: (p: Permit) => string }> =
  * is not released; with no server confirmation it says "Não verificável" and never shows the last green.
  */
 /** `subline` (compact only) replaces the line under the title while the PT is ativa, e.g. the time left. */
-export function EstadoAutorizacao({ permit, serverDown, now, extra, compact = false, subline }: { permit: Permit; serverDown: boolean; now: string; extra?: ReactNode; compact?: boolean; subline?: string }) {
+export function EstadoAutorizacao({ permit, serverDown, now, extra, compact = false, subline, className }: { permit: Permit; serverDown: boolean; now: string; extra?: ReactNode; compact?: boolean; subline?: string; className?: string }) {
   const c = COPY[permit.state]
   const release = workRelease(permit, now)
   // A stop given while the permit was not ativa keeps the state but blocks the next acceptance.
@@ -80,7 +80,7 @@ export function EstadoAutorizacao({ permit, serverDown, now, extra, compact = fa
   // ("Parada registrada", "Trabalho liberado", "Janela encerrada"), the state's own word goes on the last line.
   const tags = permitTags(permit.state, { released, serverDown, compact, titleIsState: title.startsWith(PERMIT_STATE_LABEL[permit.state]) })
   return (
-    <div className={cn("flex flex-col gap-1 rounded-lg border", compact ? "p-3" : "p-4", TONE_BLOCK[tone])} role="status">
+    <div className={cn("flex flex-col gap-1 rounded-lg border", compact ? "p-3" : "p-4", TONE_BLOCK[tone], className)} role="status">
       <div className="flex items-center gap-2 font-medium">
         <Icon className="size-5 shrink-0" aria-hidden />
         <span className={compact ? "type-section" : "type-title"}>{title}</span>

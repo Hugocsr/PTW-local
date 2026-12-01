@@ -153,7 +153,8 @@ export function PermitDetailView({ id, tab }: { id: string; tab: string }) {
   }
   const printer = state.people.find((x) => x.id === sim.personId)?.name ?? "—"
   return (
-    <Page>
+    // The phone's fixed "Parar o trabalho" bar must not cover the end of the page: room for it at the bottom, not mid-page.
+    <Page className="max-md:has-[[data-stop-bar]]:pb-20">
       <PermitSheet permit={permit} form={data.formOf(permit, ver) ?? { sections: [] }} rail={rail} registry={state} tplName={tplName} versionNumber={ver.number}
         printedBy={printer} now={sim.now} url={`${window.location.origin}/#pt/${permit.id}`} blank={blank} />
       <div className="contents print:hidden">
@@ -172,10 +173,11 @@ export function PermitDetailView({ id, tab }: { id: string; tab: string }) {
         ] : [])] }} />
       <Dialog open={discarding} onOpenChange={(o) => { if (!discardBusy) setDiscarding(o) }}><DialogContent><DialogHeader className="pr-10"><DialogTitle>Excluir rascunho</DialogTitle><DialogDescription>O rascunho sai da sua lista e de todas as outras. O registro e o histórico continuam na auditoria.</DialogDescription></DialogHeader>{discardError && <p role="alert" className={TONE_TEXT.stop}>{discardError}</p>}<DialogFooter><Button variant="outline" className="min-h-11 md:min-h-9" onClick={() => setDiscarding(false)} disabled={discardBusy}>Voltar</Button><Button variant="destructive" className="min-h-11 md:min-h-9" disabled={discardBusy || sim.serverDown} onClick={() => void discard()}>{discardBusy ? "Excluindo…" : "Excluir rascunho"}</Button></DialogFooter></DialogContent></Dialog>
       {sim.serverDown && <DownBanner now={sim.now} note="Preencher, assinar, devolver e retomar voltam com o servidor. Parar continua disponível." />}
-      {/* The PT header band: state and actions on the left, the facts beside them from lg (stacked
-          below it). The form below gets the full width of the frame (no side column). */}
-      <section aria-label="Estado e ações da PT"
-        className="grid min-w-0 gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+      {/* SPEC 023 · The PT header band: from md the facts across the whole frame, then the state (left)
+          beside the next person and the actions (right). On a phone the state and the actions come first
+          (safety: what the person may do now), the facts after them. DOM order is state → actions → facts,
+          so screen readers always hear the state first; only the visual order changes from md. */}
+      <section aria-label="Estado e ações da PT" className="flex min-w-0 flex-col gap-4 md:gap-5">
         <ActionPanel permit={permit} rail={rail} ver={ver} next={next} nextMine={nextMine} />
         <PermitFacts permit={permit} tplName={tplName} holdsEquipment={ver.holdsEquipment} />
       </section>
@@ -206,8 +208,8 @@ export function PermitDetailView({ id, tab }: { id: string; tab: string }) {
  * The permit's facts as a compact grid, label over value, each fact once: where (Local, Ativos, with the
  * location code beside its name), when (Janela), what form (Modelo; "Não prende o equipamento" when its
  * version does not hold it), who asked (Solicitante), Revisão.
- * Long values take the full row on a phone; beside the actions from lg (one column, two from xl,
- * three from 2xl); stacked under the actions below lg (two columns).
+ * SPEC 023: across the whole frame, above the state and the actions from md (two columns on a tablet,
+ * three from lg); under them on a phone, where long values take the full row.
  */
 function PermitFacts({ permit, tplName, holdsEquipment }: { permit: Permit; tplName: string; holdsEquipment: boolean }) {
   const { state } = useRegistry()
@@ -237,7 +239,7 @@ function PermitFacts({ permit, tplName, holdsEquipment }: { permit: Permit; tplN
     { label: "Revisão", value: <span className="tabular-nums">{permit.revision}</span> },
   ]
   return (
-    <dl aria-label="Dados da PT" className="doc-block min-w-0 grid-cols-2 xl:grid-cols-3">
+    <dl aria-label="Dados da PT" className="doc-block min-w-0 grid-cols-2 md:order-first lg:grid-cols-3">
       {facts.map((f) => (
         <div key={f.label} className={cn("doc-cell flex flex-col gap-1", f.wide && "max-sm:col-span-2")}>
           <dt className="type-label">{f.label}</dt>
@@ -423,13 +425,22 @@ function ActionPanel({ permit, rail, ver, next, nextMine }: { permit: Permit; ra
   // In the field and no stop already waiting for its Retomada (disabled only when the person has no active login).
   const showStop = !!stop && !waiting && STOPPABLE.includes(permit.state)
 
+  const hasNext = next !== "—"
+  const hasActs = waiting || mine || showStop || showExtend
   return (
-    <div className="flex flex-col gap-4">
-      <EstadoAutorizacao permit={permit} serverDown={sim.serverDown} now={sim.now} />
-      <ElectricalPanel permit={permit} ver={ver} form={formOf(permit, ver)} />
-      {next !== "—" && <NextLine next={next} mine={nextMine} />}
+    <div className="grid min-w-0 gap-4 md:grid-cols-2 md:items-stretch md:gap-5">
+      {/* Left: the state (the only place it is said) and, when the model has one, the electrical panel. */}
+      <div className={cn("flex min-w-0 flex-col gap-4", !(hasNext || hasActs) && "md:col-span-2")}>
+        <EstadoAutorizacao permit={permit} serverDown={sim.serverDown} now={sim.now} className="md:flex-1" />
+        <ElectricalPanel permit={permit} ver={ver} form={formOf(permit, ver)} />
+      </div>
 
-      {(waiting || mine || showStop || showExtend) && (
+      {/* Right: who acts next, then the person's primary, the secondaries and Parar, each reason under it. */}
+      {(hasNext || hasActs) && (
+      <div aria-label="Próxima ação" role="group" className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4">
+      {hasNext && <NextLine next={next} mine={nextMine} />}
+
+      {hasActs && (
         <div className="flex flex-col gap-2 print:hidden">
           {/* The primary (Retomar or the person's act) takes its own row, its reason right under it. */}
           {waiting && (
@@ -470,11 +481,12 @@ function ActionPanel({ permit, rail, ver, next, nextMine }: { permit: Permit; ra
           {showStop && stop && !stop.ok && <p id="stop-why" className={cn("type-meta", TONE_TEXT.stop)}>Parar: {stop.reason}</p>}
         </div>
       )}
+      </div>
+      )}
 
       {showStop && stop?.ok && (
         <>
-          <div aria-hidden className="h-16 md:hidden" />
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background p-3 shadow-[0_-4px_12px_rgb(0_0_0/0.06)] pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden print:hidden">
+          <div data-stop-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background p-3 shadow-[0_-4px_12px_rgb(0_0_0/0.06)] pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden print:hidden">
             <Button variant="stop" className="h-14 w-full text-base font-bold tracking-[0.06em] uppercase" onClick={() => setStopId(permit.id)}><OctagonXIcon data-icon="inline-start" className="size-5" />Parar o trabalho</Button>
           </div>
         </>
