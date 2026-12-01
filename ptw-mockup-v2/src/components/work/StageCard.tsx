@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { StatusBadge, TONE_BLOCK, TONE_SOLID, type StatusTone } from "../shell/Status"
+import { useT } from "../shell/i18n"
 import { CheckIcon, ChevronDownIcon, CircleAlertIcon, CircleIcon, CircleSlashIcon, LockIcon, MinusCircleIcon, PenLineIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { sectionStatus, type FormAnswers, type ItemAnswer } from "@/core/form"
@@ -36,6 +37,7 @@ export function StageCard({ n, stage, stages, sections, answers, status, turn, e
   signatures: ReactNode | ((gate: StageGate) => ReactNode)
   footer?: (gate: StageGate) => ReactNode
 }) {
+  const { t } = useT()
   const ctx = useFormContext()
   const states = sections.map((s) => sectionStatus(s, answers, ctx))
   const gate: StageGate = { done: states.every((x) => x.done), missing: states.flatMap((x) => x.missing), blocked: states.flatMap((x) => x.blocked) }
@@ -57,11 +59,11 @@ export function StageCard({ n, stage, stages, sections, answers, status, turn, e
           {status === "feita" ? <CheckIcon className="size-4" /> : n}
         </span>
         <h3 id={`pf-${stage.id}`} className={status === "futura" ? "type-section text-muted-foreground" : "type-title"}>{stage.name}</h3>
-        {blocked ? <StatusBadge tone="stop" icon={CircleAlertIcon}>{turn ? `${turn} · bloqueada` : "Bloqueada"}</StatusBadge>
+        {blocked ? <StatusBadge tone="stop" icon={CircleAlertIcon}>{turn ? `${turn} · ${t("stage.badge.blocked")}` : t("stage.blocked")}</StatusBadge>
           : turn ? <StatusBadge tone="pending" icon={PenLineIcon}>{turn}</StatusBadge>
-          : status === "feita" ? <StatusBadge tone="ok" icon={LockIcon}>Concluída</StatusBadge>
-          : status === "atual" ? <StatusBadge tone="pending" icon={CircleIcon}>Em andamento</StatusBadge>
-          : status === "pulada" ? <StatusBadge tone="neutral" icon={CircleSlashIcon}>Não feita</StatusBadge>
+          : status === "feita" ? <StatusBadge tone="ok" icon={LockIcon}>{t("stage.done")}</StatusBadge>
+          : status === "atual" ? <StatusBadge tone="pending" icon={CircleIcon}>{t("stage.inProgress")}</StatusBadge>
+          : status === "pulada" ? <StatusBadge tone="neutral" icon={CircleSlashIcon}>{t("stage.notDone")}</StatusBadge>
           : null}
       </div>
 
@@ -75,7 +77,7 @@ export function StageCard({ n, stage, stages, sections, answers, status, turn, e
             </div>
           )}
           <section className="flex min-w-0 flex-col gap-4" aria-labelledby={`pf-${stage.id}-sig`}>
-            {sections.length > 0 && <FormSectionHeader id={`pf-${stage.id}-sig`} title="Assinaturas" />}
+            {sections.length > 0 && <FormSectionHeader id={`pf-${stage.id}-sig`} title={t("stage.signatures")} />}
             {typeof signatures === "function" ? signatures(gate) : signatures}
           </section>
         </>
@@ -84,11 +86,11 @@ export function StageCard({ n, stage, stages, sections, answers, status, turn, e
       status === "futura" ? (
       <div className="flex flex-col gap-1.5 pl-10 opacity-80">
         {sections.length > 0 && (
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 type-meta" aria-label="Formulário">
-            {sections.map((s) => <li key={s.id}>{s.title} · {s.items.length} {s.items.length === 1 ? "pergunta" : "perguntas"}</li>)}
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 type-meta" aria-label={t("work.form")}>
+            {sections.map((s) => <li key={s.id}>{s.title} · {s.items.length} {t(s.items.length === 1 ? "stage.questionOne" : "stage.questionMany")}</li>)}
           </ul>
         )}
-        <div className="min-w-0" aria-label="Assinaturas">{typeof signatures === "function" ? signatures(gate) : signatures}</div>
+        <div className="min-w-0" aria-label={t("stage.signatures")}>{typeof signatures === "function" ? signatures(gate) : signatures}</div>
       </div>
       ) : (
       // Read-only (done or waiting): the answers beside who signs, when wide enough.
@@ -98,7 +100,7 @@ export function StageCard({ n, stage, stages, sections, answers, status, turn, e
       )}
 
       <section className="flex min-w-0 flex-col gap-4" aria-labelledby={`pf-${stage.id}-sig`}>
-        {sections.length > 0 && <FormSectionHeader id={`pf-${stage.id}-sig`} title="Assinaturas" />}
+        {sections.length > 0 && <FormSectionHeader id={`pf-${stage.id}-sig`} title={t("stage.signatures")} />}
         {typeof signatures === "function" ? signatures(gate) : signatures}
       </section>
       </div>
@@ -115,7 +117,8 @@ export function StageCard({ n, stage, stages, sections, answers, status, turn, e
  * with a word and an icon, never colour alone) with the answer that would require it.
  */
 export function NotRequired({ when }: { when: string }) {
-  return <span className="flex items-center gap-1.5 type-meta text-muted-foreground"><MinusCircleIcon className="size-3.5 shrink-0" aria-hidden />Não exigida · {when}</span>
+  const { t } = useT()
+  return <span className="flex items-center gap-1.5 type-meta text-muted-foreground"><MinusCircleIcon className="size-3.5 shrink-0" aria-hidden />{t("stage.notRequired")} · {when}</span>
 }
 
 /**
@@ -124,12 +127,13 @@ export function NotRequired({ when }: { when: string }) {
  * one tap away.
  */
 export function NotRequiredGroup({ slots }: { slots: { meaning: string; when: string }[] }) {
+  const { t } = useT()
   const [open, setOpen] = useState(false)
   return (
     <div className="flex flex-col gap-1 type-meta text-muted-foreground">
       <button type="button" className="-mx-1 flex min-h-11 w-fit items-center gap-1.5 rounded-md px-1 text-left hover:bg-muted md:min-h-8" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <MinusCircleIcon className="size-3.5 shrink-0" aria-hidden />
-        <span>{slots.length} assinaturas não exigidas · {joinWhens(slots.map((s) => s.when).filter(Boolean))}</span>
+        <span>{t("stage.notRequiredCount", { n: slots.length })} · {joinWhens(slots.map((s) => s.when).filter(Boolean))}</span>
         <ChevronDownIcon className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       {open && <ul className="flex flex-col gap-0.5 pl-5">{slots.map((s, i) => <li key={i}>{s.meaning} · {s.when}</li>)}</ul>}

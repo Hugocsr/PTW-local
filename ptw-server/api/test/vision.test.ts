@@ -52,6 +52,10 @@ describe.skipIf(!HAS_DB)("verificação visual (SPEC 020)", () => {
     const login = await app.inject({ method: "POST", url: BASE + "/session/dev-login", headers: { host: HOST, origin: ORIGIN }, payload: { login: "ana" } })
     expect(login.statusCode, login.body).toBe(200)
     headers = { host: HOST, origin: ORIGIN, cookie: cookiePair(login), "x-ptw-csrf": login.json().csrfToken }
+    // Unidade sem nenhuma configuração ainda: a tela de Integrações abre (sem linha em unit_integration).
+    const fresh = await call("GET", "/integrations/visao")
+    expect(fresh.statusCode, fresh.body).toBe(200)
+    expect(fresh.json()).toMatchObject({ enabled: false, situation: "desabilitada" })
     const type = await call("POST", "/types", { family: "local", label: "Área" })
     const role = await call("POST", "/types", { family: "cargo", label: "Responsável" })
     const loc = await call("POST", "/locations", { typeId: type.json().id, code: "A-01", name: "Área 1" })

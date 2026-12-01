@@ -47,7 +47,7 @@
 ## 4. Regras
 
 1. **Só agendada é editável:** a delegação não pode estar revogada, e o início precisa ser no futuro, conferido **no banco** na hora de salvar. Se ela começou enquanto o modal estava aberto, a gravação é recusada com: "A delegação já entrou em vigor: não pode mais ser editada. Revogue e crie outra, se precisar."
-2. **Campos editáveis:** delegado, início, fim, escopo (planta), aprovação e observação. **O delegante não muda** (ver decisão 3).
+2. **Campos editáveis:** delegante, delegado, início, fim, escopo (planta), aprovação e observação (decisão 3, revista em 25/11: o delegante também pode ser trocado enquanto agendada).
 3. **Todas as regras da criação valem de novo:**
    - até 7 dias corridos;
    - início hoje ou no futuro;
@@ -83,8 +83,8 @@
 - **Na tabela:** na coluna Ações das linhas agendadas aparecem **Editar** (lápis, contorno) e **Revogar** (ícone vermelho atual). Na ativa, só Revogar.
 - **No celular:** os botões "Editar" e "Revogar" ficam no cartão.
 - **Modal "Editar delegação":**
-  - mesmo layout do "Nova delegação", já preenchido;
-  - Delegante só leitura;
+  - mesmo layout do "Nova delegação", já preenchido e todo editável;
+  - trocar o Delegante limpa o delegado e a aprovação;
   - subtítulo "Agendada · começa em 02/12/2026";
   - botão "Salvar alterações".
 - **Depois de salvar:** aviso "Delegação atualizada." e a linha atualizada.
@@ -97,12 +97,12 @@
 
 - **Banco** (`26_governance.sql`, `delegation_guard`):
   - **Hoje:** UPDATE só para revogar.
-  - **Novo:** UPDATE também para editar, quando `old.revoked_at is null`, `old.starts_at > now()` e o delegante não muda.
+  - **Novo:** UPDATE também para editar, quando `old.revoked_at is null` e `old.starts_at > now()`, inclusive trocando o delegante (com a trava do delegante antigo e do novo).
   - **Na edição:** valida tudo como no INSERT, com a sobreposição excluindo o próprio id, e incrementa a revisão.
   - **Revogação:** continua igual.
   - **Auditoria:** a ação do UPDATE passa a ser `delegacao.alterada` quando não é revogação.
 - **API:**
-  - `PUT /delegations/{id}` (`updateDelegation`, tag governança), com corpo `DelegationInput` sem o delegante, `If-Match` e `Idempotency-Key`;
+  - `PUT /delegations/{id}` (`updateDelegation`, tag governança), com corpo `DelegationUpdate` (todos os campos menos o id), `If-Match` e `Idempotency-Key`;
   - respostas 200, 409 (revisão) e 422 (regras, inclusive "já entrou em vigor").
 - **App:**
   - `canEdit(d, now)` em `core/delegation.ts`;
@@ -130,7 +130,7 @@
 **Banco** (`db/tests/delegations.sql`)
 - Editar agendada (delegado, período, escopo, observação): aceito, revisão +1 e auditoria `delegacao.alterada`.
 - Editar ativa, expirada ou revogada: recusado.
-- Trocar o delegante: recusado.
+- Trocar o delegante: aceito só se o novo delegante cumpre as regras (aprovador nominal, diferente do delegado).
 - Edição que cria sobreposição, passa de 7 dias ou põe o início no passado: recusada.
 
 **API** (`api/test/delegations.test.ts`)
@@ -183,8 +183,7 @@
    - **Proposta:** só **agendada** (antes do início). Depois que começou, só revogar, porque alguém pode já ter assinado em nome do delegante.
    - **Alternativa:** permitir encurtar o fim de uma ativa.
 3. **Trocar o delegante na edição.**
-   - **Proposta:** não; para outro delegante, revogue e crie outra. Isso mantém claro de quem é o poder transferido.
-   - **Alternativa:** permitir trocar enquanto agendada.
+   - **Decidido (revisto em 25/11):** permitir enquanto agendada, com as mesmas regras da criação. Depois do início, não.
 4. **O delegante continua aprovando durante a delegação?**
    - **Hoje:** sim, os dois podem; vale a primeira assinatura.
    - **Proposta:** manter assim (ex.: retorno antecipado sem precisar revogar).
@@ -198,7 +197,7 @@
 **Decisões aprovadas:**
 1. Calendário em **todas** as datas, presentes e futuras. Ficou registrado no `DESIGN.md` como regra: toda data usa `DateInput`.
 2. Edição só enquanto agendada.
-3. Sem trocar o delegante.
+3. Trocar o delegante **é permitido enquanto agendada** (revisto em 25/11; a primeira versão não permitia).
 4. O delegante continua aprovando durante a delegação.
 5. A coluna Ações considera as linhas mostradas.
 
@@ -206,7 +205,7 @@
 
 | Camada | Resultado |
 |---|---|
-| Banco (`invariants.sql`, com os casos novos de `delegations.sql`) | OK, 697 verificações (+10) |
+| Banco (`invariants.sql`, com os casos novos de `delegations.sql`) | OK, 699 verificações (+12) |
 | API (PostgreSQL real; CT-07 a CT-10 novos) | 211 testes passaram |
 | App (`vitest`, inclui `rowActions`/`showActions`/`canEditDelegation`) | 447 testes passaram |
 | `tsc`, `eslint`, `vite build`, `sync-shared --check` | sem erros |
@@ -217,7 +216,7 @@
 | Caso | Resultado |
 |---|---|
 | CT-UI-16 | PASSOU: o calendário bloqueia o passado; no Fim, bloqueia depois de início + 6 e destaca o intervalo; a digitação continua. |
-| CT-UI-17 | PASSOU: "Editar delegação" com delegante só leitura; fim e observação alterados; auditoria `delegacao.alterada`. |
+| CT-UI-17 | PASSOU: "Editar delegação" troca delegante (Marina → Joana), delegado, período e observação; auditoria `delegacao.alterada`. |
 | CT-UI-18 | PASSOU: ativa sem Editar, com Revogar. |
 | CT-UI-19 | PASSOU: a coluna Ações some no filtro Revogada e para quem não tem o papel de cadastro. |
 | CT-UI-20 | PASSOU: a PT da Planta Norte aparece em "Sua vez" do Rafael. Ele assina **pela tela**: o diálogo diz "Você assina em nome de Joana Reis" e a PT mostra "Rafael Nunes · Em nome de Joana Reis". |

@@ -84,7 +84,8 @@ export function createInteliperm(opts: IntelipermOptions): VisionProvider {
   }
 
   async function call(path: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
-    const token = opts.token()
+    // Aceita o token puro ou o valor do cabeçalho do kit ("Bearer …"), sem duplicar o prefixo.
+    const token = opts.token()?.trim().replace(/^bearer\s+/i, "")
     if (!token) throw new ProviderError("desligada", "sem credencial")
     const timeout = AbortSignal.timeout(timeoutMs)
     let res: Response

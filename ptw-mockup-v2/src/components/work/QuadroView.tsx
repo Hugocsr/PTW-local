@@ -13,6 +13,7 @@ import { useSim } from "@/sim/SimProvider"
 import { PagedTable, useListState, type Column } from "../registry/DataTable"
 import { useData, usePermitBoard } from "@/data/hooks"
 import { Page, PageHeader } from "../shell/Page"
+import { NAV } from "../shell/nav"
 import { fmtRemaining, fmtWindow, minutesToEnd, permitName } from "@/core/permitFormat"
 import { navigate, openPermit } from "./nav"
 import { DownBanner, PermitStateBadge } from "./state"
@@ -132,7 +133,7 @@ export function QuadroView({ segment }: { segment?: string } = {}) {
   return (
     // Model A (Lista): header with the collection total, then the toolbar and the table, full frame width.
     <Page>
-      <PageHeader title="Solicitações de PT" count={board.all} actions={{ primary: { label: "Nova PT", icon: PlusIcon, onClick: () => navigate("nova-pt"), disabled: sim.serverDown } }} />
+      <PageHeader icon={NAV.solicitacoes.icon} title="Solicitações de PT" count={board.all} actions={{ primary: { label: "Nova PT", icon: PlusIcon, onClick: () => navigate("nova-pt"), disabled: sim.serverDown } }} />
       {sim.serverDown && <DownBanner now={sim.now} />}
       {/* Every prop stable (module constants, memos): the table skips the clock's tick. */}
       <PagedTable<Row>

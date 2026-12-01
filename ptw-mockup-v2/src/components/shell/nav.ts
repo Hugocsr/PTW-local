@@ -1,4 +1,4 @@
-import { BoxIcon, LayoutGridIcon, ListTreeIcon, ScrollTextIcon, ClipboardListIcon, FileTextIcon, LibraryBigIcon, PaletteIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon, UsersRoundIcon, PlugZapIcon } from "lucide-react"
+import { BoxIcon, LayoutGridIcon, ListTreeIcon, ScrollTextIcon, ClipboardListIcon, FileTextIcon, LibraryBigIcon, PaletteIcon, ShieldCheckIcon, CircleUserRoundIcon, UsersIcon, UsersRoundIcon, PuzzleIcon } from "lucide-react"
 import type { NavigationGroup, NavigationView } from "@/core/navigation"
 
 /**
@@ -8,8 +8,8 @@ import type { NavigationGroup, NavigationView } from "@/core/navigation"
 export const NAV = {
   dashboard: { title: "Dashboard", icon: LayoutGridIcon },
   solicitacoes: { title: "Solicitações de PT", icon: ClipboardListIcon },
-  ativos: { title: "Gestão de Ativos", icon: ListTreeIcon },
-  pessoas: { title: "Usuários", icon: UserRoundIcon, keywords: "pessoas usuários cargos perfis grupos acesso" },
+  ativos: { title: "Ativos", icon: ListTreeIcon },
+  pessoas: { title: "Usuários", icon: CircleUserRoundIcon, keywords: "pessoas usuários cargos perfis grupos acesso" },
   modelos: { title: "Modelos de PT", icon: FileTextIcon },
   catalogos: { title: "Catálogos", icon: LibraryBigIcon, keywords: "tipos listas cargos relações opções" },
   auditoria: { title: "Auditoria", icon: ScrollTextIcon },
@@ -17,7 +17,7 @@ export const NAV = {
   grupos: { title: "Grupos SGI", icon: UsersRoundIcon },
   perfis: { title: "Perfis de acesso", icon: ShieldCheckIcon },
   delegacoes: { title: "Delegações", icon: UsersIcon },
-  integracoes: { title: "Integrações", icon: PlugZapIcon, keywords: "análise visual foto painel provedor" },
+  integracoes: { title: "Integrações", icon: PuzzleIcon, keywords: "análise visual foto painel provedor" },
 } as const satisfies Record<NavigationView, { title: string; icon: typeof BoxIcon; keywords?: string }>
 
 export type ViewKey = NavigationView

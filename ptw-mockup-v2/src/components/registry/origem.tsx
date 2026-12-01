@@ -2,6 +2,7 @@ import { createContext, useContext } from "react"
 import { ChevronRightIcon, FileInputIcon, QuoteIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { StatusBadge } from "@/components/shell/Status"
+import { useT } from "@/components/shell/i18n"
 import type { ImportSource, SourceExcerpt } from "@/registry/types"
 
 /*
@@ -14,21 +15,21 @@ export const SourceContext = createContext<Pick<ImportSource, "trechos"> | null>
 /** true = every excerpt shown open (the preview's "Mostrar todas as origens"). */
 export const ShowAllSources = createContext(false)
 
-const CONF: Record<NonNullable<SourceExcerpt["confianca"]>, string> = { alta: "confiança alta", media: "confiança média", baixa: "confiança baixa" }
-
 /** "p. 1 · “trecho”", the source wording when translated, and the reader's note. */
 export function Excerpt({ x, className }: { x: SourceExcerpt; className?: string }) {
+  const { t } = useT()
   return (
     <span className={cn("flex min-w-0 flex-col gap-0.5 type-meta", className)}>
       <span className="break-words"><span className="tabular-nums">{x.arquivo ? `${x.arquivo} · ` : ""}p. {x.pagina}</span> · <q className="text-foreground">{x.trecho}</q></span>
-      {x.original && <span className="break-words">Original: <q>{x.original}</q></span>}
-      {(x.confianca || x.observacao) && <span className="break-words">{[x.confianca && CONF[x.confianca], x.observacao].filter(Boolean).join(" · ")}</span>}
+      {x.original && <span className="break-words">{t("org.originalLabel")} <q>{x.original}</q></span>}
+      {(x.confianca || x.observacao) && <span className="break-words">{[x.confianca && t(`org.conf.${x.confianca}`), x.observacao].filter(Boolean).join(" · ")}</span>}
     </span>
   )
 }
 
 /** A small "Origem" disclosure for one element; nothing when the element has no excerpt. */
 export function SourceDisclosure({ id, className }: { id: string; className?: string }) {
+  const { t } = useT()
   const src = useContext(SourceContext)
   const all = useContext(ShowAllSources)
   const x = src?.trechos[id]
@@ -38,7 +39,7 @@ export function SourceDisclosure({ id, className }: { id: string; className?: st
     <details className={cn("group min-w-0", className)}>
       <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-md type-meta hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-9 [&::-webkit-details-marker]:hidden">
         <ChevronRightIcon className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
-        <QuoteIcon className="size-3.5 shrink-0" aria-hidden />Origem · p. {x.pagina}
+        <QuoteIcon className="size-3.5 shrink-0" aria-hidden />{t("org.source")} · p. {x.pagina}
       </summary>
       <Excerpt x={x} className="border-l-2 pl-3" />
     </details>
@@ -47,5 +48,6 @@ export function SourceDisclosure({ id, className }: { id: string; className?: st
 
 /** Shown on a suggested version until it is activated. */
 export function SuggestedBadge() {
-  return <StatusBadge tone="attention" icon={FileInputIcon}>Sugerida pela importação</StatusBadge>
+  const { t } = useT()
+  return <StatusBadge tone="attention" icon={FileInputIcon}>{t("org.suggested")}</StatusBadge>
 }

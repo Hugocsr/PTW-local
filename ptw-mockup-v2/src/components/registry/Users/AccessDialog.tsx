@@ -10,6 +10,7 @@ import type { Person, RoleAssignment } from "@/registry/types"
 import { useSim } from "@/sim/SimProvider"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { useT } from "@/components/shell/i18n"
 import { FormDialog, SelectField, TextField } from "../forms"
 import { Validity } from "../HierarchyView"
 import { GrantPill, PlantPill, ProfilePill } from "../Groups/shared"
@@ -26,6 +27,7 @@ const DEFAULT_UNTIL = "2026-12-31"
 export function AccessDialog({ person, groups, profiles, groupsUnavailable, onClose }: {
   person: Person; groups: PersonGroup[]; profiles: AccessProfile[]; groupsUnavailable?: string; onClose: () => void
 }) {
+  const { t } = useT()
   const { state, upsert } = useRegistry()
   const sim = useSim()
   const assignments = useAccessAssignments()
@@ -47,7 +49,7 @@ export function AccessDialog({ person, groups, profiles, groupsUnavailable, onCl
   const shown = groups.filter((g) => g.active || initialGroups.has(g.id)).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
   const profileById = new Map(profiles.map((p) => [p.id, p]))
   const places = state.locations.filter((l) => l.status !== "inativo")
-  const scopeName = (loc: string | null) => (loc ? locationPath(state.locations, loc).map((l) => l.name).join(" › ") : "Sem restrição de local")
+  const scopeName = (loc: string | null) => (loc ? locationPath(state.locations, loc).map((l) => l.name).join(" › ") : t("ud.noScopeLimit"))
   const scopeId = scope === NONE ? null : scope
   const dup = !!role && roles.some((r) => r.roleId === role && r.scopeLocationId === scopeId)
 
@@ -59,33 +61,33 @@ export function AccessDialog({ person, groups, profiles, groupsUnavailable, onCl
   }
   const save = async () => {
     if (groupsUnavailable) {
-      if (await upsert("people", { ...person, roles })) { toast.success("Acesso salvo", { description: person.name }); onClose() }
+      if (await upsert("people", { ...person, roles })) { toast.success(t("ud.accessSaved"), { description: person.name }); onClose() }
       return
     }
     const r = await assignments.save(person.id, person.revision, { groups: changes, ...(rolesChanged ? { roles } : {}) })
-    if (r) { toast.success("Acesso salvo", { description: person.name }); onClose() }
+    if (r) { toast.success(t("ud.accessSaved"), { description: person.name }); onClose() }
   }
 
   return (
     <FormDialog open wide onOpenChange={(o) => { if (!o) { if (dirty && !discarding) setDiscarding(true); else onClose() } }}
-      title="Acesso do usuário" description={`Grupos, perfis e cargos de ${person.name}`}
-      meta={<span className="flex items-center gap-2"><UserCogIcon className="size-4 text-primary" aria-hidden /><span className="font-medium text-foreground">{person.name}</span>{person.login ? <span className="font-mono">{person.login}</span> : <span>sem login</span>}</span>}
-      valid={dirty && !assignments.busy} submitLabel="Salvar alterações" missing={dirty ? [] : ["alguma alteração"]} onSubmit={save}>
+      title={t("ud.title")} description={t("ud.desc", { name: person.name })}
+      meta={<span className="flex items-center gap-2"><UserCogIcon className="size-4 text-primary" aria-hidden /><span className="font-medium text-foreground">{person.name}</span>{person.login ? <span className="font-mono">{person.login}</span> : <span>{t("ud.noLogin")}</span>}</span>}
+      valid={dirty && !assignments.busy} submitLabel={t("ud.saveChanges")} missing={dirty ? [] : [t("ud.someChange")]} onSubmit={save}>
       {discarding && (
         <div role="alert" className="flex flex-col gap-2 rounded-md border border-st-attention-border bg-st-attention-surface p-3 sm:flex-row sm:items-center">
-          <p className="flex-1 type-body text-st-attention-fg">Há alterações não salvas.</p>
+          <p className="flex-1 type-body text-st-attention-fg">{t("ud.unsaved")}</p>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-8" onClick={() => setDiscarding(false)}>Continuar editando</Button>
-            <Button type="button" variant="stop" size="sm" className="min-h-11 md:min-h-8" onClick={onClose}>Descartar</Button>
+            <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-8" onClick={() => setDiscarding(false)}>{t("ud.keepEditing")}</Button>
+            <Button type="button" variant="stop" size="sm" className="min-h-11 md:min-h-8" onClick={onClose}>{t("ud.discard")}</Button>
           </div>
         </div>
       )}
 
       <Field>
-        <FieldLabel id="acesso-grupos">Grupos</FieldLabel>
+        <FieldLabel id="acesso-grupos">{t("ud.groups")}</FieldLabel>
         {groupsUnavailable ? <FieldDescription>{groupsUnavailable}</FieldDescription>
-          : !person.login ? <FieldDescription>Defina um login para dar perfis: perfil só vale numa sessão do PTW.</FieldDescription>
-          : shown.length === 0 ? <FieldDescription>Nenhum grupo ativo. Crie em Acesso › Grupos SGI.</FieldDescription>
+          : !person.login ? <FieldDescription>{t("ud.needLogin")}</FieldDescription>
+          : shown.length === 0 ? <FieldDescription>{t("ud.noActiveGroups")}</FieldDescription>
           : (
             <div role="group" aria-labelledby="acesso-grupos" className="flex flex-wrap gap-2">
               {shown.map((g) => {
@@ -93,7 +95,7 @@ export function AccessDialog({ person, groups, profiles, groupsUnavailable, onCl
                 const missing = groupLocked(g, profiles, sim.grants)
                 const blockedJoin = !g.active && !on
                 const locked = missing.length > 0 || blockedJoin
-                const why = missing.length ? `Seu acesso não permite conceder este perfil (falta ${missing.map((x) => GRANT_INFO[x].label).join(", ")})` : blockedJoin ? "Grupo inativo" : undefined
+                const why = missing.length ? t("ud.cannotGrant", { list: missing.map((x) => GRANT_INFO[x].label).join(", ") }) : blockedJoin ? t("ud.groupInactive") : undefined
                 const firstProfile = g.profileIds.map((id) => profileById.get(id)).find((p) => !!p)
                 return (
                   <button key={g.id} type="button" aria-pressed={on} disabled={locked} title={why}
@@ -105,7 +107,7 @@ export function AccessDialog({ person, groups, profiles, groupsUnavailable, onCl
                     <span className="truncate">{g.name}</span>
                     {firstProfile && <><span aria-hidden>·</span><ProfilePill profile={firstProfile} className="max-w-32" /></>}
                     {g.profileIds.length > 1 && <span className="type-meta">+{g.profileIds.length - 1}</span>}
-                    {!g.active && <span className="type-meta">(inativo)</span>}
+                    {!g.active && <span className="type-meta">{t("ud.inactiveParen")}</span>}
                     {why && <span className="sr-only">: {why}</span>}
                   </button>
                 )
@@ -116,18 +118,18 @@ export function AccessDialog({ person, groups, profiles, groupsUnavailable, onCl
 
       {!groupsUnavailable && person.login && (
         <div className="flex flex-col gap-2 rounded-md bg-surface-well p-3" aria-live="polite">
-          <p className="type-label">Com isso, terá</p>
+          <p className="type-label">{t("ud.willHave")}</p>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="type-meta">Perfis:</span>
-            {preview.profiles.length ? preview.profiles.map((p) => <ProfilePill key={p.id} profile={p} />) : <span className="type-meta">nenhum</span>}
+            <span className="type-meta">{t("ud.profilesLabel")}</span>
+            {preview.profiles.length ? preview.profiles.map((p) => <ProfilePill key={p.id} profile={p} />) : <span className="type-meta">{t("ud.noneM")}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="type-meta">Permissões:</span>
-            {preview.grants.length ? preview.grants.map((g) => <GrantPill key={g} grant={g} />) : <span className="type-meta">nenhuma (emite e assina conforme os cargos)</span>}
+            <span className="type-meta">{t("ud.permsLabel")}</span>
+            {preview.grants.length ? preview.grants.map((g) => <GrantPill key={g} grant={g} />) : <span className="type-meta">{t("ud.noneGrants")}</span>}
           </div>
           {preview.plantIds.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="type-meta">Plantas dos grupos:</span>
+              <span className="type-meta">{t("ud.groupPlants")}</span>
               {preview.plantIds.map((id) => plantOf(id)).filter((l) => !!l).map((l) => <PlantPill key={l.id} code={l.code} name={l.name} />)}
             </div>
           )}
@@ -135,10 +137,10 @@ export function AccessDialog({ person, groups, profiles, groupsUnavailable, onCl
       )}
 
       <Field>
-        <FieldLabel>Cargos</FieldLabel>
-        <FieldDescription>O cargo diz o que a pessoa assina, onde e até quando.</FieldDescription>
-        {roles.length === 0 ? <p className="type-meta">Nenhum cargo.</p> : (
-          <ul className="flex flex-col divide-y rounded-md border" aria-label="Cargos">
+        <FieldLabel>{t("ud.roles")}</FieldLabel>
+        <FieldDescription>{t("ud.rolesHelp")}</FieldDescription>
+        {roles.length === 0 ? <p className="type-meta">{t("ud.noRoles")}</p> : (
+          <ul className="flex flex-col divide-y rounded-md border" aria-label={t("ud.roles")}>
             {roles.map((r, i) => {
               const name = label(state.roleTypes, r.roleId)
               const plant = r.scopeLocationId ? plantOf(rootOf(r.scopeLocationId) ?? "") : undefined
@@ -152,18 +154,18 @@ export function AccessDialog({ person, groups, profiles, groupsUnavailable, onCl
                     </span>
                     <span className="type-meta">{scopeName(r.scopeLocationId)}</span>
                   </div>
-                  <Button type="button" variant="ghost" size="icon" aria-label={`Remover ${name}`} className="size-11 shrink-0 md:size-9" onClick={() => setRoles(roles.filter((_, j) => j !== i))}><XIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon" aria-label={t("ud.removeRole", { name })} className="size-11 shrink-0 md:size-9" onClick={() => setRoles(roles.filter((_, j) => j !== i))}><XIcon /></Button>
                 </li>
               )
             })}
           </ul>
         )}
         <div className="grid gap-2 rounded-md border border-dashed p-3 md:grid-cols-[1fr_1.4fr_10rem_auto] md:items-end">
-          <SelectField label="Cargo" value={role} onChange={setRole} options={state.roleTypes.filter((t) => t.active !== false).map((t) => ({ value: t.id, label: t.label }))}
-            error={dup ? "Já tem este cargo neste local." : undefined} />
-          <SelectField label="Local" value={scope} onChange={setScope} options={[{ value: NONE, label: "Sem restrição de local" }, ...places.map((l) => ({ value: l.id, label: locationPath(state.locations, l.id).map((x) => x.name).join(" › ") }))]} />
-          <TextField label="Válido até" type="date" value={until} onChange={setUntil} />
-          <Button type="button" variant="outline" className="min-h-11 text-primary md:min-h-9" disabled={!role || !until || dup} onClick={addRole}><PlusIcon data-icon="inline-start" />Cargo</Button>
+          <SelectField label={t("ud.roleField")} value={role} onChange={setRole} options={state.roleTypes.filter((rt) => rt.active !== false).map((rt) => ({ value: rt.id, label: rt.label }))}
+            error={dup ? t("ud.roleDup") : undefined} />
+          <SelectField label={t("ud.place")} value={scope} onChange={setScope} options={[{ value: NONE, label: t("ud.noScopeLimit") }, ...places.map((l) => ({ value: l.id, label: locationPath(state.locations, l.id).map((x) => x.name).join(" › ") }))]} />
+          <TextField label={t("ud.validUntil")} type="date" value={until} onChange={setUntil} />
+          <Button type="button" variant="outline" className="min-h-11 text-primary md:min-h-9" disabled={!role || !until || dup} onClick={addRole}><PlusIcon data-icon="inline-start" />{t("ud.roleField")}</Button>
         </div>
       </Field>
 

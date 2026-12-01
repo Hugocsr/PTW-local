@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
 import { TONE_TEXT } from "@/components/shell/Status"
+import { useT } from "@/components/shell/i18n"
 import { useSettledSave } from "../common"
 
 /**
@@ -36,24 +37,27 @@ export function SavedName({ value, onSave, problem, readOnly, label, className }
 
 /** The same Ativo switch for every catalog item (types and list items). */
 export function ActiveSwitch({ active, name, disabled, onChange }: { active: boolean; name: string; disabled?: boolean; onChange?: (v: boolean) => void }) {
+  const { t } = useT()
   return (
     <label className="flex min-h-11 shrink-0 items-center gap-2 md:min-h-9">
-      {onChange && <Switch checked={active} disabled={disabled} onCheckedChange={onChange} aria-label={`Ativo: ${name}`} />}
-      <span className={cn("w-14 rounded-full px-2 py-0.5 text-center text-[0.6875rem] font-semibold", active ? "bg-st-ok-surface text-st-ok-fg" : "bg-st-neutral-surface text-st-neutral-fg")}>{active ? "Ativo" : "Inativo"}</span>
+      {onChange && <Switch checked={active} disabled={disabled} onCheckedChange={onChange} aria-label={t("cat.activeAria", { name })} />}
+      <span className={cn("w-14 rounded-full px-2 py-0.5 text-center text-[0.6875rem] font-semibold", active ? "bg-st-ok-surface text-st-ok-fg" : "bg-st-neutral-surface text-st-neutral-fg")}>{active ? t("cat.active") : t("cat.inactive")}</span>
     </label>
   )
 }
 
 export function FilterSelect({ value, onChange }: { value: ActiveFilter; onChange: (v: ActiveFilter) => void }) {
+  const { t } = useT()
   return (
-    <select aria-label="Situação dos itens" value={value} onChange={(e) => onChange(e.target.value as ActiveFilter)} className="min-h-11 rounded-md border bg-background px-2 text-sm md:min-h-8">
-      <option value="todos">Ativos e inativos</option><option value="ativos">Só ativos</option><option value="inativos">Só inativos</option>
+    <select aria-label={t("cat.itemStatusAria")} value={value} onChange={(e) => onChange(e.target.value as ActiveFilter)} className="min-h-11 rounded-md border bg-background px-2 text-sm md:min-h-8">
+      <option value="todos">{t("cat.filterAll")}</option><option value="ativos">{t("cat.filterActive")}</option><option value="inativos">{t("cat.filterInactive")}</option>
     </select>
   )
 }
 
 /** "Novo …" + Adicionar at the end of a catalog; Enter adds. */
 export function AddRow({ placeholder, problem, disabled, onAdd }: { placeholder: string; problem: (v: string) => string | null; disabled?: boolean; onAdd: (v: string) => Promise<boolean> }) {
+  const { t } = useT()
   const [text, setText] = useState("")
   const err = text.trim() ? problem(text) : null
   const errId = useId()
@@ -62,7 +66,7 @@ export function AddRow({ placeholder, problem, disabled, onAdd }: { placeholder:
       <div className="flex items-center gap-2">
         <Input value={text} readOnly={disabled} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder} aria-invalid={!!err}
           aria-describedby={err ? errId : undefined} className="min-h-11 flex-1 md:min-h-9" />
-        <Button type="submit" className="min-h-11 md:min-h-9" disabled={!text.trim() || !!err || disabled}><PlusIcon data-icon="inline-start" />Adicionar</Button>
+        <Button type="submit" className="min-h-11 md:min-h-9" disabled={!text.trim() || !!err || disabled}><PlusIcon data-icon="inline-start" />{t("common.add")}</Button>
       </div>
       {err && <p id={errId} className={cn("type-meta", TONE_TEXT.stop)}>{err}</p>}
     </form>
@@ -83,13 +87,14 @@ export function ItemRow({ media, name, usage, actions, muted }: { media: ReactNo
 
 /** SPEC 006: "Buscar item" inside the open catalog (accents and case ignored), with ✕ to clear. */
 export function ItemSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useT()
   return (
     <div className="relative min-w-0 flex-1 basis-56 sm:max-w-xs">
       <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input type="search" aria-label="Buscar item" placeholder="Buscar item" value={value} onChange={(e) => onChange(e.target.value)}
+      <Input type="search" aria-label={t("cat.searchItem")} placeholder={t("cat.searchItem")} value={value} onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Escape" && value) { e.preventDefault(); onChange("") } }}
         className="min-h-11 pr-10 pl-9 md:min-h-8 [&::-webkit-search-cancel-button]:hidden" />
-      {value && <Button type="button" variant="ghost" size="icon" aria-label="Limpar busca" className="absolute top-1/2 right-0.5 size-10 -translate-y-1/2 md:size-7" onClick={() => onChange("")}><XIcon /></Button>}
+      {value && <Button type="button" variant="ghost" size="icon" aria-label={t("cat.clearSearch")} className="absolute top-1/2 right-0.5 size-10 -translate-y-1/2 md:size-7" onClick={() => onChange("")}><XIcon /></Button>}
     </div>
   )
 }

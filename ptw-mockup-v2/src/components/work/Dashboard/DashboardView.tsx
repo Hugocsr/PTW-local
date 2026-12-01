@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { LayoutGridIcon, PlusIcon, ShieldCheckIcon } from "lucide-react"
+import { PlusIcon, ShieldCheckIcon } from "lucide-react"
 import { dashboardTab, isBlock } from "@/core/dashboard"
 import { useSim } from "@/sim/SimProvider"
 import { Page, PageHeader } from "../../shell/Page"
@@ -10,7 +10,7 @@ import { ExpandedBlock, MyAreaPanel } from "./MyAreaPanel"
 import { Bloqueios, CargoAvisos, RascunhosAviso, useMyRoles } from "./Notices"
 import { DOWN_ID } from "./PermitCards"
 import { ProtectionsPanel } from "./ProtectionsPanel"
-import { Tile } from "./shared"
+import { NAV } from "@/components/shell/nav"
 
 /**
  * Dashboard (`#dashboard`, SPEC 001): "Minha área" and "Desabilitados agora" on one page. Header with
@@ -31,9 +31,10 @@ function Dashboard({ scrollTo }: { scrollTo?: string }) {
   const { me } = useMyRoles()
   useEffect(() => { if (scrollTo) requestAnimationFrame(() => document.getElementById(scrollTo)?.scrollIntoView({ block: "start" })) }, [scrollTo])
   return (
-    <Page className="max-w-[90rem]">
+    <Page>
       <PageHeader
-        title={<span className="flex items-center gap-3"><Tile icon={LayoutGridIcon} accent="brand" className="max-sm:hidden" />Dashboard</span>}
+        icon={NAV.dashboard.icon}
+        title="Dashboard"
         meta="Visão geral das operações e Permissões de Trabalho"
         actions={{
           primary: { label: "Nova PT", icon: PlusIcon, onClick: () => navigate("nova-pt"), disabled: sim.serverDown },

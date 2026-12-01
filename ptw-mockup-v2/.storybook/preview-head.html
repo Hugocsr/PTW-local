@@ -1,0 +1,9 @@
+<!-- Carrega a fonte base do DS (Noto Sans) no iframe do Storybook por <link>, de forma robusta:
+     o @import do Google Fonts em src/index.css vem depois do @import "tailwindcss" (que vira regras),
+     então o navegador o ignora. Com o <link> aqui a fonte vale em todas as stories, inclusive diálogos. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&family=Noto+Sans+Mono:wght@100..900&display=swap"
+/>

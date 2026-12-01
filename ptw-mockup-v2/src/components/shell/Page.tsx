@@ -1,11 +1,11 @@
-import { useId, useRef, useState, type ReactNode } from "react"
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { ArrowLeftIcon, EllipsisIcon, SearchIcon, XIcon, type LucideIcon } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
+import { useT } from "./i18n"
 
 /*
  * The page frame (DESIGN.md · Layout). Every screen renders exactly one `Page`; nothing else sets a
@@ -16,9 +16,26 @@ import { cn } from "@/lib/utils"
 /** Button height rule (DESIGN.md): 44 px below md, 36 px above. */
 const H = "h-11 md:h-9"
 
-/** The one frame: 72rem, left-aligned beside the sidebar (never centered); children stack 16 apart (header → tabs/toolbar). */
-export function Page({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("app-page flex w-full min-w-0 max-w-[72rem] flex-col gap-5", className)}>{children}</div>
+/**
+ * The one frame: fluid up to a max, then centered (symmetric margins); children stack 16 apart (header → tabs/toolbar).
+ * `size="narrow"` (60rem) para telas de conteúdo curto; o padrão é 90rem. `frame` troca o máximo (ex.: "80rem").
+ */
+export function Page({ children, className, size = "full", frame }: { children: ReactNode; className?: string; size?: "full" | "narrow"; frame?: string }) {
+  // A moldura é fluida: o conteúdo acompanha a largura até um máximo (`--page-frame`) e, passando disso,
+  // centraliza (margens simétricas). As faixas de largura total (`.app-page-header` e `.app-page-bleed`:
+  // cabeçalho, rodapé de ação, banners) vão de ponta a ponta; o conteúdo delas volta ao mesmo frame, centrado.
+  return (
+    <div
+      className={cn(
+        "app-page flex w-full min-w-0 flex-col gap-5",
+        "[&>*:not(.app-page-header):not(.app-page-bleed)]:mx-auto [&>*:not(.app-page-header):not(.app-page-bleed)]:w-full [&>*:not(.app-page-header):not(.app-page-bleed)]:max-w-[var(--page-frame)]",
+        className,
+      )}
+      style={{ "--page-frame": frame ?? (size === "narrow" ? "60rem" : "90rem") } as CSSProperties}
+    >
+      {children}
+    </div>
+  )
 }
 
 /**
@@ -60,17 +77,18 @@ export interface PageActions {
 /** A primary of at most two words stays on the title row on a phone; a longer one gets its own row (DESIGN.md). */
 const short = (label: string) => label.trim().split(/\s+/).length <= 2
 
-function ActionButton({ a, variant, className }: { a: PageAction; variant: "default" | "outline"; className?: string }) {
+function ActionButton({ a, variant, className }: { a: PageAction; variant: "default" | "secondary" | "outline"; className?: string }) {
   const Icon = a.icon
   const body = <>{Icon && <Icon data-icon="inline-start" />}{a.label}</>
-  const cls = cn(H, a.destructive && "text-destructive-text", className)
-  if (a.href) return <Button asChild variant={variant} className={cls}><a href={a.href} aria-disabled={a.disabled || undefined}>{body}</a></Button>
-  return <Button variant={variant} className={cls} disabled={a.disabled} onClick={a.onClick}>{body}</Button>
+  const cls = cn(a.destructive && "text-destructive-text", className)
+  if (a.href) return <Button asChild variant={variant} size="lg" className={cls}><a href={a.href} aria-disabled={a.disabled || undefined}>{body}</a></Button>
+  return <Button variant={variant} size="lg" className={cls} disabled={a.disabled} onClick={a.onClick}>{body}</Button>
 }
 
 function MoreMenu({ secondary, menu }: { secondary: PageAction[]; menu: PageAction[] }) {
   const [ask, setAsk] = useState<PageAction | null>(null)
   const asking = useRef(false)
+  const { t } = useT()
   const run = (a: PageAction) => {
     if (a.href) { window.location.assign(a.href); return }
     // Open after the menu has closed: opening in the same click lets the closing menu dismiss it.
@@ -90,14 +108,14 @@ function MoreMenu({ secondary, menu }: { secondary: PageAction[]; menu: PageActi
       <DropdownMenu>
         <PopoverAnchor asChild>
           <DropdownMenuTrigger asChild>
-            {/* Only secondaries in it: the menu exists below md only. */}
-            <Button variant="outline" size="icon" aria-label="Mais ações" className={cn("size-11 md:size-9", menu.length === 0 && "md:hidden")}><EllipsisIcon /></Button>
+            {/* Só secundárias nele: abaixo de lg o "⋯" segura a secundária; de lg pra cima ela volta a ser botão. */}
+            <Button variant="outline" size="icon" aria-label={t("page.moreActions")} className={cn("size-11", menu.length === 0 && "lg:hidden")}><EllipsisIcon /></Button>
           </DropdownMenuTrigger>
         </PopoverAnchor>
         <DropdownMenuContent align="end" className="min-w-48"
           onCloseAutoFocus={(e) => { if (asking.current) { e.preventDefault(); asking.current = false } }}>
-          {secondary.map((a) => item(a, "md:hidden"))}
-          {secondary.length > 0 && menu.length > 0 && <DropdownMenuSeparator className="md:hidden" />}
+          {secondary.map((a) => item(a, "lg:hidden"))}
+          {secondary.length > 0 && menu.length > 0 && <DropdownMenuSeparator className="lg:hidden" />}
           {menu.map((a) => item(a))}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -117,9 +135,11 @@ function MoreMenu({ secondary, menu }: { secondary: PageAction[]; menu: PageActi
 export interface PageHeaderProps {
   /** Detail pages only: "← <real parent name>", never just "Voltar". */
   back?: { label: string; href?: string; onClick?: () => void }
+  /** A leading icon in a tinted square, left of the title (usually the page's menu icon, `shell/nav.ts`). */
+  icon?: LucideIcon
   /** The page's only h1 (22/600). Never an input. */
   title: ReactNode
-  /** Collection total, list screens only (grey badge). */
+  /** Aceito por compatibilidade; não é mais exibido ao lado do título. A contagem fica no toolbar da lista e na paginação. */
   count?: number
   /** One muted line; a Estado/Situação badge goes here, not on its own line. */
   meta?: ReactNode
@@ -128,8 +148,13 @@ export interface PageHeaderProps {
   mono?: boolean
 }
 
-/** Page header (DESIGN.md): back link, h1 + count, actions on the right, one meta line. */
-export function PageHeader({ back, title, count, meta, actions, mono }: PageHeaderProps) {
+/**
+ * Page header (DESIGN.md · Layout): a full-width band, flush under the top bar and reaching both edges
+ * of the content area ("de ponta a ponta"). The band cancels the `<main>` padding with negative margins
+ * and re-pads inside to the page frame, so the icon, title and actions line up with the content below.
+ * Inside: a tinted icon square (optional), the h1 + count, the actions on the right, one meta line.
+ */
+export function PageHeader({ back, icon: Icon, title, meta, actions, mono }: PageHeaderProps) {
   const primary = actions?.primary
   const secondary = (actions?.secondary ?? []).slice(0, 2)
   const menu = actions?.menu ?? []
@@ -137,29 +162,41 @@ export function PageHeader({ back, title, count, meta, actions, mono }: PageHead
   const inline = primary ? short(primary.label) && (typeof title !== "string" || title.length <= 20) : true
   // A long origin name (e.g. a model title) truncates instead of widening the page.
   const backBody = <><ArrowLeftIcon data-icon="inline-start" /><span className="min-w-0 truncate">{back?.label}</span></>
-  const backCls = "-ml-2 w-fit max-w-full min-h-11 px-2 text-muted-foreground hover:text-foreground md:min-h-9 print:hidden"
+  const backCls = "-ml-2 w-fit max-w-full min-h-11 px-2 text-foreground md:min-h-9 print:hidden"
   return (
-    <header className="app-page-header flex min-w-0 flex-col gap-2">
-      {back && (back.href
-        ? <Button asChild variant="ghost" className={backCls}><a href={back.href}>{backBody}</a></Button>
-        : <Button variant="ghost" className={backCls} onClick={back.onClick}>{backBody}</Button>)}
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 md:min-h-9">
-            <h1 className={cn(mono ? "type-data-title" : "type-page", "min-w-0 break-words")}>{title}</h1>
-            {count !== undefined && <Badge variant="secondary">{count}</Badge>}
+    <header className="app-page-header -mx-4 -mt-5 mb-3 border-b border-border bg-background md:-mx-6 md:-mt-6 md:mb-4 lg:-mx-8 print:hidden">
+      {/* A faixa vai de ponta a ponta; o conteúdo interno volta à largura da moldura (`--page-frame`). */}
+      <div className="px-4 py-8 md:px-6 lg:px-8">
+        <div className="mx-auto flex w-full min-w-0 flex-col gap-2 max-w-[var(--page-frame,90rem)]">
+        {back && (back.href
+          ? <Button asChild variant="ghost" className={backCls}><a href={back.href}>{backBody}</a></Button>
+          : <Button variant="ghost" className={backCls} onClick={back.onClick}>{backBody}</Button>)}
+        <div className="flex min-w-0 items-start gap-3 md:gap-6">
+          {/* Ícone + bloco de texto (título e subtítulo): o ícone centraliza no bloco inteiro. */}
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            {Icon && (
+              <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary max-sm:hidden">
+                <Icon className="size-5" />
+              </span>
+            )}
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:min-h-9">
+                <h1 className={cn(mono ? "type-data-title" : "type-page", "min-w-0 break-words")}>{title}</h1>
+              </div>
+              {meta && <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 type-body text-muted-foreground">{meta}</div>}
+            </div>
           </div>
           {(primary || secondary.length > 0 || menu.length > 0) && (
-            <div className="flex shrink-0 items-center gap-2 print:hidden">
-              {secondary.map((a) => <ActionButton key={a.label} a={a} variant="outline" className="max-md:hidden" />)}
+            <div className="flex shrink-0 items-center gap-2">
+              {secondary.map((a) => <ActionButton key={a.label} a={a} variant="secondary" className="max-lg:hidden" />)}
               {(secondary.length > 0 || menu.length > 0) && <MoreMenu secondary={secondary} menu={menu} />}
               {primary && <ActionButton a={primary} variant="default" className={cn(!inline && "max-md:hidden")} />}
             </div>
           )}
         </div>
-        {meta && <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pt-1 type-meta">{meta}</div>}
+        {primary && !inline && <ActionButton a={primary} variant="default" className="w-full md:hidden" />}
+        </div>
       </div>
-      {primary && !inline && <ActionButton a={primary} variant="default" className="w-full md:hidden" />}
     </header>
   )
 }
@@ -237,37 +274,65 @@ export interface ListToolbarProps {
   onClear?: () => void
   /** Rows shown, collection total, and the noun as [singular, plural]. */
   count: { shown: number; total: number; noun: [string, string] }
-  /** The table/list below; sits 12 px under the toolbar. */
+  /** The table/list below; sits 24 px under the toolbar (DS rhythm 16/24), the same on every list screen. */
   children?: ReactNode
   /** Many filters (more than one group): they get their own row under search and total, instead of squeezing between them. */
   filtersBelow?: boolean
+  /** Mostra a contagem "N de M" (padrão: sim). Oculta, segue anunciada ao leitor de tela (sr-only). */
+  showCount?: boolean
 }
 
 /** Search (20rem) · filters · "N de M <noun>" on the right; stacked on narrow containers. */
-export function ListToolbar({ search, filters, filtering, onClear, count, children, filtersBelow }: ListToolbarProps) {
+export function ListToolbar({ search, filters, filtering, onClear, count, children, filtersBelow, showCount = true }: ListToolbarProps) {
+  const { t } = useT()
   const { shown, total, noun } = count
   const word = total === 1 ? noun[0] : noun[1]
+  const searchId = useId()
+  // "Limpar filtros" fica sempre visível e só ativa quando há algo filtrado (volta tudo para "Todos").
+  // Sempre ghost, sem borda (padrão de botão sem borda do DS): só o texto, alinhado aos controles pela base da linha.
+  const clear = onClear && <Button variant="ghost" className={cn(H, "w-fit text-foreground")} disabled={!filtering} onClick={onClear}>{t("toolbar.clearFilters")}</Button>
   return (
-    <div className="app-list-panel @container flex min-w-0 flex-col gap-4">
-      <div className="flex flex-col gap-2 @3xl:flex-row @3xl:items-center">
-        <div className="relative @3xl:w-80 @3xl:shrink-0">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={search.value} onChange={(e) => search.onChange(e.target.value)} aria-label={search.label} placeholder={search.placeholder ?? "Buscar"} className="px-8 max-md:h-11" />
-          {search.value && (
-            <Button variant="ghost" size="icon" aria-label="Limpar busca" className="absolute top-1/2 right-0 size-11 -translate-y-1/2 md:size-9" onClick={() => search.onChange("")}><XIcon /></Button>
-          )}
+    <div className="app-list-panel @container flex min-w-0 flex-col gap-6">
+      <div className={cn("flex flex-col @3xl:flex-row @3xl:flex-wrap @3xl:items-end @3xl:gap-x-6 @3xl:gap-y-4", filtersBelow ? "gap-3" : "gap-4")}>
+        <div className="flex flex-col gap-2 @3xl:w-80 @3xl:shrink-0">
+          {/* Rótulo discreto, caixa normal, menor que o texto do campo (12 vs 14) — igual aos filtros. */}
+          <label htmlFor={searchId} className="text-xs leading-none font-medium text-muted-foreground">{t("common.search")}</label>
+          <div className="relative">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input id={searchId} value={search.value} onChange={(e) => search.onChange(e.target.value)} aria-label={search.label} placeholder={search.placeholder ?? search.label} className="px-8 max-md:h-11" />
+            {search.value && (
+              <Button variant="ghost" size="icon" aria-label={t("toolbar.clearSearch")} className="absolute top-1/2 right-0 size-11 -translate-y-1/2 md:size-9" onClick={() => search.onChange("")}><XIcon /></Button>
+            )}
+          </div>
         </div>
-        {filters && !filtersBelow && <div className="flex min-w-0 flex-wrap items-center gap-2">{filters}</div>}
-        {filtering && onClear && !filtersBelow && <Button variant="ghost" className={cn(H, "w-fit")} onClick={onClear}>Limpar filtros</Button>}
-        <p role="status" aria-live="polite" className="type-meta whitespace-nowrap @3xl:ml-auto">
-          {/* A default filter (Quadro opens on "Em andamento") also hides rows: say so. */}
-          {filtering || shown !== total ? `${shown} de ${total} ${word}` : `${total} ${word}`}
-        </p>
+        {/* Poucos filtros: a busca fica na sua linha e os filtros + "Limpar" + a contagem vão numa zona que reflui
+            logo abaixo (reticências/quebra conforme a largura). De @3xl pra cima, `contents` devolve tudo à linha
+            única original — o desktop fica idêntico. A contagem gruda no fim da zona (ml-auto). */}
+        {!filtersBelow ? (
+          <>
+            {/* Filtros + "Limpar" numa zona que reflui; de @3xl pra cima `contents` devolve tudo à linha única. */}
+            <div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-4 @3xl:contents">
+              {filters && <div className="flex min-w-0 flex-wrap items-end gap-3">{filters}</div>}
+              {clear}
+            </div>
+            {/* Contagem: no tablet/celular fica à esquerda, em linha própria abaixo dos filtros, com um respiro maior
+                (24: a soma do gap 16 do bloco + mt-2) para separá-la dos filtros; de @3xl pra cima volta ao fim da
+                linha, à direita (ml-auto), sem a margem. */}
+            <p role="status" aria-live="polite" className={cn("type-meta whitespace-nowrap @max-3xl:mt-2 @3xl:ml-auto @3xl:pb-2", !showCount && "sr-only")}>
+              {/* A default filter (Quadro opens on "Em andamento") also hides rows: say so. */}
+              {filtering || shown !== total ? `${shown} ${t("common.of")} ${total} ${word}` : `${total} ${word}`}
+            </p>
+          </>
+        ) : (
+          <p role="status" aria-live="polite" className={cn("type-meta whitespace-nowrap @3xl:ml-auto @3xl:pb-2", !showCount && "sr-only")}>
+            {filtering || shown !== total ? `${shown} ${t("common.of")} ${total} ${word}` : `${total} ${word}`}
+          </p>
+        )}
       </div>
       {filtersBelow && filters && (
-        <div className="flex min-w-0 flex-col gap-2 @3xl:flex-row @3xl:flex-wrap @3xl:items-center">
+        <div className="flex min-w-0 flex-col gap-3 @3xl:flex-row @3xl:flex-wrap @3xl:items-end">
           {filters}
-          {filtering && onClear && <Button variant="ghost" className={cn(H, "w-fit")} onClick={onClear}>Limpar filtros</Button>}
+          {clear}
         </div>
       )}
       {children}

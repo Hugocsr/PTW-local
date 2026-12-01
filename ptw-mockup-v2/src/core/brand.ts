@@ -7,8 +7,14 @@
  * hard to read is refused and the default stays, with the reason in `problems`.
  */
 
+/**
+ * The product. Fixed, the same in every plant: it names the application itself, shown at the very top of the
+ * sidebar above the company. It is not part of the theme and a plant cannot change it.
+ */
+export const PRODUCT = { name: "Permit One", mark: "P1" } as const
+
 export interface Brand {
-  /** Product name in the sidebar, the login and the browser tab. */
+  /** The company (plant) display name: shown under the product at the sidebar top, and in the browser tab. */
   name: string
   /** One to three letters shown where there is no room for the logo. */
   mark: string
@@ -16,21 +22,22 @@ export interface Brand {
   logo: string | null
   /** Square symbol, a file under `/tema/`; takes the place of the letters. */
   symbol: string | null
-  colors: { brand: string; canvas: string; ink: string }
+  /** `brand` colore os destaques (menu, item ativo, suaves, anel); `button` (opcional) é o botão primário; ausente, usa `brand`. */
+  colors: { brand: string; canvas: string; ink: string; button?: string }
   /** `file`: a font file under `/tema/` (woff2, woff, ttf); null = a font the app already has or the device's. */
   font: { family: string; file: string | null }
 }
 
 /**
- * Product default = SGI Forces Design System v2.0: primária indigo-600, fundo slate-50, texto slate-900 e a
- * fonte do sistema (`system-ui`, resolvida pela pilha `--font-sans` de index.css).
+ * Product default = Permit One (SGI Forces Design System v2.0): a cor do sistema é o azul da marca (#1559cc) —
+ * botão primário e destaques —, fundo slate-50, texto slate-900 e a fonte do sistema (`system-ui`).
  */
 export const DEFAULT_BRAND: Brand = {
   name: "PTW Local",
   mark: "PT",
   logo: null,
   symbol: null,
-  colors: { brand: "#4f46e5", canvas: "#f8fafc", ink: "#0f172a" },
+  colors: { brand: "#1559cc", canvas: "#f8fafc", ink: "#0f172a" },
   font: { family: "system-ui", file: null },
 }
 
@@ -95,17 +102,22 @@ export function parseBrand(raw: unknown): { brand: Brand; problems: string[] } {
     problems.push(`cores.${key}: use o formato #rrggbb`)
     return undefined
   }
-  const marca = color("marca"), fundo = color("fundo"), tinta = color("tinta")
+  const marca = color("marca"), fundo = color("fundo"), tinta = color("tinta"), botao = color("botao")
   // The ink has to read on the canvas and on the white sheets (7:1); the canvas has to stay light.
   const ink = tinta ?? brand.colors.ink
   const canvas = fundo ?? brand.colors.canvas
   if (tinta && contrast(tinta, WHITE) < 7) problems.push("cores.tinta: clara demais para texto sobre branco (mínimo 7:1)")
   else if (fundo && contrast(ink, canvas) < 7) problems.push("cores.fundo: o texto não lê bem sobre este fundo (mínimo 7:1); use um tom claro")
   else brand.colors = { ...brand.colors, ink, canvas }
-  // The brand colour carries the main button: its text (white or the ink) has to read on it.
+  // A cor de destaque; a planta que a define também a leva ao botão primário, a menos que `botao` substitua.
   if (marca) {
-    if (Math.max(contrast(WHITE, marca), contrast(brand.colors.ink, marca)) >= 4.5) brand.colors.brand = marca
+    if (Math.max(contrast(WHITE, marca), contrast(brand.colors.ink, marca)) >= 4.5) { brand.colors.brand = marca; brand.colors.button = marca }
     else problems.push("cores.marca: nem texto branco nem escuro lê bem sobre esta cor (mínimo 4,5:1)")
+  }
+  // Cor do botão primário (opcional); sem ela, usa a cor de destaque (o Permit One mantém o azul-marinho).
+  if (botao) {
+    if (Math.max(contrast(WHITE, botao), contrast(brand.colors.ink, botao)) >= 4.5) brand.colors.button = botao
+    else problems.push("cores.botao: nem texto branco nem escuro lê bem sobre esta cor (mínimo 4,5:1)")
   }
 
   if (raw.fonte !== undefined && raw.fonte !== null) {
@@ -121,7 +133,8 @@ export function parseBrand(raw: unknown): { brand: Brand; problems: string[] } {
 
 /** Generic font keywords are written bare; a named family is quoted. */
 const GENERIC_FONTS = new Set(["system-ui", "ui-sans-serif", "ui-serif", "ui-monospace", "sans-serif", "serif"])
-const fontValue = (family: string) => (GENERIC_FONTS.has(family) ? family : `'${family}'`)
+/** Sem fonte própria da planta (`system-ui`), vale a fonte do sistema de design: Noto Sans, embutida no app. */
+const fontValue = (family: string) => (family === "system-ui" ? "'Noto Sans Variable', system-ui" : GENERIC_FONTS.has(family) ? family : `'${family}'`)
 
 /**
  * The CSS variables a theme sets on the page root. State colours are never among them, and neither are the
@@ -131,11 +144,14 @@ const fontValue = (family: string) => (GENERIC_FONTS.has(family) ? family : `'${
 export function brandVars(b: Brand): Record<string, string> {
   const on = onBrand(b)
   const { brand, canvas, ink } = b.colors
+  // O botão primário usa `button` (ex.: azul-marinho do Permit One); sem ele, a própria cor de destaque.
+  const primaryBtn = b.colors.button ?? brand
   return {
-    "--primary": brand,
-    "--primary-foreground": on,
-    "--primary-hover": `color-mix(in srgb, ${brand} 85%, black)`,
+    "--primary": primaryBtn,
+    "--primary-foreground": contrast(WHITE, primaryBtn) >= 4.5 ? WHITE : ink,
+    "--primary-hover": `color-mix(in srgb, ${primaryBtn} 85%, black)`,
     "--primary-soft": `color-mix(in srgb, ${brand} 9%, white)`,
+    "--primary-soft-foreground": `color-mix(in srgb, ${brand} 72%, black)`,
     "--sidebar-primary": brand,
     "--sidebar-primary-foreground": on,
     "--ring": `color-mix(in srgb, ${brand} 80%, white)`,

@@ -1,0 +1,41 @@
+import type { Dict } from "./types"
+
+/** Terms shared across work screens (cards, detail, quadro, dialogs). */
+export const workCommonDict: Dict = {
+  pt: {
+    "work.location": "Local",
+    "work.asset": "Ativo",
+    "work.stop": "Parar",
+    "work.sign": "Assinar",
+    "work.return": "Devolver",
+    "work.resume": "Retomar",
+    "work.deliver": "Entregar",
+    "work.extend": "Prorrogar",
+    "work.print": "Imprimir",
+    "work.team": "Equipe",
+    "work.form": "Formulário",
+    "work.history": "Histórico",
+    "work.steps": "Etapas",
+    "work.yourTurn": "Sua vez",
+    "work.reason": "Motivo",
+    "work.justification": "Justificativa",
+  },
+  en: {
+    "work.location": "Location",
+    "work.asset": "Asset",
+    "work.stop": "Stop",
+    "work.sign": "Sign",
+    "work.return": "Return",
+    "work.resume": "Resume",
+    "work.deliver": "Hand over",
+    "work.extend": "Extend",
+    "work.print": "Print",
+    "work.team": "Team",
+    "work.form": "Form",
+    "work.history": "History",
+    "work.steps": "Steps",
+    "work.yourTurn": "Your turn",
+    "work.reason": "Reason",
+    "work.justification": "Justification",
+  },
+}

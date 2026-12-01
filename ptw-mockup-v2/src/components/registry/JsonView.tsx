@@ -9,6 +9,7 @@ import { useRegistry } from "@/registry/store"
 import type { PermitTemplate, TemplateVersion } from "@/registry/types"
 import { useSim } from "@/sim/SimProvider"
 import { useData } from "@/data/context"
+import { useT } from "@/components/shell/i18n"
 import { FormDialog, TextField } from "./forms"
 
 const TOKEN = /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b/g
@@ -34,6 +35,7 @@ const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 
 /** The version as the `ptw.modelo/1` package: read-only, always the current state of the draft. */
 export function JsonView({ tpl, ver, onImport }: { tpl: PermitTemplate; ver: TemplateVersion; onImport: () => void }) {
+  const { t } = useT()
   const { state, now } = useRegistry()
   const { canEditModels, canExport, serverDown } = useSim()
   const data = useData()
@@ -64,38 +66,42 @@ export function JsonView({ tpl, ver, onImport }: { tpl: PermitTemplate; ver: Tem
   const exportPackage = async () => {
     if (!canExport || !reason.trim() || !data.registry.exportTemplate) return
     const result = await data.registry.exportTemplate(tpl.id, ver.id, reason.trim())
-    if ("code" in result) { toast.error("Não foi possível exportar o modelo", { description: result.message }); return }
+    if ("code" in result) { toast.error(t("jv.exportFailed"), { description: result.message }); return }
     if (exporting === "copy") {
-      try { await navigator.clipboard.writeText(result.text); toast.success("JSON copiado") }
-      catch { toast.error("Não foi possível copiar", { description: "Use Baixar para guardar o arquivo." }); return }
+      try { await navigator.clipboard.writeText(result.text); toast.success(t("jv.jsonCopied")) }
+      catch { toast.error(t("jv.copyFailed"), { description: t("jv.useDownload") }); return }
     } else download(result.text)
     setExporting(null); setReason("")
   }
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        {canExport && <Button className="min-h-11 md:min-h-9" disabled={serverDown} onClick={() => setExporting("copy")}><CopyIcon data-icon="inline-start" />Copiar</Button>}
-        {canExport && <Button variant="outline" className="min-h-11 bg-surface-row md:min-h-9" disabled={serverDown} onClick={() => setExporting("download")}><DownloadIcon data-icon="inline-start" />Baixar</Button>}
-        {canEditModels && <Button variant="outline" className="min-h-11 bg-surface-row md:min-h-9" disabled={serverDown} onClick={onImport}><FileInputIcon data-icon="inline-start" />Importar JSON…</Button>}
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="type-body">{t("jv.intro")}</p>
+        <p className="type-meta">{t("jv.introMeta")}</p>
       </div>
-      <FormDialog open={exporting !== null} onOpenChange={(open) => { if (!open) setExporting(null) }} title="Exportar modelo" description="O pacote será lido do servidor. A exportação e seu motivo ficam registrados na auditoria." valid={canExport && !!reason.trim()} submitLabel={exporting === "copy" ? "Copiar JSON" : "Baixar JSON"} savingLabel="Exportando…" missing={["Motivo"]} onSubmit={exportPackage}>
-        <TextField label="Motivo da exportação" value={reason} onChange={setReason} maxLength={500} />
+      <div className="flex flex-wrap gap-2">
+        {canExport && <Button className="min-h-11 md:min-h-9" disabled={serverDown} onClick={() => setExporting("copy")}><CopyIcon data-icon="inline-start" />{t("jv.copy")}</Button>}
+        {canExport && <Button variant="outline" className="min-h-11 bg-surface-row md:min-h-9" disabled={serverDown} onClick={() => setExporting("download")}><DownloadIcon data-icon="inline-start" />{t("jv.download")}</Button>}
+        {canEditModels && <Button variant="outline" className="min-h-11 bg-surface-row md:min-h-9" disabled={serverDown} onClick={onImport}><FileInputIcon data-icon="inline-start" />{t("jv.importJson")}</Button>}
+      </div>
+      <FormDialog open={exporting !== null} onOpenChange={(open) => { if (!open) setExporting(null) }} title={t("jv.exportTitle")} description={t("jv.exportDesc")} valid={canExport && !!reason.trim()} submitLabel={exporting === "copy" ? t("jv.copyJson") : t("jv.downloadJson")} savingLabel={t("jv.exporting")} missing={[t("jv.reason")]} onSubmit={exportPackage}>
+        <TextField label={t("jv.reasonLabel")} value={reason} onChange={setReason} maxLength={500} />
       </FormDialog>
       <p className="type-meta flex flex-wrap items-center gap-x-3 gap-y-1">
         <span>{bytes(new Blob([text]).size)}</span>
-        <span>{stages} {stages === 1 ? "etapa" : "etapas"}</span>
-        <span>{items} {items === 1 ? "item" : "itens"}</span>
-        <span>{slots} {slots === 1 ? "assinatura" : "assinaturas"}</span>
-        {problems.length === 0 && <span className={cn("inline-flex items-center gap-1", TONE_TEXT.ok)}><CircleCheckIcon className="size-4 shrink-0" aria-hidden />Pacote válido</span>}
+        <span>{t(stages === 1 ? "jv.stageOne" : "jv.stageMany", { n: stages })}</span>
+        <span>{t(items === 1 ? "jv.itemOne" : "jv.itemMany", { n: items })}</span>
+        <span>{t(slots === 1 ? "jv.slotOne" : "jv.slotMany", { n: slots })}</span>
+        {problems.length === 0 && <span className={cn("inline-flex items-center gap-1", TONE_TEXT.ok)}><CircleCheckIcon className="size-4 shrink-0" aria-hidden />{t("jv.packageValid")}</span>}
       </p>
       {problems.length > 0 && (
         <div role="status" className={cn("flex flex-col gap-1 rounded-lg border p-3", TONE_BLOCK.stop)}>
-          <span className={cn("inline-flex items-center gap-1 type-label", TONE_TEXT.stop)}><OctagonXIcon className="size-4 shrink-0" aria-hidden />{problems.length === 1 ? "1 problema no pacote" : `${problems.length} problemas no pacote`}</span>
+          <span className={cn("inline-flex items-center gap-1 type-label", TONE_TEXT.stop)}><OctagonXIcon className="size-4 shrink-0" aria-hidden />{problems.length === 1 ? t("jv.problemOne") : t("jv.problemMany", { n: problems.length })}</span>
           <ul className={cn("flex flex-col gap-1 type-meta", TONE_TEXT.stop)}>{problems.map((p, i) => <li key={i}>{p.onde ? `${p.onde}: ` : ""}{p.mensagem}</li>)}</ul>
         </div>
       )}
-      <pre tabIndex={0} aria-label="Pacote ptw.modelo/1 (JSON, somente leitura)" className="type-data max-h-[32rem] min-w-0 overflow-auto whitespace-pre rounded-lg border bg-surface-row p-3 leading-relaxed focus-visible:outline-2 focus-visible:outline-ring"><code>{tint(text)}</code></pre>
+      <pre tabIndex={0} aria-label={t("jv.jsonAria")} className="type-data max-h-[32rem] min-w-0 overflow-auto whitespace-pre rounded-lg border bg-surface-row p-3 leading-relaxed focus-visible:outline-2 focus-visible:outline-ring"><code>{tint(text)}</code></pre>
     </div>
   )
 }

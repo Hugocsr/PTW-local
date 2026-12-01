@@ -56,7 +56,7 @@ function Header({ kind, path, title, meta, status, feminine, actions }: {
   return (
     <header className="flex flex-col gap-3 border-b p-5">
       <nav aria-label="Caminho" className="flex min-w-0 flex-wrap items-center gap-1 type-meta">
-        <span>Gestão de Ativos</span>
+        <span>Ativos</span>
         {path.map((p) => (
           <span key={p.id} className="flex items-center gap-1">
             <ChevronRightIcon className="size-3" aria-hidden />

@@ -5,6 +5,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { TONE_BLOCK, TONE_TEXT, type StatusTone } from "@/components/shell/Status"
+import { useT } from "@/components/shell/i18n"
 
 export interface PickOption {
   id: string
@@ -32,7 +33,7 @@ function OptionText({ o }: { o: PickOption }) {
  * and a searchable picker adds more. Use instead of toggle chips whenever the option list can grow.
  */
 export function PickList({
-  options, value, onChange, addLabel = "Adicionar", empty, invalid, ariaLabel, disabled,
+  options, value, onChange, addLabel, empty, invalid, ariaLabel, disabled,
 }: {
   options: PickOption[]
   value: string[]
@@ -43,7 +44,9 @@ export function PickList({
   ariaLabel: string
   disabled?: boolean
 }) {
+  const { t } = useT()
   const [open, setOpen] = useState(false)
+  const add = addLabel ?? t("pl.add")
   const chosen = value.map((id) => options.find((o) => o.id === id)).filter((o): o is PickOption => !!o)
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
   const many = options.length >= 7
@@ -59,7 +62,7 @@ export function PickList({
             <li key={o.id} className="flex min-w-0 items-center gap-2 py-0.5 pr-0.5 pl-3 type-body">
               {o.icon && <o.icon className="size-4 shrink-0 text-muted-foreground" />}
               <OptionText o={o} />
-              <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={`Remover ${o.label}`} disabled={disabled} onClick={() => toggle(o.id)}><XIcon /></Button>
+              <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("pl.remove", { label: o.label })} disabled={disabled} onClick={() => toggle(o.id)}><XIcon /></Button>
             </li>
           ))}
         </ul>
@@ -70,16 +73,16 @@ export function PickList({
           <PopoverTrigger asChild>
             <Button type="button" variant="outline" className="min-h-11 md:min-h-9" disabled={disabled || options.length === 0}>
               {/* A list you search (magnifier) that drops down (chevron), like SearchSelect. */}
-              <SearchIcon data-icon="inline-start" className="text-muted-foreground" />{addLabel}
-              <span className="type-meta tabular-nums">· {value.length} de {options.length}</span>
+              <SearchIcon data-icon="inline-start" className="text-muted-foreground" />{add}
+              <span className="type-meta tabular-nums">· {t("pl.countOf", { n: value.length, total: options.length })}</span>
               <ChevronDownIcon data-icon="inline-end" className="opacity-60" />
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" collisionPadding={16} className="w-80 max-w-[calc(100vw-2rem)] p-1">
             <Command>
-              <CommandInput autoFocus placeholder="Buscar…" aria-label={`Buscar em ${ariaLabel}`} className="h-full" />
+              <CommandInput autoFocus placeholder={t("ss.search")} aria-label={t("ss.searchIn", { label: ariaLabel })} className="h-full" />
               <CommandList>
-                <CommandEmpty>Nada encontrado.</CommandEmpty>
+                <CommandEmpty>{t("ss.nothingFound")}</CommandEmpty>
                 <CommandGroup>
                   {options.map((o) => {
                     const on = value.includes(o.id)
@@ -95,8 +98,8 @@ export function PickList({
             </Command>
             {many && (
               <div className="flex items-center justify-between border-t px-1 pt-1">
-                <Button type="button" variant="ghost" className="min-h-11 md:min-h-9" onClick={() => onChange(options.map((o) => o.id))}>Marcar todos</Button>
-                <Button type="button" variant="ghost" className="min-h-11 md:min-h-9" disabled={value.length === 0} onClick={() => onChange([])}>Limpar</Button>
+                <Button type="button" variant="ghost" className="min-h-11 md:min-h-9" onClick={() => onChange(options.map((o) => o.id))}>{t("pl.selectAll")}</Button>
+                <Button type="button" variant="ghost" className="min-h-11 md:min-h-9" disabled={value.length === 0} onClick={() => onChange([])}>{t("pl.clear")}</Button>
               </div>
             )}
           </PopoverContent>

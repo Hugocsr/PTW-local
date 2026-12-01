@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ListToolbar, Page, PageHeader, PageSection, PropertyList } from "@/components/shell/Page"
+import { NAV } from "@/components/shell/nav"
 import { StatusBadge, TONE_TEXT } from "@/components/shell/Status"
 import { TOGGLE_ON } from "@/components/registry/common"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -247,7 +248,7 @@ export function AuditView({ permitFilter }: { permitFilter?: string }) {
   return (
     <Page>
       <div>
-        <PageHeader title="Auditoria" count={facets.total}
+        <PageHeader icon={NAV.auditoria.icon} title="Auditoria" count={facets.total}
           meta={<>{status}<span>Nada é alterado nem apagado</span></>}
           actions={sim.canExport ? { primary: { label: "Exportar", icon: DownloadIcon, onClick: () => setExporting(true), disabled: sim.serverDown } } : undefined} />
       </div>

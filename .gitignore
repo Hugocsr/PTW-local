@@ -26,6 +26,7 @@ ptw-server/.operacao.lock/
 
 # Formulários e dados de clientes: não versionar
 clientes/
+Actemium_*.pdf
 
 # Logs e caches
 *.log

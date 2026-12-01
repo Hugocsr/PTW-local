@@ -8,6 +8,8 @@ import { useRegistry } from "@/registry/store"
 import type { Asset, Location } from "@/registry/types"
 import { useSim } from "@/sim/SimProvider"
 import { Page, PageHeader } from "@/components/shell/Page"
+import { NAV } from "@/components/shell/nav"
+import { useT } from "@/components/shell/i18n"
 import { DownBanner } from "@/components/work/state"
 import { navigate } from "@/components/work/nav"
 import { Button } from "@/components/ui/button"
@@ -25,6 +27,7 @@ import { AssetTree, type TreeSelection } from "./Tree"
  * `#ativos` opens on the first plant; `#ativos/<id>` (and the old `#locais/<id>`) on that record.
  */
 export function AssetManagementView({ recordId }: { recordId?: string }) {
+  const { t } = useT()
   const { state, update } = useRegistry()
   const sim = useSim()
   const down = sim.serverDown
@@ -74,37 +77,37 @@ export function AssetManagementView({ recordId }: { recordId?: string }) {
     const after = before === "inativo" ? "ativo" : "inativo"
     setConfirm(null)
     if (!await setStatus(k, record, after)) return
-    toast(after === "inativo" ? `${record.name} desativado` : `${record.name} reativado`, { action: { label: "Desfazer", onClick: () => runAsUndo(() => setStatus(k, record, before)) } })
+    toast(after === "inativo" ? t("am.deactivatedToast", { name: record.name }) : t("am.reactivatedToast", { name: record.name }), { action: { label: t("common.undo"), onClick: () => runAsUndo(() => setStatus(k, record, before)) } })
   }
 
   const canEdit = sim.canEditRegistry
   const empty = state.locations.length === 0
   return (
-    <Page className="max-w-[80rem]">
-      <PageHeader title="Gestão de Ativos"
-        meta="Cadastro único e hierárquico: plantas, áreas e equipamentos"
+    <Page frame="80rem">
+      <PageHeader icon={NAV.ativos.icon} title={t("am.pageTitle")}
+        meta={t("am.pageMeta")}
         actions={canEdit ? {
-          secondary: empty || next.create === "planta" ? [] : [{ label: "Nova planta", icon: FactoryIcon, disabled: down, onClick: () => setDialog({ level: "planta" }) }],
-          primary: { label: next.label, icon: PlusIcon, disabled: down || (kind === "equip" && !asset), onClick: create },
+          secondary: empty || next.create === "planta" ? [] : [{ label: t("am.next.planta"), icon: FactoryIcon, disabled: down, onClick: () => setDialog({ level: "planta" }) }],
+          primary: { label: t(`am.next.${next.create}`), icon: PlusIcon, disabled: down || (kind === "equip" && !asset), onClick: create },
         } : undefined} />
       {down && <DownBanner now={sim.now} />}
       {empty ? (
         <Empty className="rounded-lg border bg-card py-12">
           <EmptyHeader>
             <EmptyMedia variant="icon"><FactoryIcon /></EmptyMedia>
-            <EmptyTitle>Nenhum ativo cadastrado</EmptyTitle>
-            <EmptyDescription>Cadastre a primeira planta para começar a montar a árvore.</EmptyDescription>
+            <EmptyTitle>{t("am.emptyTitle")}</EmptyTitle>
+            <EmptyDescription>{t("am.emptyDesc")}</EmptyDescription>
           </EmptyHeader>
-          {canEdit && <EmptyContent><Button disabled={down} onClick={() => setDialog({ level: "planta" })}><PlusIcon data-icon="inline-start" />Nova planta</Button></EmptyContent>}
+          {canEdit && <EmptyContent><Button disabled={down} onClick={() => setDialog({ level: "planta" })}><PlusIcon data-icon="inline-start" />{t("am.next.planta")}</Button></EmptyContent>}
         </Empty>
       ) : (
         <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(19rem,25rem)_minmax(0,1fr)]">
-          <section aria-label="Árvore de ativos" className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card shadow-(--shadow-elev-2) lg:sticky lg:top-20 lg:max-h-[calc(100svh-7rem)]">
+          <section aria-label={t("am.treeAria")} className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card shadow-(--shadow-elev-2) lg:sticky lg:top-20 lg:max-h-[calc(100svh-7rem)]">
             <div className="border-b p-3">
               <div className="relative">
                 <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input aria-label="Buscar por nome, código ou TAG" placeholder="Buscar por nome, código ou TAG" value={query} onChange={(e) => setQuery(e.target.value)} className="min-h-11 pr-9 pl-9 md:min-h-9" />
-                {query && <Button variant="ghost" size="icon-sm" aria-label="Limpar busca" className="absolute top-1/2 right-1 -translate-y-1/2" onClick={() => setQuery("")}><XIcon /></Button>}
+                <Input aria-label={t("am.searchPlaceholder")} placeholder={t("am.searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} className="min-h-11 pr-9 pl-9 md:min-h-9" />
+                {query && <Button variant="ghost" size="icon-sm" aria-label={t("am.clearSearch")} className="absolute top-1/2 right-1 -translate-y-1/2" onClick={() => setQuery("")}><XIcon /></Button>}
               </div>
             </div>
             <div className="min-h-0 overflow-y-auto p-2">
@@ -118,16 +121,16 @@ export function AssetManagementView({ recordId }: { recordId?: string }) {
       <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{confirm?.record.status === "inativo" ? "Reativar" : "Desativar"} {confirm ? `“${confirm.record.name}”` : ""}?</DialogTitle>
+            <DialogTitle>{confirm?.record.status === "inativo" ? t("am.reactivate") : t("am.deactivate")} {confirm ? `“${confirm.record.name}”` : ""}?</DialogTitle>
             <DialogDescription>
               {confirm?.record.status === "inativo"
-                ? "Volta a ser oferecido para novas PTs."
-                : confirm?.kind === "equip" ? "O equipamento deixa de receber PTs. O histórico continua e ele pode ser reativado." : "O local deixa de ser oferecido para novas PTs e cadastros. O histórico continua e ele pode ser reativado."}
+                ? t("am.reactivateDesc")
+                : confirm?.kind === "equip" ? t("am.deactivateDescEquip") : t("am.deactivateDescLoc")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(null)}>Cancelar</Button>
-            <Button variant={confirm?.record.status === "inativo" ? "default" : "stop"} onClick={() => void toggleStatus()}>Confirmar</Button>
+            <Button variant="outline" onClick={() => setConfirm(null)}>{t("common.cancel")}</Button>
+            <Button variant={confirm?.record.status === "inativo" ? "default" : "stop"} onClick={() => void toggleStatus()}>{t("common.confirm")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

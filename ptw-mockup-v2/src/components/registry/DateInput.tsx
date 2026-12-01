@@ -7,6 +7,7 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { dateBr, dateIso, dateProblem, maskDate } from "@/core/form"
 import { TONE_TEXT } from "@/components/shell/Status"
+import { useT } from "@/components/shell/i18n"
 
 /**
  * A date typed as digits ("08112026" shows "08/11/2026"), like the time field. The value is stored
@@ -33,6 +34,7 @@ export function DateInput({ id, value, onChange, onProblem, today, invalid, labe
   /** "AAAA-MM-DD": start of the period this date ends; the calendar shades from it to the chosen day. */
   rangeFrom?: string
 }) {
+  const { t } = useT()
   const [draft, setDraft] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const shown = draft ?? (value ? dateBr(value) : "")
@@ -53,16 +55,16 @@ export function DateInput({ id, value, onChange, onProblem, today, invalid, labe
             <div className="relative w-40 min-w-0">
               <Input id={id} value={shown} inputMode="numeric" autoComplete="off" aria-label={label} aria-invalid={invalid || !!problem}
                 aria-describedby={[describedBy ?? "", problem ? errId : ""].filter(Boolean).join(" ") || undefined}
-                placeholder="dd/mm/aaaa" maxLength={10}
-                className="min-h-11 w-full min-w-0 bg-surface-row pr-11 text-center tabular-nums md:min-h-9 md:pr-9"
+                placeholder={t("di.placeholder")} maxLength={10}
+                className="min-h-11 w-full min-w-0 bg-surface-row pr-11 text-left tabular-nums md:min-h-9 md:pr-9"
                 onKeyDown={(e) => { if (e.altKey && e.key === "ArrowDown") { e.preventDefault(); setOpen(true) } }}
                 onChange={(e) => {
                   const erasing = (e.nativeEvent as InputEvent).inputType?.startsWith("delete")
                   apply(erasing && e.target.value.length < shown.length && shown.endsWith("/") ? shown.slice(0, -2) : e.target.value)
                 }}
                 onBlur={() => setDraft((d) => (d && dateProblem(d) ? d : null))} />
-              <Button type="button" variant="ghost" size="icon" aria-label={`Abrir calendário${label ? ` de ${label}` : ""}`} aria-expanded={open}
-                className="absolute top-0 right-0 size-11 text-muted-foreground hover:text-foreground md:size-9" onClick={() => setOpen((o) => !o)}>
+              <Button type="button" variant="ghost" size="icon" aria-label={label ? t("di.openCalendarFor", { label }) : t("di.openCalendar")} aria-expanded={open}
+                className="absolute inset-y-0 right-0 h-full w-11 text-muted-foreground hover:text-foreground md:w-9" onClick={() => setOpen((o) => !o)}>
                 <CalendarIcon className="size-4" />
               </Button>
             </div>
@@ -77,7 +79,7 @@ export function DateInput({ id, value, onChange, onProblem, today, invalid, labe
               onSelect={(d) => { if (!d) return; setDraft(null); onProblem?.(null); onChange(toIso(d)); setOpen(false) }} />
           </PopoverContent>
         </Popover>
-        {today && <Button type="button" variant="outline" className="min-h-11 md:min-h-9" onClick={() => { setDraft(null); onProblem?.(null); onChange(today) }}>Hoje</Button>}
+        {today && <Button type="button" variant="outline" className="min-h-11 md:min-h-9" onClick={() => { setDraft(null); onProblem?.(null); onChange(today) }}>{t("di.today")}</Button>}
       </div>
       {problem && <p id={errId} className={cn("type-meta", TONE_TEXT.stop)} role="status">{problem}</p>}
     </div>

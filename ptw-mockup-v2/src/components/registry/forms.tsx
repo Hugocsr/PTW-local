@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { Status } from "@/registry/types"
 import { useSim } from "@/sim/SimProvider"
+import { useT } from "@/components/shell/i18n"
 import { TONE_TEXT } from "@/components/shell/Status"
 
 /** A field's problem, in words, tied to the field (aria-invalid + aria-describedby). */
@@ -67,7 +68,7 @@ export function SelectField({
   onChange,
   options,
   description,
-  placeholder = "Selecione",
+  placeholder,
   error,
   disabled,
 }: {
@@ -81,13 +82,14 @@ export function SelectField({
   /** Read-only (e.g. inherited from the parent): shown, not changeable. */
   disabled?: boolean
 }) {
+  const { t } = useT()
   const id = useId()
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select value={value} onValueChange={onChange} disabled={disabled}>
         <SelectTrigger id={id} className="min-h-11 w-full md:min-h-9" aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : undefined}>
-          <SelectValue placeholder={placeholder} />
+          <SelectValue placeholder={placeholder ?? t("forms.select")} />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
@@ -130,8 +132,8 @@ export function FormDialog({
   description,
   onSubmit,
   valid,
-  submitLabel = "Salvar",
-  savingLabel = "Salvando…",
+  submitLabel,
+  savingLabel,
   missing = [],
   meta,
   tabs,
@@ -154,12 +156,15 @@ export function FormDialog({
   wide?: boolean
   children: ReactNode
 }) {
+  const { t } = useT()
   const [saving, setSaving] = useState(false)
   const close = (open: boolean) => { if (!saving) onOpenChange(open) }
   const mobile = useIsMobile()
   const { serverDown } = useSim()
   const hintId = useId()
-  const hint = serverDown ? "Sem servidor: não dá para salvar." : !valid && missing.length ? `Falta: ${missing.join(", ")}.` : null
+  const submitText = submitLabel ?? t("forms.save")
+  const savingText = savingLabel ?? t("forms.saving")
+  const hint = serverDown ? t("forms.noServer") : !valid && missing.length ? t("forms.missing", { list: missing.join(", ") }) : null
   const formBody = (
     <form
       className="flex flex-col gap-4"
@@ -174,10 +179,10 @@ export function FormDialog({
       {hint && <p id={hintId} className="type-meta sm:text-right">{hint}</p>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" className="min-h-11 md:min-h-9" disabled={saving} onClick={() => close(false)}>
-          Cancelar
+          {t("common.cancel")}
         </Button>
         <Button type="submit" className="min-h-11 md:min-h-9" disabled={saving || !valid || serverDown} aria-describedby={hint ? hintId : undefined}>
-          {saving ? savingLabel : submitLabel}
+          {saving ? savingText : submitText}
         </Button>
       </div>
     </form>
@@ -189,11 +194,11 @@ export function FormDialog({
       {tabs?.length ? (
         <Tabs defaultValue="cadastro">
           <TabsList>
-            <TabsTrigger value="cadastro">Cadastro</TabsTrigger>
-            {tabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
+            <TabsTrigger value="cadastro">{t("forms.registerTab")}</TabsTrigger>
+            {tabs.map((tb) => <TabsTrigger key={tb.value} value={tb.value}>{tb.label}</TabsTrigger>)}
           </TabsList>
           <TabsContent value="cadastro" className="mt-3">{formBody}</TabsContent>
-          {tabs.map((t) => <TabsContent key={t.value} value={t.value} className="mt-3">{t.content}</TabsContent>)}
+          {tabs.map((tb) => <TabsContent key={tb.value} value={tb.value} className="mt-3">{tb.content}</TabsContent>)}
         </Tabs>
       ) : formBody}
     </div>

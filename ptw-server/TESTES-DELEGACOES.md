@@ -47,7 +47,7 @@ cadastro de exemplo: 13 de 13 passaram. Os passos 14 e 15 estão cobertos por CT
 
 Automatizados novos:
 
-- **Banco:** `db/tests/delegations.sql` (edição de agendada, recusas de ativa, 7 dias, passado, sem cargo, troca de delegante e sobreposição; auditoria `delegacao.alterada`).
+- **Banco:** `db/tests/delegations.sql` (edição de agendada; recusas de ativa, 7 dias, passado, sem cargo, novo delegante inválido, autoria e sobreposição; auditoria `delegacao.alterada`).
 - **API:** `api/test/delegations.test.ts` CT-07 a CT-10.
 - **App:** `delegationView.test.ts` (`rowActions`, `showActions`, `canEditDelegation`).
 
@@ -59,8 +59,8 @@ Roteiro de tela (Playwright, API real; também serve como roteiro manual em http
     - no Fim, os dias depois de início + 6 aparecem bloqueados e o intervalo fica destacado;
     - digitar dd/mm/aaaa continua funcionando.
 17. **CT-UI-17 editar agendada:** Marina → Joana agendada, depois Editar.
-    - Esperado no modal: "Editar delegação", delegante só leitura.
-    - Mudar o fim e a observação e salvar. Esperado: a linha é atualizada e a auditoria registra `delegacao.alterada`.
+    - Esperado no modal: "Editar delegação", com todos os campos editáveis.
+    - Trocar para Joana → Marina, mudar o período e a observação e salvar. Esperado: a linha é atualizada e a auditoria registra `delegacao.alterada`.
 18. **CT-UI-18:** delegação ativa. Esperado: sem Editar, com Revogar.
 19. **CT-UI-19 coluna Ações:**
     - filtro Revogada: a coluna some;

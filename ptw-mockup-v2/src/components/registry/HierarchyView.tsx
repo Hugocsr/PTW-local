@@ -18,6 +18,7 @@ import { useSim } from "@/sim/SimProvider"
 import { DownBanner } from "@/components/work/state"
 import { navigate } from "@/components/work/nav"
 import { TONE_TEXT } from "@/components/shell/Status"
+import { useT } from "@/components/shell/i18n"
 import { assetIcon, Flags, LockedReason, TypeLine, locationIcon, PersonAvatar, useRecordBack } from "./common"
 import { DataTable, type Column } from "./DataTable"
 import { useAssetSearch, useData, useLocationAssets } from "@/data/hooks"
@@ -273,14 +274,15 @@ const SOON_DAYS = 30
 
 /** A cargo's validity: in words with an icon, never colour alone. ok = valid, attention = ends soon, stop = expired. */
 export function Validity({ until, today }: { until: string; today: string }) {
+  const { t } = useT()
   if (until < today) {
-    return <span className={cn("inline-flex items-center gap-1 type-body whitespace-nowrap", TONE_TEXT.stop)}><CircleXIcon className="size-3.5 shrink-0" aria-hidden />Vencido · {fmtDate(until)}</span>
+    return <span className={cn("inline-flex items-center gap-1 type-body whitespace-nowrap", TONE_TEXT.stop)}><CircleXIcon className="size-3.5 shrink-0" aria-hidden />{t("us.expired", { date: fmtDate(until) })}</span>
   }
   const days = Math.round((Date.parse(until) - Date.parse(today)) / 86_400_000)
   if (days <= SOON_DAYS) {
-    return <span className={cn("inline-flex items-center gap-1 type-body whitespace-nowrap", TONE_TEXT.attention)}><CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />Vence em breve · {fmtDate(until)}</span>
+    return <span className={cn("inline-flex items-center gap-1 type-body whitespace-nowrap", TONE_TEXT.attention)}><CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />{t("us.expiresSoon", { date: fmtDate(until) })}</span>
   }
-  return <span className={cn("inline-flex items-center gap-1 type-body whitespace-nowrap", TONE_TEXT.ok)}><CircleCheckIcon className="size-3.5 shrink-0" aria-hidden />Válido até {fmtDate(until)}</span>
+  return <span className={cn("inline-flex items-center gap-1 type-body whitespace-nowrap", TONE_TEXT.ok)}><CircleCheckIcon className="size-3.5 shrink-0" aria-hidden />{t("us.validUntilDate", { date: fmtDate(until) })}</span>
 }
 
 function LocationDialog({

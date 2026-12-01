@@ -1,12 +1,13 @@
-import { memo, useEffect, useMemo, useState, type ReactNode } from "react"
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { memo, useEffect, useId, useMemo, useState, type ReactNode } from "react"
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, InboxIcon, SearchXIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { EmptyState } from "@/components/shell/EmptyState"
 import { ListToolbar } from "@/components/shell/Page"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { TOGGLE_ON } from "./common"
+import { useT } from "@/components/shell/i18n"
 import { cn } from "@/lib/utils"
 import type { RuleError } from "@/core/ptwErrors"
 import type { ListView } from "@/data/port"
@@ -22,7 +23,10 @@ export interface Column<T> {
    * sort key of the query (the contract's) and the data layer does the ordering.
    */
   sortable?: boolean
+  /** Shared by header and cells: width, alignment, responsive hiding (`hidden lg:table-cell`). */
   className?: string
+  /** Só nas células, nunca no cabeçalho: peso, quebra, `tabular-nums`. Mantém o cabeçalho igual em toda tabela. */
+  cellClassName?: string
   align?: "right"
 }
 
@@ -34,6 +38,8 @@ export interface SegmentFilter<T> {
   label: string
   options: { value: string; label: string }[]
   test: (row: T, value: string) => boolean
+  /** Força o campo (Select) mesmo com poucas opções; o padrão é botões segmentados quando há ≤ 4 (com "Todos"). */
+  variant?: "segmented" | "select"
 }
 
 /** A dropdown filter for longer option lists (company, type); sits in the same toolbar. */
@@ -63,11 +69,19 @@ interface Props<T> {
   /** Segment selected on first render (a value of `filter.options`); default "Todos". */
   defaultSegment?: string
   onRowClick?: (row: T) => void
+  /** Rótulo acessível do controle que abre a linha (a seta final), ex.: (t) => `Abrir ${t.name}`. */
+  rowLabel?: (row: T) => string
+  /** Mantém a barra de paginação visível mesmo quando tudo cabe em uma página. */
+  alwaysPager?: boolean
   /** Key of the row whose detail is open beside the table (master–detail): the row is shaded. */
   selectedKey?: string | null
   /** Noun for the count, e.g. ["modelo", "modelos"]. */
   noun: [string, string]
   pageSizes?: number[]
+  /** Mostra o seletor "Por página" no rodapé da tabela (padrão: sim). Variação por tela. */
+  showPageSize?: boolean
+  /** Mostra a contagem na barra (padrão: sim). Oculta, segue anunciada ao leitor de tela (sr-only). */
+  showCount?: boolean
   empty?: ReactNode
   /**
    * Keeps search, filters, sort and page for this session under this key, so opening a row and coming
@@ -192,9 +206,13 @@ interface FrameProps<T> {
   filter?: PagedSegmentFilter
   selectFilter?: PagedSelectFilter
   onRowClick?: (row: T) => void
+  rowLabel?: (row: T) => string
+  alwaysPager?: boolean
   selectedKey?: string | null
   noun: [string, string]
   pageSizes: number[]
+  showPageSize?: boolean
+  showCount?: boolean
   /** The rows of the current page, and the numbers around them. */
   items: T[]
   total: number
@@ -204,12 +222,29 @@ interface FrameProps<T> {
   loading?: boolean
 }
 
-function TableFrame<T>({ list, columns, rowKey, searchLabel, filter, selectFilter, onRowClick, selectedKey, noun, pageSizes, items, total, all, page: cur, loading }: FrameProps<T>) {
+/**
+ * Um filtro com rótulo visível acima do controle (a dimensão: "Situação", "Empresa"), para "Todos" nunca
+ * ficar solto. Regras do Design System: rótulo em caixa normal (nunca caixa alta), menor que o texto do
+ * campo (12px vs 14px), discreto; 8px (`gap-2`) até o controle.
+ */
+const FILTER_LABEL = "text-xs leading-none font-medium text-muted-foreground"
+function FilterField({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {htmlFor ? <label htmlFor={htmlFor} className={FILTER_LABEL}>{label}</label> : <span className={FILTER_LABEL}>{label}</span>}
+      {children}
+    </div>
+  )
+}
+
+function TableFrame<T>({ list, columns, rowKey, searchLabel, filter, selectFilter, onRowClick, rowLabel, alwaysPager, selectedKey, noun, pageSizes, showPageSize = true, showCount = true, items, total, all, page: cur, loading }: FrameProps<T>) {
+  const { t } = useT()
   const { q, seg, pick, sort, size } = list
+  const segId = useId(), selId = useId()
   const pages = Math.max(1, Math.ceil(total / size))
   const from = total === 0 ? 0 : cur * size + 1
   const to = Math.min(total, cur * size + items.length)
-  const segmented = !!filter && filter.options.length + 1 <= 4
+  const segmented = !!filter && (filter.variant ?? (filter.options.length + 1 <= 4 ? "segmented" : "select")) === "segmented"
 
   return (
     <ListToolbar
@@ -217,31 +252,38 @@ function TableFrame<T>({ list, columns, rowKey, searchLabel, filter, selectFilte
       filtering={list.filtering}
       onClear={list.reset}
       count={{ shown: total, total: all, noun }}
+      showCount={showCount}
       filters={(selectFilter || filter) && <>
         {selectFilter && (
-          <Select value={pick} onValueChange={list.setPick}>
-            <SelectTrigger className="min-h-11 w-full md:min-h-9 @3xl:w-56" aria-label={selectFilter.label}><SelectValue /></SelectTrigger>
-            <SelectContent><SelectGroup>
-              <SelectItem value={ALL}>{selectFilter.allLabel}</SelectItem>
-              {selectFilter.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-            </SelectGroup></SelectContent>
-          </Select>
+          <FilterField label={selectFilter.label} htmlFor={selId}>
+            <Select value={pick} onValueChange={list.setPick}>
+              <SelectTrigger id={selId} className="min-h-11 w-full md:min-h-9 @3xl:w-56"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectGroup>
+                <SelectItem value={ALL}>{selectFilter.allLabel}</SelectItem>
+                {selectFilter.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+              </SelectGroup></SelectContent>
+            </Select>
+          </FilterField>
         )}
         {filter && segmented && (
-          <ToggleGroup type="single" variant="outline" value={seg} aria-label={filter.label} className="flex-wrap justify-start"
-            onValueChange={(v) => { if (v) list.setSeg(v) }}>
-            <ToggleGroupItem value={ALL} className={cn("min-h-11 md:min-h-9", TOGGLE_ON)}>Todos</ToggleGroupItem>
-            {filter.options.map((o) => <ToggleGroupItem key={o.value} value={o.value} className={cn("min-h-11 md:min-h-9", TOGGLE_ON)}>{o.label}</ToggleGroupItem>)}
-          </ToggleGroup>
+          <FilterField label={filter.label}>
+            <ToggleGroup type="single" variant="outline" value={seg} aria-label={filter.label} className="flex-wrap justify-start"
+              onValueChange={(v) => { if (v) list.setSeg(v) }}>
+              <ToggleGroupItem value={ALL} className={cn("min-h-11 md:min-h-9", TOGGLE_ON)}>{t("common.all")}</ToggleGroupItem>
+              {filter.options.map((o) => <ToggleGroupItem key={o.value} value={o.value} className={cn("min-h-11 md:min-h-9", TOGGLE_ON)}>{o.label}</ToggleGroupItem>)}
+            </ToggleGroup>
+          </FilterField>
         )}
         {filter && !segmented && (
-          <Select value={seg} onValueChange={list.setSeg}>
-            <SelectTrigger className="min-h-11 w-full md:min-h-9 @3xl:w-56" aria-label={filter.label}><SelectValue /></SelectTrigger>
-            <SelectContent><SelectGroup>
-              <SelectItem value={ALL}>Todos</SelectItem>
-              {filter.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-            </SelectGroup></SelectContent>
-          </Select>
+          <FilterField label={filter.label} htmlFor={segId}>
+            <Select value={seg} onValueChange={list.setSeg}>
+              <SelectTrigger id={segId} className="min-h-11 w-full md:min-h-9 @3xl:w-56"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectGroup>
+                <SelectItem value={ALL}>{t("common.all")}</SelectItem>
+                {filter.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+              </SelectGroup></SelectContent>
+            </Select>
+          </FilterField>
         )}
       </>}
     >
@@ -258,43 +300,58 @@ function TableFrame<T>({ list, columns, rowKey, searchLabel, filter, selectFilte
                 <TableHead key={c.id} className={cn(c.className, c.align === "right" && "text-right")}
                   aria-sort={active === "asc" ? "ascending" : active === "desc" ? "descending" : sortable ? "none" : undefined}>
                   {sortable ? (
-                    <button type="button" onClick={() => list.toggleSort(c.id)} className={cn("-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase hover:bg-accent focus-visible:outline-2 max-md:min-h-11", c.align === "right" && "flex-row-reverse")}>
+                    <button type="button" onClick={() => list.toggleSort(c.id)} className="-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase hover:bg-accent focus-visible:outline-2 max-md:min-h-11">
                       {c.header}<Icon className={cn("size-3.5", !active && "text-muted-foreground/60")} aria-hidden />
                     </button>
                   ) : c.header}
                 </TableHead>
               )
             })}
+            {onRowClick && <TableHead className="w-0"><span className="sr-only">{t("common.open")}</span></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-40 whitespace-normal">
-                {loading ? <span className="type-body text-muted-foreground">Carregando…</span> : <span className="flex flex-col gap-1"><strong className="type-section">Nenhum resultado</strong><span className="type-body text-muted-foreground">Nada combina com a busca e os filtros de agora.</span></span>}
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length + (onRowClick ? 1 : 0)} className="h-48 whitespace-normal">
+                {loading
+                  ? <span className="type-body text-muted-foreground">{t("common.loading")}</span>
+                  : <EmptyState icon={SearchXIcon} title={t("table.noResults")}
+                      description={t("table.noResultsSub")}
+                      action={list.filtering ? <Button variant="outline" className="h-11 w-fit bg-surface-row md:h-9" onClick={list.reset}>{t("toolbar.clearFilters")}</Button> : undefined} />}
               </TableCell>
             </TableRow>
           ) : items.map((r) => (
-            <TableRow key={rowKey(r)} data-state={selectedKey != null && rowKey(r) === selectedKey ? "selected" : undefined} className={onRowClick ? "cursor-pointer" : undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}>
-              {columns.map((c) => <TableCell key={c.id} className={cn(c.className, c.align === "right" && "text-right tabular-nums")}>{c.cell(r)}</TableCell>)}
+            <TableRow key={rowKey(r)} data-state={selectedKey != null && rowKey(r) === selectedKey ? "selected" : undefined} className={onRowClick ? "group cursor-pointer" : undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+              {columns.map((c) => <TableCell key={c.id} className={cn(c.className, c.cellClassName, c.align === "right" && "text-right tabular-nums")}>{c.cell(r)}</TableCell>)}
+              {onRowClick && (
+                <TableCell className="w-0 pl-0 text-right">
+                  {/* Botão real (acessível por teclado), mas acende no hover da LINHA inteira (group-hover), não só sobre o ícone. */}
+                  <Button variant="ghost" size="icon" className="size-11 text-muted-foreground transition-colors group-hover:bg-accent group-hover:text-foreground md:size-9" aria-label={rowLabel?.(r) ?? t("common.open")} onClick={(e) => { e.stopPropagation(); onRowClick(r) }}>
+                    <ChevronRightIcon aria-hidden />
+                  </Button>
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>
       </Table>
       </div>
 
-      {total > pageSizes[0] && (
+      {(alwaysPager || total > pageSizes[0]) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="type-meta tabular-nums">{from}–{to} de {total}</span>
+          <span className="type-meta tabular-nums">{from}–{to} {t("common.of")} {total}</span>
           <div className="ml-auto flex items-center gap-2">
-            <span className="type-meta hidden sm:inline">Por página</span>
-            <Select value={String(size)} onValueChange={(v) => list.setSize(Number(v))}>
-              <SelectTrigger className="min-h-11 w-20 md:min-h-9" aria-label="Itens por página"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectGroup>{pageSizes.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectGroup></SelectContent>
-            </Select>
-            <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label="Página anterior" disabled={cur === 0} onClick={() => list.setPage(cur - 1)}><ChevronLeftIcon /></Button>
+            {showPageSize && <>
+              <span className="type-meta hidden sm:inline">{t("table.perPage")}</span>
+              <Select value={String(size)} onValueChange={(v) => list.setSize(Number(v))}>
+                <SelectTrigger className="min-h-11 w-20 md:min-h-9" aria-label={t("table.itemsPerPage")}><SelectValue /></SelectTrigger>
+                <SelectContent><SelectGroup>{pageSizes.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectGroup></SelectContent>
+              </Select>
+            </>}
+            <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label={t("table.prevPage")} disabled={cur === 0} onClick={() => list.setPage(cur - 1)}><ChevronLeftIcon /></Button>
             <span className="type-meta tabular-nums" aria-live="polite">{cur + 1} / {pages}</span>
-            <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label="Próxima página" disabled={cur >= pages - 1} onClick={() => list.setPage(cur + 1)}><ChevronRightIcon /></Button>
+            <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label={t("table.nextPage")} disabled={cur >= pages - 1} onClick={() => list.setPage(cur + 1)}><ChevronRightIcon /></Button>
           </div>
         </div>
       )}
@@ -307,7 +364,8 @@ function TableFrame<T>({ list, columns, rowKey, searchLabel, filter, selectFilte
  * pagination. Page resets on any filter or sort change, the count is announced to screen readers, and
  * "Limpar filtros" appears only while something is filtered.
  */
-function DataTableImpl<T>({ rows, columns, rowKey, searchText, searchLabel, filter, selectFilter, defaultSort, defaultSegment, onRowClick, selectedKey, noun, pageSizes = [10, 25, 50], empty, stateKey, wrapPage }: Props<T>) {
+function DataTableImpl<T>({ rows, columns, rowKey, searchText, searchLabel, filter, selectFilter, defaultSort, defaultSegment, onRowClick, rowLabel, alwaysPager, selectedKey, noun, pageSizes = [10, 25, 50], showPageSize, showCount, empty, stateKey, wrapPage }: Props<T>) {
+  const { t } = useT()
   const list = useListState({ stateKey, defaultSort, defaultSegment, pageSizes })
   const { q, seg, pick, sort, size, page } = list
 
@@ -327,10 +385,10 @@ function DataTableImpl<T>({ rows, columns, rowKey, searchText, searchLabel, filt
   const cur = Math.min(page, pages - 1)
   const items = filtered.slice(cur * size, cur * size + size)
 
-  if (rows.length === 0) return <>{empty ?? <Empty><EmptyHeader><EmptyTitle>Nada por aqui ainda</EmptyTitle></EmptyHeader></Empty>}</>
+  if (rows.length === 0) return <>{empty ?? <EmptyState icon={InboxIcon} title={t("table.emptyYet")} />}</>
 
-  const table = <TableFrame list={list} columns={columns} rowKey={rowKey} searchLabel={searchLabel} filter={filter} selectFilter={selectFilter} onRowClick={onRowClick} selectedKey={selectedKey}
-    noun={noun} pageSizes={pageSizes} items={items} total={filtered.length} all={rows.length} page={cur} />
+  const table = <TableFrame list={list} columns={columns} rowKey={rowKey} searchLabel={searchLabel} filter={filter} selectFilter={selectFilter} onRowClick={onRowClick} rowLabel={rowLabel} alwaysPager={alwaysPager} selectedKey={selectedKey}
+    noun={noun} pageSizes={pageSizes} showPageSize={showPageSize} showCount={showCount} items={items} total={filtered.length} all={rows.length} page={cur} />
   return wrapPage ? wrapPage(items, table) : table
 }
 
@@ -356,10 +414,11 @@ interface PagedProps<T> extends Omit<FrameProps<T>, "items" | "total" | "all" | 
  * The screen owns the state (`useListState`) so its header can show `data.all`.
  */
 function PagedTableImpl<T>({ data, pageSizes = [10, 25, 50], empty, ...frame }: PagedProps<T>) {
-  if (data.all === 0 && !data.loading && !data.error && !frame.list.filtering) return <>{empty ?? <Empty><EmptyHeader><EmptyTitle>Nada por aqui ainda</EmptyTitle></EmptyHeader></Empty>}</>
+  const { t } = useT()
+  if (data.all === 0 && !data.loading && !data.error && !frame.list.filtering) return <>{empty ?? <EmptyState icon={InboxIcon} title={t("table.emptyYet")} />}</>
   return (
     <>
-      {data.error && data.items.length === 0 && <p role="alert" className="type-body text-destructive">Não foi possível carregar a lista: {data.error.message}</p>}
+      {data.error && data.items.length === 0 && <p role="alert" className="type-body text-destructive">{t("table.loadError", { msg: data.error.message })}</p>}
       <TableFrame {...frame} pageSizes={pageSizes} items={data.items} total={data.total} all={data.all} page={data.page} loading={data.loading} />
     </>
   )

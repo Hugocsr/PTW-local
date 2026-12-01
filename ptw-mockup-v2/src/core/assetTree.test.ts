@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Asset, AssetRelation, Location, TypeDef } from "@/registry/types"
-import { selectionPath, childLocations, equipmentChain, equipmentForest, forestIds, levelType, locationChain, locationKind, nextLevel, partOfKindIds, partParents, plantsOf, visibleLocations } from "./assetTree"
+import { selectionPath, selectionCrumbs, childLocations, equipmentChain, equipmentForest, forestIds, levelType, locationChain, locationKind, nextLevel, partOfKindIds, partParents, plantsOf, visibleLocations } from "./assetTree"
 import { AREA_FIELDS, attrText, formValues, PLANT_FIELDS, protectionOf, SAP_HIDDEN, sheetFrom, sheetProblems, EQUIPMENT_FIELDS } from "./assetAttrs"
 
 const T = "2026-11-24T09:00:00-03:00"
@@ -52,6 +52,21 @@ describe("árvore de ativos (SGI: Planta → Área → Equipamento → aninhado)
     expect(selectionPath(locs, assets, parents, "sala")).toEqual(["pn", "cal"])
     expect(selectionPath(locs, [], parents, "rotor")).toEqual(["bp201", "m201"])
     expect(selectionPath(locs, assets, parents, null)).toEqual([])
+    // selectionCrumbs: the tree path to the node (ancestors nested in the same location, then the node).
+    expect(selectionCrumbs(locs, assets, parents, "rotor").map((c) => c.id)).toEqual(["pn", "cal", "bp201", "m201", "rotor"])
+    expect(selectionCrumbs(locs, assets, parents, "sala").map((c) => c.id)).toEqual(["pn", "cal", "sala"])
+    expect(selectionCrumbs(locs, assets, parents, null)).toEqual([])
+  })
+
+  it("breadcrumb segue os locais da árvore: pai \"é parte de\" em outro local fica de fora", () => {
+    const L = [loc("pa", null, "tp", "Planta A"), loc("ax", "pa", "ta", "Área X"), loc("ay", "pa", "ta", "Área Y")]
+    const rel: AssetRelation[] = [{ id: "r", fromId: "c", toId: "p", kindId: "kp" }]
+    const par = partParents(rel, ["kp"])
+    // Child in Área Y, its "é parte de" parent in Área X: the tree shows the child under its own area,
+    // so the parent is not a breadcrumb step (the duplicate-name case from the pulp-mill data).
+    expect(selectionCrumbs(L, [asset("p", "Pai", ["ax"]), asset("c", "Filho", ["ay"])], par, "c").map((x) => x.id)).toEqual(["pa", "ay", "c"])
+    // Same area: the tree nests the child under the parent, so the parent is a step.
+    expect(selectionCrumbs(L, [asset("p", "Pai", ["ax"]), asset("c", "Filho", ["ax"])], par, "c").map((x) => x.id)).toEqual(["pa", "ax", "p", "c"])
   })
 
   it("ciclo nos dados não trava a árvore", () => {

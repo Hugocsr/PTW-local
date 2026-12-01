@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 import { fmtDateTime, useSim } from "@/sim/SimProvider"
@@ -24,6 +24,7 @@ import { NotRequired, NotRequiredGroup, StageCard, type StageCardStatus } from "
 import { needSuffix, sectionStatus, slotNeed, slotRequired, type FormAnswers, type SlotNeed } from "@/core/form"
 import { FillContext, FormFilesContext, useFormContext, type FormFiles } from "../FormFill"
 import { TONE_SOLID, TONE_TEXT, type StatusTone } from "@/components/shell/Status"
+import { useT } from "@/components/shell/i18n"
 import { sectionsOf } from "./shared"
 
 /* =============================================================== */
@@ -68,6 +69,7 @@ function Step({ id, icon: Icon, title, done, need, children }: { id: string; ico
  * is saved and no permit is created.
  */
 export function TryPanel({ tpl, head }: { tpl: TemplateContent; head: { templateId: string; name: string; version: number; versionId: string } }) {
+  const { t } = useT()
   const { state } = useRegistry()
   const { today, now } = useSim()
   const { locations, assets, people, assetTypes, locationTypes, roleTypes } = state
@@ -87,6 +89,13 @@ export function TryPanel({ tpl, head }: { tpl: TemplateContent; head: { template
     return out
   }, [loc, locations])
 
+  // Locais do escopo, agrupados por tipo: o combo só oferece os tipos que o escopo permite (o próprio combo mostra o limite, sem selo ao lado do título).
+  const locGroups = useMemo(
+    () => tpl.locationTypeIds
+      .map((typeId) => ({ typeId, locs: locations.filter((l) => l.typeId === typeId && l.status !== "inativo") }))
+      .filter((g) => g.locs.length > 0),
+    [tpl.locationTypeIds, locations],
+  )
   const candidateAssets = loc ? assets.filter((a) => a.status !== "inativo" && tpl.assetTypeIds.includes(a.typeId) && a.locationIds.some((id) => subtree.has(id) || pathIds.includes(id))) : []
   const slotChecks = (sl: SignSlot) => checkSlot(people, tpl, sl, loc ? pathIds : null, today)
   const slots = tpl.stages.flatMap((st) => st.slots.map((sl) => ({ ...sl, stage: st.name })))
@@ -109,23 +118,23 @@ export function TryPanel({ tpl, head }: { tpl: TemplateContent; head: { template
 
   const issues: { level: Level; text: string }[] = []
   if (loc) {
-    if (!assetIds.length) issues.push({ level: "erro", text: `Falta ativo: ${tpl.assetTypeIds.map((t) => label(assetTypes, t)).join(" ou ")}` })
-    for (const sl of slots.filter((x) => slotRequired(x, answers))) {
-      const n = slotChecks(sl).filter((c) => c.ok).length
-      if (n < sl.min) issues.push({ level: "erro", text: `${sl.meaning || sl.stage}: ${n === 0 ? "ninguém elegível" : `só ${n} de ${sl.min} elegíveis`} neste local` })
-    }
+    if (!assetIds.length) issues.push({ level: "falta", text: t("tp.pickOneAsset") })
     for (const id of assetIds) {
       const a = assets.find((x) => x.id === id)
-      if (a?.status === "em_revisao") issues.push({ level: "aviso", text: `Ativo ${a.code} em revisão no cadastro` })
+      if (a?.status === "em_revisao") issues.push({ level: "aviso", text: t("tp.assetInReview", { code: a.code }) })
     }
   }
-  // The stage under test: answers that stop it, then what is still missing (the same gate as its card).
+  // Só a etapa em teste, nada é antecipado: respostas que a impedem, o que falta preencher e quem assina aqui.
   if (cur >= 0) {
     const st = tpl.stages[cur]
     const gate = sectionsOf(tpl, st).map((x) => sectionStatus(x, answers, formCtx))
     for (const b of gate.flatMap((g) => g.blocked)) issues.push({ level: "erro", text: `Etapa ${cur + 1} · ${b}` })
     const missing = gate.flatMap((g) => g.missing)
-    if (missing.length) issues.push({ level: "falta", text: `Etapa ${cur + 1} · falta ${missing.length}: ${missing.slice(0, 3).join("; ")}${missing.length > 3 ? "…" : ""}` })
+    if (missing.length) issues.push({ level: "falta", text: `Etapa ${cur + 1} · ${missing.length === 1 ? "falta 1 resposta" : `faltam ${missing.length} respostas`}: ${missing.slice(0, 3).join("; ")}${missing.length > 3 ? "…" : ""}` })
+    for (const sl of st.slots.filter((x) => slotRequired(x, answers))) {
+      const n = slotChecks(sl).filter((c) => c.ok).length
+      if (n < sl.min) issues.push({ level: "erro", text: `${sl.meaning || st.name}: ${n === 0 ? "ninguém elegível" : `só ${n} de ${sl.min} elegíveis`} neste local` })
+    }
   }
 
   const snapshot = loc && {
@@ -142,20 +151,27 @@ export function TryPanel({ tpl, head }: { tpl: TemplateContent; head: { template
     // own status card first, then the setup and the stages.
     <div className="flex min-w-0 max-w-3xl flex-col gap-4">
       <div className="order-2 flex min-w-0 flex-col gap-4">
-        <Step id="local" icon={MapPinIcon} title="Local" done={!!loc} need={tpl.locationTypeIds.map((t) => <Badge key={t} variant="outline">{label(locationTypes, t)}</Badge>)}>
+        <Step id="local" icon={MapPinIcon} title={t("tp.local")} done={!!loc}>
           <Select value={locId} onValueChange={(v) => { setLocId(v); setAssetIds([]); clear() }}>
-            <SelectTrigger className="h-auto min-h-11 w-full min-w-0 bg-surface-row text-left whitespace-normal md:min-h-9 *:data-[slot=select-value]:line-clamp-none" aria-label="Local do trabalho"><SelectValue placeholder="Escolha no cadastro" /></SelectTrigger>
-            <SelectContent><SelectGroup>
-              {locations.filter((l) => tpl.locationTypeIds.includes(l.typeId) && l.status !== "inativo").map((l) => (
-                <SelectItem key={l.id} value={l.id}>{locationPath(locations, l.id).map((p) => p.name).join(" › ")}</SelectItem>
-              ))}
-            </SelectGroup></SelectContent>
+            <SelectTrigger className="h-auto min-h-11 w-full min-w-0 bg-surface-row text-left whitespace-normal md:min-h-9 *:data-[slot=select-value]:line-clamp-none" aria-label={t("tp.locationAria")}><SelectValue placeholder={t("tp.pickLocation")} /></SelectTrigger>
+            <SelectContent>
+              {locGroups.length === 0
+                ? <div className="px-2 py-1.5 type-meta">{t("tp.noLocations")}</div>
+                : locGroups.map((g) => (
+                  <SelectGroup key={g.typeId}>
+                    <SelectLabel>{label(locationTypes, g.typeId)}</SelectLabel>
+                    {g.locs.map((l) => (
+                      <SelectItem key={l.id} value={l.id}>{locationPath(locations, l.id).map((p) => p.name).join(" › ")}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                ))}
+            </SelectContent>
           </Select>
         </Step>
 
-        <Step id="ativos" icon={BoxIcon} title="Ativos" done={assetIds.length > 0} need={tpl.assetTypeIds.map((t) => <Badge key={t} variant="outline">{label(assetTypes, t)}</Badge>)}>
-          {!loc ? <p className="type-meta">Escolha o local primeiro.</p>
-            : candidateAssets.length === 0 ? <p className="type-meta">Nenhum ativo deste tipo no local.</p>
+        <Step id="ativos" icon={BoxIcon} title={t("tp.assets")} done={assetIds.length > 0} need={tpl.assetTypeIds.map((typeId) => <Badge key={typeId} variant="outline">{label(assetTypes, typeId)}</Badge>)}>
+          {!loc ? <p className="type-meta">{t("tp.pickLocationFirst")}</p>
+            : candidateAssets.length === 0 ? <p className="type-meta">{t("tp.noAssets")}</p>
             : candidateAssets.map((a) => (
               // The whole row is the label: the touch target is the line, not the 16 px box.
               <Label key={a.id} htmlFor={`a-${a.id}`} className="flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-2 font-normal md:min-h-9">
@@ -167,18 +183,18 @@ export function TryPanel({ tpl, head }: { tpl: TemplateContent; head: { template
 
         <FillContext.Provider value={{ assetIds, ...(loc ? { pathIds } : {}) }}>
         <FormFilesContext.Provider value={files}>
-        <ol className="flex flex-col gap-4" aria-label="Etapas da PT">
+        <ol className="flex flex-col gap-4" aria-label={t("tp.stagesAria")}>
           {tpl.stages.map((st, i) => {
             const status: StageCardStatus = !ready || (cur !== -1 && i > cur) ? "futura" : i === cur ? "atual" : "feita"
             const isCur = i === cur
             return (
               <StageCard key={st.id} n={i + 1} stage={st} stages={tpl.stages} sections={sectionsOf(tpl, st)} answers={answers}
-                status={status} turn={isCur ? "Em teste" : undefined} editing={isCur} actor={{ id: "teste", now }}
+                status={status} turn={isCur ? t("tp.inTest") : undefined} editing={isCur} actor={{ id: "teste", now }}
                 onAnswer={(id, a) => setAnswers((x) => { const next = { ...x }; if (a) next[id] = a; else delete next[id]; return next })}
                 signatures={({ done, blocked }) => (
                   <TrySignatures stage={st} answers={answers} active={isCur} scoped={ready} formDone={done}
                     whyTone={blocked.length ? "stop" : "pending"}
-                    why={blocked.length ? "Uma resposta impede a etapa: não prossiga." : ""}
+                    why={blocked.length ? t("tp.answerBlocks") : ""}
                     checks={slotChecks} signed={signed} barred={barred} who={who} roleLabel={(id) => label(roleTypes, id)}
                     need={(sl) => slotNeed(sl, answers, tpl.form ?? { sections: [] }, state.optionLists)}
                     onSign={(slotId, personId) => setSigned((x) => ({ ...x, [slotId]: [...(x[slotId] ?? []), { personId, at: now }] }))} />
@@ -190,40 +206,51 @@ export function TryPanel({ tpl, head }: { tpl: TemplateContent; head: { template
         </FillContext.Provider>
         {ready && (
           <div className="flex flex-col gap-2">
-            {finished && <p className="flex items-center gap-2 type-body font-medium"><CheckCircle2Icon className={cn("size-5", TONE_TEXT.ok)} aria-hidden />Teste concluído: a PT passou por todas as etapas.</p>}
-            <Button variant="outline" className="min-h-11 w-fit md:min-h-9" onClick={reset}>Recomeçar as etapas</Button>
+            {finished && <p className="flex items-center gap-2 type-body font-medium"><CheckCircle2Icon className={cn("size-5", TONE_TEXT.ok)} aria-hidden />{t("tp.testDone")}</p>}
+            <Button variant="outline" className="min-h-11 w-fit md:min-h-9" onClick={reset}>{t("tp.restart")}</Button>
           </div>
         )}
       </div>
 
       <Card className="order-1 min-w-0 gap-3">
-        <div className="px-(--card-spacing) type-meta">Teste: nada é salvo e nenhuma PT é criada.</div>
-        <CardHeader className="flex flex-row items-center gap-3">
-          {!loc ? <span className="type-meta">Escolha um local para começar</span> : finished ? (
-            <><CheckCircle2Icon className={cn("size-6 shrink-0", TONE_TEXT.ok)} aria-hidden /><span className="font-medium">Todas as etapas concluídas</span></>
-          ) : ready ? (
-            <><span className={cn("grid size-7 shrink-0 place-items-center rounded-full type-meta font-medium text-white tabular-nums", TONE_SOLID.pending)} aria-hidden>{cur + 1}</span><span className="font-medium">Etapa {cur + 1} de {tpl.stages.length}: {tpl.stages[cur].name}</span></>
-          ) : (
-            <><TriangleAlertIcon className={cn("size-6 shrink-0", TONE_TEXT.stop)} aria-hidden /><span className="font-medium">Escolha ao menos um ativo</span></>
+        <div className="px-(--card-spacing) type-meta">{t("tp.testNote")}</div>
+        <CardHeader className="flex flex-col gap-3">
+          <div className="flex flex-row items-center gap-3">
+            {!loc ? <span className="type-meta">{t("tp.pickToStart")}</span> : finished ? (
+              <><CheckCircle2Icon className={cn("size-6 shrink-0", TONE_TEXT.ok)} aria-hidden /><span className="font-medium">{t("tp.allDone")}</span></>
+            ) : ready ? (
+              <><span className={cn("grid size-7 shrink-0 place-items-center rounded-full type-meta font-medium text-white tabular-nums", TONE_SOLID.pending)} aria-hidden>{cur + 1}</span><span className="font-medium">{t("tp.stageNofM", { n: cur + 1, total: tpl.stages.length, name: tpl.stages[cur].name })}</span></>
+            ) : (
+              <><CircleDotIcon className={cn("size-6 shrink-0", TONE_TEXT.pending)} aria-hidden /><span className="font-medium">{t("tp.nowPickAsset")}</span></>
+            )}
+          </div>
+          {/* Barra de progresso: um segmento por etapa (feita, atual, futura), para situar o teste de relance. */}
+          {ready && (
+            <div className="flex gap-1" role="img" aria-label={finished ? t("tp.allDone") : t("tp.stageProgress", { n: cur + 1, total: tpl.stages.length })}>
+              {tpl.stages.map((st, i) => (
+                <span key={st.id} className={cn("h-1.5 flex-1 rounded-full transition-colors", finished || i < cur ? TONE_SOLID.ok : i === cur ? TONE_SOLID.pending : "bg-border")} />
+              ))}
+            </div>
           )}
         </CardHeader>
         {snapshot && (
           <CardContent>
             <Tabs defaultValue="pend">
               <TabsList className="w-full">
-                <TabsTrigger value="pend">Pendências</TabsTrigger>
-                <TabsTrigger value="snap">Instantâneo</TabsTrigger>
+                <TabsTrigger value="pend">{t("tp.toCheck")}</TabsTrigger>
+                <TabsTrigger value="snap">{t("tp.summaryJson")}</TabsTrigger>
               </TabsList>
               <TabsContent value="pend" className="mt-3 flex flex-col gap-2">
-                {issues.length === 0 && <p className="type-meta">Nenhum impedimento neste local.</p>}
+                {issues.length === 0 && <p className="type-meta">{t("tp.nothingToCheck")}</p>}
                 {issues.map((i, k) => {
                   const I = LEVEL_ICON[i.level]
                   return <div key={k} className="flex items-start gap-2 type-body"><I className={cn("mt-0.5 size-4 shrink-0", TONE_TEXT[LEVEL_TONE[i.level]])} aria-hidden />{i.text}</div>
                 })}
               </TabsContent>
               <TabsContent value="snap" className="mt-3 flex flex-col gap-2">
+                <p className="type-meta">{t("tp.snapHelp")}</p>
                 <ScrollArea className="h-72 rounded-md border bg-muted/40"><pre className="p-3 type-data">{snapJson}</pre></ScrollArea>
-                <span className="type-data text-muted-foreground">código {shortHash(snapJson)} · prévia, não é uma PT</span>
+                <span className="type-data text-muted-foreground">{t("tp.previewCode", { hash: shortHash(snapJson) })}</span>
               </TabsContent>
             </Tabs>
           </CardContent>
@@ -271,6 +298,7 @@ function TrySignatures({ stage, active, scoped, formDone, why, whyTone, checks, 
   who: (id: string) => string; roleLabel: (id: string) => string
   onSign: (slotId: string, personId: string) => void
 }) {
+  const { t } = useT()
   const [pick, setPick] = useState<Record<string, string>>({})
   // As on the PT: several signatures the answers do not require read as one muted line.
   const idle = stage.slots.filter((sl) => needOf(sl).need === "nao_exigida" && !(signed[sl.id] ?? []).length)
@@ -307,8 +335,8 @@ function TrySignatures({ stage, active, scoped, formDone, why, whyTone, checks, 
               {!satisfied && (
                 <div className="flex flex-col gap-0.5 type-meta">
                   {/* Stage under test: the signature is yours to give (pending); a later stage waits (neutral). */}
-                  <span className={cn("flex items-center gap-1.5", TONE_TEXT[active ? "pending" : "neutral"])}><CircleIcon className="size-3.5 shrink-0" aria-hidden />Aguardando assinatura</span>
-                  {scoped && pending.length === 0 && <span className={cn("pl-5", TONE_TEXT.stop)}>Ninguém elegível agora.</span>}
+                  <span className={cn("flex items-center gap-1.5", TONE_TEXT[active ? "pending" : "neutral"])}><CircleIcon className="size-3.5 shrink-0" aria-hidden />{t("tp.awaitingSignature")}</span>
+                  {scoped && pending.length === 0 && <span className={cn("pl-5", TONE_TEXT.stop)}>{t("tp.noneEligibleNow")}</span>}
                   {scoped && pending.map((c) => {
                     const no = !c.ok ? `não elegível: ${c.reasons.join(", ")}` : bar.has(c.person.id) ? "não pode: já assinou do outro lado da regra de pessoa diferente" : ""
                     return <span key={c.person.id} className="pl-5">{c.person.name}{no && <span className={TONE_TEXT.stop}> · {no}</span>}</span>
@@ -317,18 +345,18 @@ function TrySignatures({ stage, active, scoped, formDone, why, whyTone, checks, 
               )}
               {!satisfied && active && (
                 options.length === 0 ? (
-                  <span className={cn("type-meta", TONE_TEXT.stop)}>Ninguém pode assinar neste local{bar.size ? " (regra de pessoa diferente)" : ""}.</span>
+                  <span className={cn("type-meta", TONE_TEXT.stop)}>{t("tp.noneCanSign")}{bar.size ? t("tp.diffPersonRule") : ""}.</span>
                 ) : (
                   <div className="flex flex-col gap-2 sm:flex-row">
                     {/* One eligible person needs no choice: the button already names them. */}
                     {options.length > 1 && (
                       <Select value={chosen} onValueChange={(v) => setPick((x) => ({ ...x, [sl.id]: v }))}>
-                        <SelectTrigger className="min-h-11 w-full min-w-0 bg-background sm:w-56 md:min-h-9" aria-label={`Assinar como: ${sl.meaning ?? stage.name}`}><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="min-h-11 w-full min-w-0 bg-background sm:w-56 md:min-h-9" aria-label={t("tp.signAsAria", { meaning: sl.meaning ?? stage.name })}><SelectValue /></SelectTrigger>
                         <SelectContent><SelectGroup>{options.map((c) => <SelectItem key={c.person.id} value={c.person.id}>{c.person.name}</SelectItem>)}</SelectGroup></SelectContent>
                       </Select>
                     )}
                     <Button className="min-h-11 md:min-h-9" disabled={!formDone || !chosen} onClick={() => chosen && onSign(sl.id, chosen)}>
-                      <PenLineIcon data-icon="inline-start" />Assinar como {who(chosen ?? "").split(" ")[0]}
+                      <PenLineIcon data-icon="inline-start" />{t("tp.signAs", { name: who(chosen ?? "").split(" ")[0] })}
                     </Button>
                   </div>
                 )

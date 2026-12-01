@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { dateBr } from "@/core/form"
 import { FormDialog, SelectField, TextField } from "./forms"
 import { DateInput } from "./DateInput"
+import { useT } from "@/components/shell/i18n"
 
 const ALL = "todas"
 /** "AAAA-MM-DD" plus n days (calendar arithmetic, no time zone involved). */
@@ -20,9 +21,10 @@ const grid = "grid gap-x-4 gap-y-4 sm:grid-cols-2"
  * SGI · Nova delegação: Delegante, Delegado, Início, Fim, Escopo (planta) e Observação. O PTW acrescenta a
  * aprovação (todas as do delegante, por padrão) e só oferece como delegado quem o banco aceitaria:
  * conta e cargo válidos no escopo para ao menos uma das aprovações cobertas.
- * SPEC 003: com `existing` (agendada), é "Editar delegação": tudo preenchido, delegante só leitura.
+ * SPEC 003: com `existing` (agendada), é "Editar delegação": tudo preenchido e editável, inclusive o delegante.
  */
 export function NewDelegationDialog({ existing, busy, error, onSave, onClose }: { existing?: Delegation; busy: boolean; error?: string; onSave: (d: DelegationInput) => Promise<void>; onClose: () => void }) {
+  const { t } = useT()
   const { state } = useRegistry(), sim = useSim()
   const tz = state.units[0]?.timezone ?? DEFAULT_TZ
   const today = dayOf(sim.now, tz)
@@ -47,7 +49,7 @@ export function NewDelegationDialog({ existing, busy, error, onSave, onClose }: 
   const window = start && end ? windowOf(start, end, sim.now, tz) : null
   const windowError = window && "error" in window ? window.error : undefined
   const missing = [
-    !delegatorId && "delegante", !candidates.some((c) => c.id === delegateId) && "delegado", !start && "início", !end && "fim", !reason.trim() && "observação",
+    !delegatorId && t("nd.mDelegator"), !candidates.some((c) => c.id === delegateId) && t("nd.mDelegate"), !start && t("nd.mStart"), !end && t("nd.mEnd"), !reason.trim() && t("nd.mReason"),
   ].filter(Boolean) as string[]
   const valid = !missing.length && !!window && !windowError && !startProblem && !endProblem && !busy
 
@@ -58,49 +60,41 @@ export function NewDelegationDialog({ existing, busy, error, onSave, onClose }: 
   const noCandidates = !!delegatorId && !candidates.length
 
   return (
-    <FormDialog open wide onOpenChange={(o) => !o && onClose()} title={existing ? "Editar delegação" : "Nova delegação"} description="Transferência temporária de aprovação"
-      meta={existing ? `Agendada · começa em ${dateBr(dayOf(existing.startsAt, tz))} · até ${MAX_DAYS} dias corridos` : `Transferência temporária de aprovação · até ${MAX_DAYS} dias corridos`}
-      valid={valid} missing={missing} submitLabel={existing ? "Salvar alterações" : "Criar delegação"} savingLabel={existing ? "Salvando…" : "Criando…"} onSubmit={save}>
+    <FormDialog open wide onOpenChange={(o) => !o && onClose()} title={existing ? t("nd.editTitle") : t("nd.newTitle")} description={t("nd.desc")}
+      meta={existing ? t("nd.metaExisting", { date: dateBr(dayOf(existing.startsAt, tz)), days: MAX_DAYS }) : t("nd.metaNew", { days: MAX_DAYS })}
+      valid={valid} missing={missing} submitLabel={existing ? t("nd.saveChanges") : t("nd.createDelegation")} savingLabel={existing ? t("nd.saving") : t("nd.creating")} onSubmit={save}>
       <div className={grid}>
-        {existing ? (
-          <Field>
-            <FieldLabel>Delegante</FieldLabel>
-            <p className="flex min-h-11 items-center rounded-md border bg-muted/50 px-3 type-body md:min-h-9">{state.people.find((p) => p.id === delegatorId)?.name ?? "—"}</p>
-            <FieldDescription>Não muda na edição: para outro delegante, revogue e crie outra.</FieldDescription>
-          </Field>
-        ) : (
-          <SelectField label="Delegante" value={delegatorId} placeholder="Selecione…" onChange={(v) => { setDelegator(v); setDelegate(""); setSlot(ALL) }}
-            options={owners.map((p) => ({ value: p.id, label: p.name }))}
-            description={owners.length ? undefined : "Nenhum aprovador nominal em aprovação delegável. Configure no modelo."} />
-        )}
-        <SelectField label="Delegado" value={delegateId} placeholder={delegatorId ? "Selecione…" : "Escolha o delegante primeiro"} onChange={setDelegate}
+        <SelectField label={t("nd.delegator")} value={delegatorId} placeholder={t("nd.selectPlaceholder")} onChange={(v) => { setDelegator(v); setDelegate(""); setSlot(ALL) }}
+          options={owners.map((p) => ({ value: p.id, label: p.name }))}
+          description={owners.length ? (existing ? t("nd.delegatorChangeClears") : undefined) : t("nd.noApprovers")} />
+        <SelectField label={t("nd.delegate")} value={delegateId} placeholder={delegatorId ? t("nd.selectPlaceholder") : t("nd.pickDelegatorFirst")} onChange={setDelegate}
           options={candidates.map((p) => ({ value: p.id, label: p.name }))}
-          error={noCandidates ? "Ninguém mais tem o cargo dessa aprovação neste escopo." : undefined}
-          description={noCandidates ? undefined : "Precisa ter o cargo da aprovação no escopo"} />
+          error={noCandidates ? t("nd.noCandidates") : undefined}
+          description={noCandidates ? undefined : t("nd.needRole")} />
         <Field>
-          <FieldLabel htmlFor={startId}>Início</FieldLabel>
-          <DateInput id={startId} label="Início" value={start || undefined} onChange={(v) => setStart(v ?? "")} onProblem={setStartProblem} today={today} min={today} />
+          <FieldLabel htmlFor={startId}>{t("nd.start")}</FieldLabel>
+          <DateInput id={startId} label={t("nd.start")} value={start || undefined} onChange={(v) => setStart(v ?? "")} onProblem={setStartProblem} today={today} min={today} />
         </Field>
         <Field>
-          <FieldLabel htmlFor={endId}>Fim</FieldLabel>
-          <DateInput id={endId} label="Fim" value={end || undefined} onChange={(v) => setEnd(v ?? "")} onProblem={setEndProblem} invalid={!!windowError}
+          <FieldLabel htmlFor={endId}>{t("nd.end")}</FieldLabel>
+          <DateInput id={endId} label={t("nd.end")} value={end || undefined} onChange={(v) => setEnd(v ?? "")} onProblem={setEndProblem} invalid={!!windowError}
             min={start && start > today ? start : today} max={addDays(start && start > today ? start : today, MAX_DAYS - 1)} rangeFrom={start || undefined} />
-          {windowError ? <p role="alert" className="type-meta text-st-stop-fg">{windowError}</p> : <FieldDescription>Inclusive: vale até o fim do dia</FieldDescription>}
+          {windowError ? <p role="alert" className="type-meta text-st-stop-fg">{windowError}</p> : <FieldDescription>{t("nd.endInclusive")}</FieldDescription>}
         </Field>
         <div className="sm:col-span-2">
-          <SelectField label="Escopo (planta)" value={scope} onChange={(v) => { setScope(v); setDelegate("") }}
-            options={[{ value: ALL, label: "Todas as plantas" }, ...plants.map((p) => ({ value: p.id, label: p.name }))]}
-            description={scope === ALL ? "Toda a unidade: as duas pessoas precisam de cargo sem restrição de local" : undefined} />
+          <SelectField label={t("nd.scopePlant")} value={scope} onChange={(v) => { setScope(v); setDelegate("") }}
+            options={[{ value: ALL, label: t("nd.allPlants") }, ...plants.map((p) => ({ value: p.id, label: p.name }))]}
+            description={scope === ALL ? t("nd.scopeAllNote") : undefined} />
         </div>
         {approvals.length > 1 && (
           <div className="sm:col-span-2">
-            <SelectField label="Aprovação" value={slot} onChange={(v) => { setSlot(v); setDelegate("") }}
-              options={[{ value: ALL, label: `Todas as aprovações do delegante (${approvals.length})` }, ...approvals.map((a) => ({ value: a.slot.id, label: a.label }))]} />
+            <SelectField label={t("nd.approval")} value={slot} onChange={(v) => { setSlot(v); setDelegate("") }}
+              options={[{ value: ALL, label: t("nd.allApprovals", { n: approvals.length }) }, ...approvals.map((a) => ({ value: a.slot.id, label: a.label }))]} />
           </div>
         )}
-        {approvals.length === 1 && <p className="type-meta sm:col-span-2">Aprovação coberta: {approvals[0].label}</p>}
+        {approvals.length === 1 && <p className="type-meta sm:col-span-2">{t("nd.coveredApproval", { label: approvals[0].label })}</p>}
         <div className="sm:col-span-2">
-          <TextField label="Observação" value={reason} onChange={setReason} placeholder="Ex.: Férias julho" maxLength={500} />
+          <TextField label={t("nd.observation")} value={reason} onChange={setReason} placeholder={t("nd.observationPlaceholder")} maxLength={500} />
         </div>
       </div>
       {error && <p role="alert" className="type-body text-st-stop-fg">{error}</p>}

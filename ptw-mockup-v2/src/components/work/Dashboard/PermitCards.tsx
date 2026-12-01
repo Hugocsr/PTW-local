@@ -15,6 +15,7 @@ import { useSim } from "@/sim/SimProvider"
 import { MiniRail } from "@/components/signal/MiniRail"
 import { WindowMeter } from "@/components/signal/WindowMeter"
 import { TONE_SOLID, TONE_TEXT, type StatusTone } from "../../shell/Status"
+import { useT } from "../../shell/i18n"
 import { HolderText } from "../HolderText"
 import { openPermit } from "../nav"
 
@@ -29,8 +30,9 @@ export const DOWN_ID = "dash-down"
  * 3. Action: a footer band apart from the facts; its buttons sit above the card-wide link.
  */
 function Card({ item, facts, tone, label, quiet = false, children }: { item: WorkItem; facts: Facts; tone: StatusTone; label?: string; quiet?: boolean; children: ReactNode }) {
+  const { t, lang } = useT()
   const { permit, local, ativo } = facts
-  const title = permit.scope || permitName(permit)
+  const title = permit.scope || permitName(permit, lang)
   const { n, total } = item.progress
   return (
     <article className={cn("relative flex flex-col overflow-hidden rounded-xl border shadow-elev-2 transition-colors hover:border-ring/50", "bg-card")} aria-label={label ?? title}>
@@ -39,7 +41,7 @@ function Card({ item, facts, tone, label, quiet = false, children }: { item: Wor
       <div className="flex flex-col gap-3 p-3 pl-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-baseline justify-between gap-3 type-meta tabular-nums">
-            <span className="min-w-0 truncate">{permit.number ? permitName(permit) : "Rascunho"}</span>
+            <span className="min-w-0 truncate">{permit.number ? permitName(permit, lang) : t("state.rascunho")}</span>
             <MiniRail className="shrink-0" rail={{ n, total, statuses: Array.from({ length: total }, (_, i) => (i < n - 1 ? "feita" : i === n - 1 ? "atual" : "futura")) }} />
           </div>
           <button type="button" onClick={() => openPermit(permit.id)}
@@ -48,8 +50,8 @@ function Card({ item, facts, tone, label, quiet = false, children }: { item: Wor
           </button>
         </div>
         <dl className="grid grid-cols-[1rem_minmax(0,1fr)] items-start gap-x-2 gap-y-1 type-body">
-          <dt className="pt-0.5"><LocationIcon id={permit.locationId} /><span className="sr-only">Local</span></dt><dd className="min-w-0">{local}</dd>
-          <dt className="pt-0.5"><AssetIcon id={permit.assetIds[0]} /><span className="sr-only">Ativo</span></dt><dd className="min-w-0">{ativo}</dd>
+          <dt className="pt-0.5"><LocationIcon id={permit.locationId} /><span className="sr-only">{t("work.location")}</span></dt><dd className="min-w-0">{local}</dd>
+          <dt className="pt-0.5"><AssetIcon id={permit.assetIds[0]} /><span className="sr-only">{t("work.asset")}</span></dt><dd className="min-w-0">{ativo}</dd>
         </dl>
       </div>
       {/* Above the card-wide link so its buttons get the tap, not the card. */}
@@ -96,12 +98,13 @@ export function ActCard({ item, onAct }: { item: WorkItem; onAct: (it: WorkItem)
 
 /** Aguardando: nothing to do yet, so the action line says why: blocked (red, with the reason), my turn later, or who is next. */
 export function WaitCard({ item }: { item: WaitingItem }) {
+  const { t } = useT()
   const facts = usePermitFacts(item.permitId)
   const join = (parts: string[]) => parts.filter(Boolean).join(" · ")
   return (
     <Card item={item} facts={facts} tone={item.kind === "bloqueada" ? "stop" : "neutral"} quiet={item.kind !== "bloqueada"}>
-      {item.kind === "bloqueada" ? <Status tone="stop" icon={CircleAlertIcon} head={item.holders?.length ? "Envio bloqueado: equipamento com outra PT aberta" : "Sua parte está bloqueada"} sub={<HolderText text={join(item.reasons)} holders={item.holders} />} />
-        : item.kind === "depois" ? <Status tone="neutral" icon={ClockIcon} head={`Sua vez depois: ${item.label}`} sub={join(item.reasons)} />
+      {item.kind === "bloqueada" ? <Status tone="stop" icon={CircleAlertIcon} head={item.holders?.length ? t("cards.sendBlockedOpenPermit") : t("cards.yourPartBlocked")} sub={<HolderText text={join(item.reasons)} holders={item.holders} />} />
+        : item.kind === "depois" ? <Status tone="neutral" icon={ClockIcon} head={t("cards.yourTurnLater", { label: item.label })} sub={join(item.reasons)} />
         : <Status tone="neutral" icon={HourglassIcon} head={item.label} quiet />}
     </Card>
   )
@@ -113,6 +116,7 @@ export function WaitCard({ item }: { item: WaitingItem }) {
  */
 export function FieldCard({ item, onStop, onAct }: { item: WorkItem; onStop: (id: string) => void; onAct: (it: WorkItem) => void }) {
   const sim = useSim()
+  const { t } = useT()
   const { state } = useRegistry()
   const facts = usePermitFacts(item.permitId)
   const { permit } = facts
@@ -124,16 +128,16 @@ export function FieldCard({ item, onStop, onAct }: { item: WorkItem; onStop: (id
   // A plain line, not the authorization block: that one, with "Trabalho liberado", lives on the PT.
   // Green only while the work runs; red when stopped or the window is over; amber without the server.
   const tone: StatusTone = sim.serverDown ? "attention" : permit.holdReason !== null || over || permit.state === "suspensa" ? "stop" : "ok"
-  const status = sim.serverDown ? <Status tone={tone} icon={EyeOffIcon} head="Sem confirmação do servidor" sub="Se há trabalho em andamento, pare e avise a área." />
-    : permit.holdReason !== null ? <Status tone={tone} icon={PauseIcon} head="Parada registrada" sub="Aguarda Retomada." />
-    : over ? <Status tone={tone} icon={TimerOffIcon} head="Janela encerrada" sub="Pare o trabalho e entregue a área." />
-    : permit.state === "suspensa" ? <Status tone={tone} icon={PauseIcon} head="Suspensa · retomada feita" sub="Aguarda o novo Aceite no campo. Trabalho não liberado." />
-    : <Status tone={tone} icon={PlayIcon} head="Em execução" sub={permit.state === "ativa" && remaining > 0 ? <WindowMeter permit={permit} now={sim.now} size="card" className="mt-1" /> : undefined} />
+  const status = sim.serverDown ? <Status tone={tone} icon={EyeOffIcon} head={t("cards.noServerConfirm")} sub={t("cards.noServerSub")} />
+    : permit.holdReason !== null ? <Status tone={tone} icon={PauseIcon} head={t("cards.stopRecorded")} sub={t("cards.awaitsResume")} />
+    : over ? <Status tone={tone} icon={TimerOffIcon} head={t("cards.windowClosed")} sub={t("cards.windowClosedSub")} />
+    : permit.state === "suspensa" ? <Status tone={tone} icon={PauseIcon} head={t("cards.suspendedResumed")} sub={t("cards.awaitsFieldAccept")} />
+    : <Status tone={tone} icon={PlayIcon} head={t("cards.running")} sub={permit.state === "ativa" && remaining > 0 ? <WindowMeter permit={permit} now={sim.now} size="card" className="mt-1" /> : undefined} />
   const entregar = item.act === "entregar"
   return (
     <Card item={item} facts={facts} tone={tone}>
       {status}
-      {stoppable && <Button variant={release.released ? "stop" : "outline"} className={cn("min-h-11 w-full", !release.released && "border-destructive/40 text-destructive-text hover:bg-st-stop-surface hover:text-destructive-text")} onClick={() => onStop(permit.id)}><OctagonXIcon data-icon="inline-start" />Parar</Button>}
+      {stoppable && <Button variant={release.released ? "stop" : "outline"} className={cn("min-h-11 w-full", !release.released && "border-destructive/40 text-destructive-text hover:bg-st-stop-surface hover:text-destructive-text")} onClick={() => onStop(permit.id)}><OctagonXIcon data-icon="inline-start" />{t("work.stop")}</Button>}
       {entregar && <Button variant={over ? "default" : "outline"} className="min-h-11 w-full md:min-h-9" disabled={sim.serverDown} aria-describedby={sim.serverDown ? DOWN_ID : undefined} onClick={() => onAct(item)}>{item.cta}</Button>}
     </Card>
   )

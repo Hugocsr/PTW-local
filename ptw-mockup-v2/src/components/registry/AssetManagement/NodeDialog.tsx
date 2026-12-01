@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
+import { useT } from "@/components/shell/i18n"
 import { FormDialog, SelectField, TextField } from "../forms"
 import { PickList } from "../PickList"
 import { DateInput } from "../DateInput"
@@ -21,19 +22,15 @@ export type NodeDialogMode =
   | { level: "area"; existing?: Location; plantId?: string }
   | { level: "equip"; existing?: Asset; areaId?: string; parentAssetId?: string }
 
-const META = {
-  planta: { title: "Nova planta", edit: "Editar planta", sub: "Unidade industrial do cadastro", save: "Criar planta" },
-  area: { title: "Nova área", edit: "Editar área", sub: "Selecione a planta de destino", save: "Criar área" },
-  equip: { title: "Novo equipamento", edit: "Editar equipamento", sub: "Planta e área são obrigatórios", save: "Criar equipamento" },
-} as const
 const NO_PROTECTION: Protection = { tipo: "", principio: "", bypass: "", sistema: "", classeRisco: "", protegidos: [] }
 const grid = "grid gap-x-4 gap-y-4 sm:grid-cols-2"
 
 /** The plant type is the one whose systemKey (or name) says "planta"; every other location type can be an area's. */
-const locationKindOfType = (t: { systemKey?: string | null; label: string }) =>
-  t.systemKey === "planta" || /^planta$/i.test(t.label.trim()) ? "planta" : "area"
+const locationKindOfType = (ty: { systemKey?: string | null; label: string }) =>
+  ty.systemKey === "planta" || /^planta$/i.test(ty.label.trim()) ? "planta" : "area"
 
 export function NodeDialog({ mode, onClose, onSaved }: { mode: NodeDialogMode; onClose: () => void; onSaved: (id: string) => void }) {
+  const { t } = useT()
   const { state, upsert, update, addType, now } = useRegistry()
   const port = useData()
   const existing = mode.existing
@@ -49,7 +46,7 @@ export function NodeDialog({ mode, onClose, onSaved }: { mode: NodeDialogMode; o
   const [active, setActive] = useState(existing ? existing.status !== "inativo" : true)
   const [plantId, setPlantId] = useState(startPlant)
   const [areaId, setAreaId] = useState(startArea)
-  const areaTypes = state.locationTypes.filter((t) => locationKindOfType(t) !== "planta")
+  const areaTypes = state.locationTypes.filter((ty) => locationKindOfType(ty) !== "planta")
   const defaultAreaType = levelType(state.locationTypes, "area")?.id ?? ""
   const [typeId, setTypeId] = useState(mode.level === "equip" ? (existing as Asset | undefined)?.typeId ?? ""
     : mode.level === "area" ? (existing as Location | undefined)?.typeId ?? defaultAreaType : "")
@@ -72,19 +69,18 @@ export function NodeDialog({ mode, onClose, onSaved }: { mode: NodeDialogMode; o
   const list = mode.level === "equip" ? state.assets : state.locations
   const taken = !!code.trim() && list.some((r) => r.code.toLowerCase() === code.trim().toLowerCase() && r.id !== existing?.id)
   const missing = [
-    !name.trim() && "Nome", !code.trim() && (mode.level === "equip" ? "Código/TAG" : "Código"),
-    mode.level !== "planta" && !plantId && "Planta", mode.level === "equip" && !areaId && "Área", mode.level === "equip" && !typeId && "Tipo",
-    mode.level === "area" && !typeId && !!areaTypes.length && "Tipo",
+    !name.trim() && t("am.fName"), !code.trim() && (mode.level === "equip" ? t("am.fCodeTag") : t("am.code")),
+    mode.level !== "planta" && !plantId && t("am.kind.planta"), mode.level === "equip" && !areaId && t("am.kind.area"), mode.level === "equip" && !typeId && t("am.type"),
+    mode.level === "area" && !typeId && !!areaTypes.length && t("am.type"),
   ].filter((x): x is string => !!x)
   const valid = missing.length === 0 && !taken && [...name.trim()].length <= 200 && [...code.trim()].length <= 64 && !Object.keys(problems).length && !Object.keys(protProblems).length
-  const m = META[mode.level]
   // SPEC 004: an area only receives PTs of models whose scope accepts its type; say how many do.
   const acceptingModels = mode.level === "area" && typeId
-    ? state.templates.filter((t) => t.versions.some((v) => v.status === "ativa" && v.locationTypeIds.includes(typeId))).length : 0
-  const typeName = state.locationTypes.find((t) => t.id === typeId)?.label ?? ""
+    ? state.templates.filter((tpl) => tpl.versions.some((v) => v.status === "ativa" && v.locationTypeIds.includes(typeId))).length : 0
+  const typeName = state.locationTypes.find((ty) => ty.id === typeId)?.label ?? ""
   const modelsHint = !typeId ? undefined : acceptingModels
-    ? `${acceptingModels} ${acceptingModels === 1 ? "modelo de PT aceita" : "modelos de PT aceitam"} ${typeName}`
-    : "Nenhum modelo de PT aceita este tipo ainda: inclua-o no Escopo do modelo para abrir PTs aqui"
+    ? t(acceptingModels === 1 ? "am.modelsAcceptOne" : "am.modelsAcceptMany", { n: acceptingModels, type: typeName })
+    : t("am.noModelsAccept")
 
   /** The location type of a level; created (with its icon) the first time the plant uses it. */
   const levelTypeId = async (kind: "planta" | "area"): Promise<string | null> => {
@@ -101,75 +97,74 @@ export function NodeDialog({ mode, onClose, onSaved }: { mode: NodeDialogMode; o
       const kind = mode.level
       if (existing) {
         const ok = await update<Location>("locations", existing.id, (l) => ({ ...l, name: name.trim(), code: code.trim(), status, attrs, parentId: kind === "area" ? plantId : l.parentId, typeId: kind === "area" && typeId ? typeId : l.typeId }))
-        if (ok) { toast.success(`${kind === "planta" ? "Planta" : "Área"} atualizada`, { description: name.trim() }); onSaved(existing.id) }
+        if (ok) { toast.success(t(kind === "planta" ? "am.plantUpdated" : "am.areaUpdated"), { description: name.trim() }); onSaved(existing.id) }
         return
       }
       const levelId = kind === "area" && typeId ? typeId : await levelTypeId(kind)
       if (!levelId) return
       const item: Location = { id: newId(), unitId: state.units[0].id, revision: 1, updatedAt: now(), origin: "manual", status, parentId: kind === "area" ? plantId : null, typeId: levelId, code: code.trim(), name: name.trim(), aliases: [], attrs }
-      if (await upsert("locations", item)) { toast.success(`${kind === "planta" ? "Planta criada" : "Área criada"}`, { description: item.name }); onSaved(item.id) }
+      if (await upsert("locations", item)) { toast.success(t(kind === "planta" ? "am.plantCreated" : "am.areaCreated"), { description: item.name }); onSaved(item.id) }
       return
     }
     if (existing) {
       const a = existing as Asset
       const ok = await update<Asset>("assets", a.id, (x) => ({ ...x, name: name.trim(), code: code.trim(), status, typeId, attrs, locationIds: nestedIn ? x.locationIds : [areaId, ...x.locationIds.filter((l) => l !== a.locationIds[0] && l !== areaId)] }))
-      if (ok) { toast.success("Equipamento atualizado", { description: code.trim() }); onSaved(a.id) }
+      if (ok) { toast.success(t("am.equipUpdated"), { description: code.trim() }); onSaved(a.id) }
       return
     }
     const item: Asset = { id: newId(), unitId: state.units[0].id, revision: 1, updatedAt: now(), origin: "manual", status, typeId, code: code.trim(), name: name.trim(), aliases: [], locationIds: [areaId], attrs }
     if (!await upsert("assets", item)) return
     if (nestedIn) {
       const kind = partOfKindIds(state.relationKinds)[0]
-      if (!kind) toast.error("Equipamento criado, mas sem o tipo de relação “é parte de” para aninhar.")
+      if (!kind) toast.error(t("am.nestNoRelation"))
       else if (!await upsert("relations", { id: newId(), fromId: item.id, toId: nestedIn.id, kindId: kind })) return
     }
-    toast.success("Equipamento criado", { description: item.code })
+    toast.success(t("am.equipCreated"), { description: item.code })
     onSaved(item.id)
   }
 
   const set = (k: string) => (v: string) => setValues((s) => ({ ...s, [k]: v }))
   return (
-    <FormDialog open wide onOpenChange={(o) => !o && onClose()} title={existing ? m.edit : nestedIn ? "Novo equipamento aninhado" : m.title}
-      description={m.sub} meta={nestedIn ? `Aninhado em ${nestedIn.name} (${nestedIn.code}): herda a planta e a área do nó pai.` : m.sub}
-      valid={valid} missing={missing} submitLabel={existing ? "Salvar alterações" : m.save} onSubmit={save}>
+    <FormDialog open wide onOpenChange={(o) => !o && onClose()} title={existing ? t(`am.dlg.${mode.level}.edit`) : nestedIn ? t("am.dlg.nestedTitle") : t(`am.dlg.${mode.level}.title`)}
+      description={t(`am.dlg.${mode.level}.sub`)} meta={nestedIn ? t("am.dlg.nestedMeta", { name: nestedIn.name, code: nestedIn.code }) : t(`am.dlg.${mode.level}.sub`)}
+      valid={valid} missing={missing} submitLabel={existing ? t("am.saveChanges") : t(`am.dlg.${mode.level}.save`)} onSubmit={save}>
       <div className={grid}>
         {nestedIn && (
           <Field className="sm:col-span-2">
-            <FieldLabel>Equipamento pai</FieldLabel>
-            <p className="flex min-h-11 items-center gap-2 rounded-md border bg-muted/50 px-3 type-body md:min-h-9" aria-label={`Equipamento pai: ${nestedIn.code} · ${nestedIn.name}`}>
+            <FieldLabel>{t("am.parentEquipLabel")}</FieldLabel>
+            <p className="flex min-h-11 items-center gap-2 rounded-md border bg-muted/50 px-3 type-body md:min-h-9" aria-label={t("am.parentEquipAria", { code: nestedIn.code, name: nestedIn.name })}>
               <AssetIcon id={nestedIn.id} className="size-4 text-muted-foreground" />
               <span className="font-mono text-sm">{nestedIn.code}</span><span className="text-muted-foreground">·</span><span className="min-w-0 truncate">{nestedIn.name}</span>
             </p>
-            <FieldDescription>O novo equipamento fica dentro dele (é parte de).</FieldDescription>
+            <FieldDescription>{t("am.nestedHelp")}</FieldDescription>
           </Field>
         )}
         {mode.level !== "planta" && (
-          <SelectField label="Planta" value={plantId} onChange={(v) => { setPlantId(v); setAreaId("") }} placeholder="Selecione…" disabled={!!nestedIn}
-            options={plants.map((p) => ({ value: p.id, label: p.name }))} description={nestedIn ? "Herdada do equipamento pai" : undefined} />
+          <SelectField label={t("am.kind.planta")} value={plantId} onChange={(v) => { setPlantId(v); setAreaId("") }} placeholder={t("am.selectEllipsis")} disabled={!!nestedIn}
+            options={plants.map((p) => ({ value: p.id, label: p.name }))} description={nestedIn ? t("am.inheritedFromParent") : undefined} />
         )}
         {mode.level === "equip" && (
-          <SelectField label="Área" value={areaId} onChange={setAreaId} placeholder={plantId ? "Selecione…" : "Escolha a planta primeiro"} disabled={!!nestedIn}
-            options={areas.map((a) => ({ value: a.id, label: a.name }))} description={nestedIn ? "Herdada do equipamento pai" : undefined} />
+          <SelectField label={t("am.kind.area")} value={areaId} onChange={setAreaId} placeholder={plantId ? t("am.selectEllipsis") : t("am.pickPlantFirst")} disabled={!!nestedIn}
+            options={areas.map((a) => ({ value: a.id, label: a.name }))} description={nestedIn ? t("am.inheritedFromParent") : undefined} />
         )}
-        <TextField label={mode.level === "equip" ? "Nome" : mode.level === "planta" ? "Nome da planta" : "Nome da área"} value={name} onChange={setName}
-          placeholder={mode.level === "planta" ? "Ex.: Planta Oeste" : mode.level === "area" ? "Ex.: Evaporação" : "Bomba de Polpa 205"} />
-        <TextField label={mode.level === "equip" ? "Código/TAG" : "Código"} value={code} onChange={setCode} placeholder={mode.level === "planta" ? "POE" : mode.level === "area" ? "EVA" : "BP-205"}
-          error={taken ? "Este código já existe." : [...code.trim()].length > 64 ? "No máximo 64 caracteres." : undefined}
-          description={mode.level === "equip" ? "Único no cadastro · editável" : undefined} />
+        <TextField label={mode.level === "equip" ? t("am.fName") : mode.level === "planta" ? t("am.plantName") : t("am.areaName")} value={name} onChange={setName}
+          placeholder={mode.level === "planta" ? t("am.phPlantName") : mode.level === "area" ? t("am.phAreaName") : t("am.phEquipName")} />
+        <TextField label={mode.level === "equip" ? t("am.fCodeTag") : t("am.code")} value={code} onChange={setCode} placeholder={mode.level === "planta" ? t("am.phPlantCode") : mode.level === "area" ? t("am.phAreaCode") : t("am.phEquipCode")}
+          error={taken ? t("am.codeTaken") : [...code.trim()].length > 64 ? t("am.max64") : undefined}
+          description={mode.level === "equip" ? t("am.codeUniqueEditable") : undefined} />
         {mode.level === "area" && areaTypes.length > 0 && (
-          <SelectField label="Tipo" value={typeId} onChange={setTypeId} placeholder="Selecione…" description={modelsHint}
-            options={areaTypes.filter((t) => t.active || t.id === typeId).map((t) => ({ value: t.id, label: t.label }))} />
+          <SelectField label={t("am.type")} value={typeId} onChange={setTypeId} placeholder={t("am.selectEllipsis")} description={modelsHint}
+            options={areaTypes.filter((ty) => ty.active || ty.id === typeId).map((ty) => ({ value: ty.id, label: ty.label }))} />
         )}
         {mode.level === "equip" && (
-          <SelectField label="Tipo" value={typeId} onChange={setTypeId} placeholder={state.assetTypes.some((t) => t.active) ? "Selecione…" : "Cadastre tipos em Configuração › Catálogos"}
-            options={state.assetTypes.filter((t) => t.active || t.id === typeId).map((t) => ({ value: t.id, label: t.label }))} />
+          <SelectField label={t("am.type")} value={typeId} onChange={setTypeId} placeholder={state.assetTypes.some((ty) => ty.active) ? t("am.selectEllipsis") : t("am.registerTypesHint")}
+            options={state.assetTypes.filter((ty) => ty.active || ty.id === typeId).map((ty) => ({ value: ty.id, label: ty.label }))} />
         )}
         {fields.map((f) => <SheetField key={f.key} field={f} value={values[f.key] ?? ""} onChange={set(f.key)} error={problems[f.key]} />)}
       </div>
       {mode.level === "equip" && (
         <div className="flex flex-col gap-4 rounded-lg border bg-surface-canvas p-4">
-          <Toggle label="É dispositivo de proteção?" checked={guard} onChange={setGuard}
-            help="Sensor, válvula de bloqueio, relé, chave de segurança etc.: habilita os dados de contexto abaixo." />
+          <Toggle label={t("am.protToggle")} checked={guard} onChange={setGuard} help={t("am.protToggleHelp")} />
           {guard && (
             <div className={grid}>
               {PROTECTION_FIELDS.map((f) => (
@@ -177,25 +172,26 @@ export function NodeDialog({ mode, onClose, onSaved }: { mode: NodeDialogMode; o
                   onChange={(v) => setProt((p) => ({ ...p, [f.key]: v }))} />
               ))}
               <Field className="sm:col-span-2">
-                <FieldLabel>Equipamentos adicionais protegidos</FieldLabel>
+                <FieldLabel>{t("am.protOthers")}</FieldLabel>
                 <PickList options={candidates} value={prot.protegidos} onChange={(ids) => setProt((p) => ({ ...p, protegidos: ids }))}
-                  addLabel="Escolher equipamentos" ariaLabel="Equipamentos protegidos" empty="Além do nó pai, outros equipamentos que este dispositivo protege." />
+                  addLabel={t("am.pickEquip")} ariaLabel={t("am.protectedEquipAria")} empty={t("am.protectedEquipEmpty")} />
               </Field>
             </div>
           )}
         </div>
       )}
-      <Toggle label={mode.level === "equip" ? "Equipamento ativo" : mode.level === "planta" ? "Planta ativa" : "Área ativa"} checked={active} onChange={setActive}
-        help={active ? undefined : "Inativo não recebe novas PTs; o histórico continua."} />
+      <Toggle label={mode.level === "equip" ? t("am.equipActive") : mode.level === "planta" ? t("am.plantActive") : t("am.areaActive")} checked={active} onChange={setActive}
+        help={active ? undefined : t("am.inactiveHelp")} />
     </FormDialog>
   )
 }
 
 function SheetField({ field, value, onChange, error }: { field: AttrField; value: string; onChange: (v: string) => void; error?: string }) {
+  const { t } = useT()
   const id = useId()
   if (field.kind === "select") {
     const options = field.options ?? []
-    return <div className={cn(field.full && "sm:col-span-2")}><SelectField label={field.label} value={value} onChange={onChange} placeholder="Selecione…" description={field.help}
+    return <div className={cn(field.full && "sm:col-span-2")}><SelectField label={field.label} value={value} onChange={onChange} placeholder={t("am.selectEllipsis")} description={field.help}
       options={value && !options.some((o) => o.value === value) ? [...options, { value, label: value }] : [...options]} error={error} /></div>
   }
   if (field.kind === "textarea") {

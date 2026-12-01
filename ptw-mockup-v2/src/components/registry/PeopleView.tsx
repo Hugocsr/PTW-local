@@ -8,7 +8,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { accountStateAt, ACCOUNT_LABEL, type AccountState } from "@/core/eligibility"
+import { accountStateAt, type AccountState } from "@/core/eligibility"
 import { accountExpiresFromLastDay, accountLastDay, LOGIN_RE } from "@/core/registryRules"
 import { F } from "@/registry/adMap"
 import { fmtDate, label, locationPath, newId, suggestLogin, useRegistry } from "@/registry/store"
@@ -17,6 +17,7 @@ import { useSim } from "@/sim/SimProvider"
 import { DownBanner } from "@/components/work/state"
 import { StatusBadge, TONE_TEXT, type StatusTone } from "@/components/shell/Status"
 import { Page, PageHeader, PageSection } from "@/components/shell/Page"
+import { useT } from "@/components/shell/i18n"
 import { Flags, PersonAvatar, useRecordBack } from "./common"
 import { RecordHeader } from "./AssetsView"
 import { FormDialog, SelectField, STATUS_OPTIONS, TextField } from "./forms"
@@ -34,11 +35,12 @@ const ACCOUNT_ICON: Record<AccountState, { icon: typeof KeyRoundIcon; tone: Stat
 }
 
 export function AccountMark({ state, badge = false }: { state: AccountState; badge?: boolean }) {
+  const { t } = useT()
   const a = ACCOUNT_ICON[state]
-  if (badge) return <StatusBadge tone={a.tone} icon={a.icon}>{ACCOUNT_LABEL[state]}</StatusBadge>
+  if (badge) return <StatusBadge tone={a.tone} icon={a.icon}>{t(`us.account.${state}`)}</StatusBadge>
   return (
     <span className={cn("inline-flex items-center gap-1 type-meta whitespace-nowrap", TONE_TEXT[a.tone])}>
-      <a.icon className="size-3.5 shrink-0" aria-hidden />{ACCOUNT_LABEL[state]}
+      <a.icon className="size-3.5 shrink-0" aria-hidden />{t(`us.account.${state}`)}
     </span>
   )
 }

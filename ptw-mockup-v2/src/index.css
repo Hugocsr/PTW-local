@@ -1,3 +1,7 @@
+/* Fonte base = Noto Sans, EMBUTIDA no pacote (@fontsource): a instalação da planta não depende de
+   internet e a política de segurança só aceita fontes do próprio site (font-src 'self'). SPEC 022.
+   Uma planta que define a própria fonte no tema continua mandando (--app-font, ver core/brand.ts). */
+@import "@fontsource-variable/noto-sans";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -35,7 +39,7 @@
     --color-ok-surface: var(--ok-surface);
     --color-ok-foreground: var(--ok-foreground);
     --font-heading: var(--font-sans);
-    /* SGI Forces Design System · Tipografia: fonte do sistema para texto, monoespaçada para protocolos, TAG, datas e IDs. */
+    /* SGI Forces Design System · Tipografia: uma só fonte (sans) para texto e números (tabular-nums); mono só para códigos/IDs e a folha impressa. */
     --font-sans: var(--app-font), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     --color-border-strong: var(--border-strong);
@@ -78,13 +82,13 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-sm: calc(var(--radius) * 0.5);   /* 4px · chips, badges */
+    --radius-md: calc(var(--radius) * 0.75);  /* 6px · botões, campos */
+    --radius-lg: var(--radius);               /* 8px · cartões, blocos */
+    --radius-xl: calc(var(--radius) * 1.5);   /* 12px · modais, folhas */
+    --radius-2xl: calc(var(--radius) * 2);    /* 16px */
+    --radius-3xl: calc(var(--radius) * 2.5);  /* 20px */
+    --radius-4xl: calc(var(--radius) * 3);    /* 24px */
     /* Elevation (SGI Forces Design System · Raio e sombra): L1 = 1px ring, no shadow; L2 = card (shadow-sm);
        L3 = popover / menu (shadow-lg); L4 = modal / sheet. */
     --shadow-elev-1: 0 0 0 1px var(--border);
@@ -116,9 +120,10 @@
     --card-foreground: #0f172a;
     --popover: #ffffff;
     --popover-foreground: #0f172a;
-    --primary: #4f46e5;               /* indigo-600 · color-primary */
-    --primary-hover: #4338ca;         /* indigo-700 */
-    --primary-soft: #eef2ff;          /* indigo-50 */
+    --primary: #1559cc;               /* Permit One · azul da marca (cor do sistema) */
+    --primary-hover: color-mix(in srgb, #1559cc 85%, black);         /* hover do primário */
+    --primary-soft: color-mix(in srgb, #1559cc 9%, white);   /* destaque azul 9% · selo e avatar (a secundária usa a primária) */
+    --primary-soft-foreground: color-mix(in srgb, #1559cc 72%, black); /* azul escuro · texto de selo e avatar */
     --primary-foreground: #ffffff;
     --secondary: #f1f5f9;             /* slate-100 */
     --secondary-foreground: #334155;  /* slate-700 */
@@ -130,7 +135,7 @@
     --border: #e2e8f0;                /* slate-200 · border-default */
     --border-strong: #cbd5e1;         /* slate-300 · campos de formulário */
     --input: #cbd5e1;
-    --ring: #6366f1;                  /* indigo-500 · ring-color */
+    --ring: color-mix(in srgb, #1559cc 80%, white);  /* azul · ring-color */
     /* motion durations (DESIGN.md · Sistema) */
     --dur-press: 90ms;
     --dur-fast: 150ms;
@@ -148,7 +153,7 @@
        ok: concluído / liberado (green) · pending: sua vez, em andamento (blue · info)
        attention: revisar, vence, aguardando (amber) · stop: falhou, bloqueado, parado (red)
        neutral: rascunho, aguardando outros, encerrado (slate). Texto sempre >= 4,5:1 sobre a superfície. */
-    --st-ok-surface: #f0fdf4;
+    --st-ok-surface: #dcfce7;
     --st-ok-border: #bbf7d0;
     --st-ok-fg: #15803d;
     --st-ok-solid: #16a34a;
@@ -156,9 +161,9 @@
     --st-pending-border: #bfdbfe;
     --st-pending-fg: #1d4ed8;
     --st-pending-solid: #2563eb;
-    --st-attention-surface: #fffbeb;
+    --st-attention-surface: #fef3c7;
     --st-attention-border: #fde68a;
-    --st-attention-fg: #92400e;
+    --st-attention-fg: #b45309;     /* amber-700: âmbar quente (menos marrom que amber-800), AA no surface amber-100 */
     --st-attention-solid: #f59e0b;
     --st-stop-surface: #fef2f2;
     --st-stop-border: #fecaca;
@@ -168,25 +173,29 @@
     --st-neutral-border: #e2e8f0;
     --st-neutral-fg: #475569;
     --st-neutral-solid: #94a3b8;
-    --chart-1: #4f46e5;
+    --chart-1: #1068eb;
     --chart-2: #06b6d4;
     --chart-3: #16a34a;
     --chart-4: #f59e0b;
     --chart-5: #db2777;
-    /* raio: lg = 8px (cards e blocos), md = 6.4px (botões, campos), xl = 11px */
+    /* raio: sm = 4px, md = 6px (botões, campos), lg = 8px (cards e blocos), xl = 12px (modais) */
     --radius: 0.5rem;
     /* the look of the plant (core/brand.ts sets these and --primary, --foreground, --surface-canvas, --sidebar) */
-    --app-font: system-ui;
-    --brand-mark-from: #4f46e5;
-    --brand-glow: #eef2ff;
+    --app-font: 'Noto Sans Variable', system-ui;
+    --brand-mark-from: #1559cc;
+    --brand-glow: color-mix(in srgb, #1559cc 9%, white);
     --sidebar: #ffffff;
-    --sidebar-foreground: #475569;    /* slate-600 */
-    --sidebar-primary: #4f46e5;
+    --sidebar-foreground: #334155;    /* slate-700 (item inativo e rótulos um tom mais escuros, p/ Figma) */
+    --sidebar-primary: #1559cc;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #eef2ff;        /* primária suave: item ativo */
-    --sidebar-accent-foreground: #4338ca;
+    --sidebar-accent: color-mix(in srgb, #1559cc 9%, white);        /* destaque suave: item ativo */
+    --sidebar-accent-foreground: color-mix(in srgb, #1559cc 85%, black);
     --sidebar-border: #e2e8f0;
-    --sidebar-ring: #6366f1;
+    --sidebar-ring: color-mix(in srgb, #1559cc 80%, white);
+    /* Barra de rolagem fina, cinza-ardosia (slate), afastada da borda. */
+    --scrollbar-size: 0.625rem;
+    --scrollbar-thumb: color-mix(in srgb, #64748b 42%, transparent);
+    --scrollbar-thumb-hover: color-mix(in srgb, #64748b 62%, transparent);
 }
 
 .dark {
@@ -223,8 +232,11 @@
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
+    --primary: oklch(0.55 0.19 257);          /* Axians Blue no escuro */
+    --primary-foreground: oklch(0.985 0 0);
+    --primary-hover: oklch(0.62 0.19 257);
+    --primary-soft: oklch(0.31 0.07 257);     /* fundo da secundária no escuro */
+    --primary-soft-foreground: oklch(0.86 0.08 257); /* azul claro · texto da secundária */
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
@@ -242,12 +254,14 @@
     --chart-5: oklch(0.269 0 0);
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary: oklch(0.55 0.19 257);
     --sidebar-primary-foreground: oklch(0.985 0 0);
     --sidebar-accent: oklch(0.269 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+    --scrollbar-thumb: oklch(0.985 0 0 / 28%);
+    --scrollbar-thumb-hover: oklch(0.985 0 0 / 48%);
 }
 
 @layer base {
@@ -260,6 +274,24 @@
   html {
     @apply font-sans;
     }
+  /* Barra de rolagem do DS: fina, cinza-ardosia, arredondada e afastada da borda (borda transparente). */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+  *::-webkit-scrollbar { width: var(--scrollbar-size); height: var(--scrollbar-size); }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    }
+  *::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
+  *::-webkit-scrollbar-corner { background: transparent; }
+  /* Rola, mas sem barra visível (listas internas do menu e do command palette). */
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { width: 0; height: 0; display: none; }
   /* Keyboard focus, everywhere: 2px ink + 2px white outside it, readable on any surface (WCAG 2.2 · 2.4.13).
      Zero specificity: a component's own focus style (`focus-ring`, ring on fields) wins. */
   :where(a[href], button, summary, [role="button"], [role="tab"], [role="link"], [tabindex]:not([tabindex="-1"])):focus-visible {
@@ -278,7 +310,7 @@
 }
 /* ------------------------------------------------------------------
    Type roles (Operate surface: dense, stable, fixed scale on a 4px grid).
-   SGI Forces Design System: system sans for text, system mono for data only.
+   SGI Forces Design System: the same sans for text and numbers (tabular-nums); mono only for codes/IDs and the print sheet.
    Sizes are rem so browser zoom and user font settings still apply.
    ------------------------------------------------------------------ */
 @utility type-page {
@@ -301,9 +333,9 @@
   line-height: 1.375rem;
   font-weight: 600;
 }
-/* Section of a form (and the signatures of a stage): between a stage title (18) and a question (14/500). */
+/* Section of a form (and the signatures of a stage): 18/600, same scale as a card/stage title. */
 @utility type-subtitle {
-  font-size: 1rem;
+  font-size: 1.125rem;
   line-height: 1.5rem;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -336,14 +368,14 @@
   line-height: 1rem;
   color: var(--muted-foreground);
 }
-/* Table header cell: 13/500 grey (DESIGN.md · Base visual). */
+/* Table header cell: 11/600 uppercase, darkest ink (--foreground) (DESIGN.md · Base visual). */
 @utility type-th {
   font-size: 0.6875rem;
   line-height: 1rem;
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--foreground);
 }
 /* Time left of a window and window counts: sans, tabular, the figure that matters most in the field. */
 @utility type-timer {
@@ -354,13 +386,11 @@
   font-variant-numeric: tabular-nums;
 }
 @utility type-data {
-  font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1rem;
   font-variant-numeric: tabular-nums;
 }
 @utility type-data-title {
-  font-family: var(--font-mono);
   font-size: 1.125rem;
   line-height: 1.5rem;
   font-weight: 600;

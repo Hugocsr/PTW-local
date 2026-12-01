@@ -18,7 +18,7 @@ describe("tema da planta", () => {
   it("lê nome, sigla, logo, cores e fonte", () => {
     const { brand, problems } = parseBrand({ nome: " Planta Norte ", sigla: "PN", logo: "logo.svg", simbolo: "folha.png", cores: { marca: "#0B5D3B", fundo: "#F2F5F1", tinta: "#10201A" }, fonte: { familia: "Inter", arquivo: "inter.woff2" } })
     expect(problems).toEqual([])
-    expect(brand).toEqual({ name: "Planta Norte", mark: "PN", logo: "logo.svg", symbol: "folha.png", colors: { brand: "#0b5d3b", canvas: "#f2f5f1", ink: "#10201a" }, font: { family: "Inter", file: "inter.woff2" } })
+    expect(brand).toEqual({ name: "Planta Norte", mark: "PN", logo: "logo.svg", symbol: "folha.png", colors: { brand: "#0b5d3b", canvas: "#f2f5f1", ink: "#10201a", button: "#0b5d3b" }, font: { family: "Inter", file: "inter.woff2" } })
     expect(isDefaultBrand(brand)).toBe(false)
   })
 
@@ -52,8 +52,21 @@ describe("tema da planta", () => {
     expect(vars["--app-font"]).toBe("'Inter'")
     // The neutrals stay the slate scale of the design system in every plant.
     expect(Object.keys(vars).filter((k) => ["--border", "--muted", "--muted-foreground", "--surface-well", "--secondary"].includes(k))).toEqual([])
-    expect(brandVars(DEFAULT_BRAND)["--app-font"]).toBe("system-ui")
+    expect(brandVars(DEFAULT_BRAND)["--app-font"]).toBe("'Noto Sans Variable', system-ui")
     expect(Object.keys(vars).filter((k) => k.startsWith("--st-") || k.includes("destructive") || k.includes("ok-"))).toEqual([])
+  })
+
+  it("o botão primário acompanha a cor do template, com botão próprio opcional", () => {
+    // Permit One (padrão): a cor do sistema é o azul da marca, e o botão acompanha.
+    expect(brandVars(DEFAULT_BRAND)["--primary"]).toBe("#1559cc")
+    // O botão primário acompanha a cor escolhida no template.
+    const verde = parseBrand({ cores: { marca: "#047857" } }).brand
+    expect(verde.colors.button).toBe("#047857")
+    expect(brandVars(verde)["--primary"]).toBe("#047857")
+    // Uma planta ainda pode dar um botão próprio, e o destaque segue a marca.
+    const dois = parseBrand({ cores: { marca: "#0f54c4", botao: "#102d46" } }).brand
+    expect(dois.colors.brand).toBe("#0f54c4")
+    expect(brandVars(dois)["--primary"]).toBe("#102d46")
   })
 
   it("fonte com arquivo vira @font-face da pasta do tema", () => {

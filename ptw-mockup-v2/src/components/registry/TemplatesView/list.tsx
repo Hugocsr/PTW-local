@@ -7,6 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FieldGroup } from "@/components/ui/field"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Page, PageHeader } from "@/components/shell/Page"
+import { useT } from "@/components/shell/i18n"
+import { NAV } from "@/components/shell/nav"
 import { useSim } from "@/sim/SimProvider"
 import { useRegistry } from "@/registry/store"
 import { type PermitTemplate, type TemplateVersion } from "@/registry/types"
@@ -21,61 +23,67 @@ import { StatusBadge } from "@/components/shell/Status"
 import { ModelDetail } from "./ModelDetail"
 import { activeOf, shortDate } from "./shared"
 
-export function TemplatesView() {
+export function TemplatesView({ recordId, versionId }: { recordId?: string; versionId?: string } = {}) {
   const { state, upsert, now } = useRegistry()
+  const { t } = useT()
   const sim = useSim()
   const { templates } = state
-  const [openId, setOpenId] = useState<string | null>(null)
   const [dialog, setDialog] = useState(false)
   const [importing, setImporting] = useState(false)
-  const [openVer, setOpenVer] = useState<string | null>(null)
+  // A rota manda: "#modelos/<id>" abre o modelo e "/<versão>" abre a versão; sem estado interno, o breadcrumb acompanha.
+  const openId = recordId ?? null
   const open = templates.find((t) => t.id === openId)
 
-  if (importing && sim.canEditModels) return <ImportView onBack={() => setImporting(false)} onCreated={(tplId, verId) => { setImporting(false); setOpenId(tplId); setOpenVer(verId) }} />
-  if (open) return <ModelDetail key={open.id} tpl={open} initialVersion={openVer} onImport={() => setImporting(true)} onBack={() => { setOpenId(null); setOpenVer(null) }} />
+  if (importing && sim.canEditModels) return <ImportView onBack={() => setImporting(false)} onCreated={(tplId, verId) => { setImporting(false); window.location.hash = `modelos/${tplId}/${verId}` }} />
+  if (open) return <ModelDetail key={`${open.id}/${versionId ?? ""}`} tpl={open} initialVersion={versionId ?? null} onImport={() => setImporting(true)} onBack={() => { window.location.hash = "modelos" }} />
 
   return (
     <Page>
-      <PageHeader title="Modelos de PT" count={templates.length}
+      <PageHeader icon={NAV.modelos.icon} title={t("templates.title")} count={templates.length}
+        meta={t("templates.meta")}
         actions={sim.canEditModels ? {
-          primary: { label: "Novo modelo", icon: PlusIcon, disabled: sim.serverDown, onClick: () => setDialog(true) },
-          secondary: [{ label: "Importar modelo", icon: FileInputIcon, disabled: sim.serverDown, onClick: () => setImporting(true) }],
+          primary: { label: t("templates.new"), icon: PlusIcon, disabled: sim.serverDown, onClick: () => setDialog(true) },
+          secondary: [{ label: t("templates.import"), icon: FileInputIcon, disabled: sim.serverDown, onClick: () => setImporting(true) }],
         } : undefined} />
       {sim.serverDown && <DownBanner now={sim.now} />}
 
       <DataTable<PermitTemplate>
         rows={templates}
-        rowKey={(t) => t.id}
-        noun={["modelo", "modelos"]}
-        searchLabel="Buscar modelo"
-        searchText={(t) => t.name}
-        onRowClick={(t) => setOpenId(t.id)}
+        rowKey={(tpl) => tpl.id}
+        noun={[t("templates.nounOne"), t("templates.nounOther")]}
+        alwaysPager
+        showPageSize={false}
+        searchLabel={t("templates.searchLabel")}
+        searchText={(tpl) => tpl.name}
+        onRowClick={(tpl) => { window.location.hash = `modelos/${tpl.id}` }}
+        rowLabel={(tpl) => t("templates.openRow", { name: tpl.name })}
         defaultSort={{ id: "name", dir: "asc" }}
         filter={{
-          label: "Filtrar por situação",
-          options: [{ value: "ativa", label: "Com versão em uso" }, { value: "sem", label: "Não utilizável" }],
-          test: (t, v) => (v === "ativa" ? !!activeOf(t) : !activeOf(t)),
+          label: t("templates.statusFilter"),
+          options: [{ value: "ativa", label: t("templates.filterInUse") }, { value: "sem", label: t("templates.notUsable") }],
+          test: (tpl, v) => (v === "ativa" ? !!activeOf(tpl) : !activeOf(tpl)),
         }}
-        empty={<Empty><EmptyHeader><EmptyTitle>Nenhum modelo</EmptyTitle></EmptyHeader></Empty>}
+        empty={<Empty><EmptyHeader><EmptyTitle>{t("templates.emptyTitle")}</EmptyTitle></EmptyHeader></Empty>}
         columns={[
           {
-            id: "name", header: "Modelo", className: "whitespace-normal font-medium", sort: (x, y) => x.name.localeCompare(y.name, "pt-BR"),
-            cell: (t) => <button type="button" className="min-h-11 min-w-11 text-left hover:underline focus-visible:underline focus-visible:outline-none" onClick={(e) => { e.stopPropagation(); setOpenId(t.id) }}>{t.name}</button>,
+            id: "name", header: t("templates.colTemplate"), className: "whitespace-normal font-medium", sort: (x, y) => x.name.localeCompare(y.name, "pt-BR"),
+            // A linha inteira abre (onRowClick) e a seta final é o controle focável: a primeira coluna é só texto, sem link.
+            cell: (tpl) => tpl.name,
           },
           {
-            id: "active", header: "Versão em uso", sort: (x, y) => (activeOf(x)?.number ?? 0) - (activeOf(y)?.number ?? 0),
-            cell: (t) => { const act = activeOf(t); return act ? <StatusBadge tone="ok" icon={CircleCheckIcon}>Versão {act.number}</StatusBadge> : <StatusBadge tone="attention" icon={CircleAlertIcon}>Não utilizável</StatusBadge> },
+            id: "active", header: t("templates.colInUse"), sort: (x, y) => (activeOf(x)?.number ?? 0) - (activeOf(y)?.number ?? 0),
+            cell: (tpl) => { const act = activeOf(tpl); return act ? <StatusBadge tone="ok" icon={CircleCheckIcon}>{t("templates.versionN", { n: act.number })}</StatusBadge> : <StatusBadge tone="attention" icon={CircleAlertIcon}>{t("templates.notUsable")}</StatusBadge> },
           },
           {
-            id: "since", header: "Ativa desde", className: "hidden tabular-nums lg:table-cell",
+            id: "since", header: t("templates.colActiveSince"), className: "hidden tabular-nums lg:table-cell",
             sort: (x, y) => (activeOf(x)?.activatedAt ?? "").localeCompare(activeOf(y)?.activatedAt ?? ""),
-            cell: (t) => { const act = activeOf(t); return act ? shortDate(act.activatedAt ?? act.createdAt) : "—" },
+            cell: (tpl) => { const act = activeOf(tpl); return act ? shortDate(act.activatedAt ?? act.createdAt) : "—" },
           },
-          { id: "versions", header: "Versões", align: "right", className: "hidden lg:table-cell", sort: (x, y) => x.versions.length - y.versions.length, cell: (t) => t.versions.length },
+          { id: "versions", header: t("templates.colVersions"), align: "right", className: "hidden lg:table-cell", sort: (x, y) => x.versions.length - y.versions.length, cell: (tpl) => tpl.versions.length },
           {
-            id: "drafts", header: "Rascunhos", align: "right", className: "hidden lg:table-cell",
+            id: "drafts", header: t("templates.colDrafts"), align: "right", className: "hidden lg:table-cell",
             sort: (x, y) => x.versions.filter((v) => v.status === "rascunho").length - y.versions.filter((v) => v.status === "rascunho").length,
-            cell: (t) => t.versions.filter((v) => v.status === "rascunho").length || "—",
+            cell: (tpl) => tpl.versions.filter((v) => v.status === "rascunho").length || "—",
           },
         ]}
       />
@@ -83,22 +91,23 @@ export function TemplatesView() {
       <NameDialog
         open={dialog}
         onOpenChange={setDialog}
-        title="Novo modelo de PT"
-        description="Nome do novo modelo. Ele começa com a versão 1 como rascunho."
-        submit="Criar modelo"
+        title={t("templates.newTitle")}
+        description={t("templates.newDesc")}
+        submit={t("templates.create")}
         onSubmit={async (name) => {
           const at = now()
           const v: TemplateVersion = {
+            // note: valor persistido no registro (não chrome); fica em pt-BR para não depender do idioma na criação.
             id: uuidv7(), number: 1, status: "rascunho", createdAt: at, activatedAt: null, note: "Primeira versão",
             locationTypeIds: [], assetTypeIds: [], workTypeIds: [], stages: defaultStages(), separation: [], form: { sections: [] },
             maxWindowHours: null, holdsEquipment: true, origin: "manual", sourceSha256: null,
           }
           v.separation = [normalizeSeparation(v.stages[1].slots[0].id, v.stages[2].slots[0].id, true)]
-          const t: PermitTemplate = { id: uuidv7(), name, retentionClass: "pt", revision: 1, updatedAt: at, versions: [v] }
-          if (!await upsert("templates", t)) return
-          setOpenId(t.id)
+          const tpl: PermitTemplate = { id: uuidv7(), name, retentionClass: "pt", revision: 1, updatedAt: at, versions: [v] }
+          if (!await upsert("templates", tpl)) return
           setDialog(false)
-          toast.success("Modelo criado", { description: name })
+          window.location.hash = `modelos/${tpl.id}`
+          toast.success(t("templates.createdToast"), { description: name })
         }}
       />
     </Page>
@@ -109,6 +118,7 @@ export function TemplatesView() {
 export function NameDialog({ open, onOpenChange, title, description, submit, initial = "", onSubmit }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; submit: string; initial?: string; onSubmit: (n: string) => void | Promise<void>
 }) {
+  const { t } = useT()
   const [name, setName] = useState(initial)
   const [saving, setSaving] = useState(false)
   return (
@@ -120,11 +130,11 @@ export function NameDialog({ open, onOpenChange, title, description, submit, ini
             <DialogDescription className="sr-only">{description}</DialogDescription>
           </DialogHeader>
           <FieldGroup>
-            <TextField label="Nome" value={name} onChange={setName} placeholder="Ex.: Trabalho em altura" />
+            <TextField label={t("templates.nameLabel")} value={name} onChange={setName} placeholder={t("templates.namePlaceholder")} />
           </FieldGroup>
           <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11 md:min-h-9" disabled={saving} onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" className="min-h-11 md:min-h-9" disabled={saving || !name.trim()}>{saving ? "Salvando…" : submit}</Button>
+            <Button type="button" variant="outline" className="min-h-11 md:min-h-9" disabled={saving} onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
+            <Button type="submit" className="min-h-11 md:min-h-9" disabled={saving || !name.trim()}>{saving ? t("templates.saving") : submit}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -3,9 +3,9 @@ import { canReadView, navigationGroup, navigationSections, visibleViews, type Na
 
 const operator: NavigationAccess = { canEditRegistry: false, canEditModels: false, canAudit: false, canExport: false }
 const operation = ["dashboard", "solicitacoes"]
-const registry = ["ativos"]
 const access = ["grupos", "pessoas", "perfis"]
-const references = [...registry, "pessoas", "perfis", "modelos", "catalogos"]
+// Ativos, Modelos, Catálogos e Integrações ficam em Configuração; Identidade visual deixou de ser item de menu (abre pela empresa).
+const references = ["ativos", "pessoas", "perfis", "modelos", "catalogos"]
 
 describe("menu único por permissões", () => {
   it("mantém operações e consultas do operador sem destinos de gestão/auditoria", () => {
@@ -19,25 +19,25 @@ describe("menu único por permissões", () => {
   it("exibe todos os destinos do administrador ao mesmo tempo, sem duplicar consultas", () => {
     expect(navigationSections({ canEditRegistry: true, canEditModels: true, canAudit: true, canExport: true })).toEqual([
       { group: "operation", views: operation },
-      { group: "registry", views: registry }, { group: "access", views: access },
-      { group: "configuration", views: ["modelos", "catalogos", "identidade", "integracoes"] },
+      { group: "configuration", views: ["ativos", "modelos", "catalogos", "integracoes"] },
+      { group: "access", views: access },
       { group: "governance", views: ["delegacoes", "auditoria"] },
     ])
   })
 
   it("cadastro permite gerir Tipos/Listas sem promover a gestão de Modelos", () => {
     expect(navigationSections({ ...operator, canEditRegistry: true })).toEqual([
-      { group: "operation", views: operation }, { group: "registry", views: registry }, { group: "access", views: access },
-      { group: "configuration", views: ["catalogos", "integracoes"] }, { group: "governance", views: ["delegacoes"] }, { group: "reference", views: ["modelos"] },
+      { group: "operation", views: operation }, { group: "configuration", views: ["ativos", "catalogos", "integracoes"] },
+      { group: "access", views: access }, { group: "governance", views: ["delegacoes"] }, { group: "reference", views: ["modelos"] },
     ])
   })
 
   it("modelos não concede gestão de cadastros, Tipos ou Listas", () => {
     const access = { ...operator, canEditModels: true }
     expect(navigationSections(access)).toEqual([
-      { group: "operation", views: operation }, { group: "configuration", views: ["modelos", "identidade"] },
+      { group: "operation", views: operation }, { group: "configuration", views: ["modelos"] },
       { group: "governance", views: ["delegacoes"] },
-      { group: "reference", views: [...registry, "pessoas", "perfis", "catalogos"] },
+      { group: "reference", views: ["ativos", "pessoas", "perfis", "catalogos"] },
     ])
     expect(canReadView("auditoria", access)).toBe(false)
   })
@@ -59,7 +59,8 @@ describe("menu único por permissões", () => {
       expect(sections.every((section) => section.views.length > 0)).toBe(true)
       expect([...views].sort()).toEqual(visibleViews(access).sort())
       expect(views.includes("auditoria")).toBe(access.canAudit)
-      expect(views.includes("identidade")).toBe(access.canEditModels)
+      // Identidade visual não é mais item de menu: abre pela empresa (#empresa), nunca aparece numa seção.
+      expect(views.includes("identidade")).toBe(false)
       expect(views.includes("grupos")).toBe(access.canEditRegistry)
     }
   })
@@ -67,7 +68,7 @@ describe("menu único por permissões", () => {
   it("uma mudança de sessão recalcula os destinos sem conservar o grant anterior", () => {
     expect(visibleViews({ ...operator, canAudit: true })).toContain("auditoria")
     expect(visibleViews(operator)).not.toContain("auditoria")
-    expect(navigationGroup("ativos", { ...operator, canEditRegistry: true })).toBe("registry")
+    expect(navigationGroup("ativos", { ...operator, canEditRegistry: true })).toBe("configuration")
     expect(navigationGroup("ativos", operator)).toBe("reference")
   })
 })

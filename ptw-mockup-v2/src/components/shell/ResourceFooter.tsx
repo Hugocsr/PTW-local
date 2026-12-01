@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from "react"
 import { ChevronDown, OctagonAlert, TriangleAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { TONE_TEXT, type StatusTone } from "@/components/shell/Status"
+import { useT } from "@/components/shell/i18n"
 import {
   cpuText, formatBytes, isStale, memoryText, parseStatus, resourceRows, resourceTotal, TONE_WORD,
   type ResourceRow, type ResourceStatus,
@@ -67,28 +68,29 @@ const disk = (r: ResourceRow) => (r.disk === 0 ? "—" : formatBytes(r.disk))
  * Computador: resumo + tabela. Tablet: resumo + lista em duas colunas. Celular: uma linha de resumo que abre a lista.
  */
 export function ResourceFooter() {
+  const { t } = useT()
   const r = useResources()
   const [open, setOpen] = useState(false)
   const detailsId = useId()
 
   const frame = (children: ReactNode) => (
-    <footer aria-label="Recursos do sistema" className="mt-auto border-t px-4 py-3 md:px-6 lg:px-8 print:hidden">
+    <footer aria-label={t("footer.aria")} className="mt-auto border-t px-4 py-3 md:px-6 lg:px-8 print:hidden">
       <div className="flex w-full max-w-[72rem] min-w-0 flex-col gap-2">{children}</div>
     </footer>
   )
 
   if (r.kind !== "ok") {
-    const text = r.kind === "loading" ? "lendo…" : "indisponível (monitor parado)"
-    return frame(<p className="type-meta" role="status"><span className="font-medium text-foreground">Recursos</span> · {text}</p>)
+    const text = r.kind === "loading" ? t("footer.reading") : t("footer.unavailable")
+    return frame(<p className="type-meta" role="status"><span className="font-medium text-foreground">{t("footer.resources")}</span> · {text}</p>)
   }
 
   const { st, stale } = r
   const rows = resourceRows(st)
   const total = resourceTotal(st)
   const updated = stale
-    ? <Value text={`Desatualizado desde ${time(st.at)}`} tone="attention" word={null} />
-    : <span>Atualizado às {time(st.at)}</span>
-  const diskText = total.disk ? `${formatBytes(total.disk.free)} livres de ${formatBytes(total.disk.total)}` : "—"
+    ? <Value text={t("footer.staleSince", { time: time(st.at) })} tone="attention" word={null} />
+    : <span>{t("footer.updatedAt", { time: time(st.at) })}</span>
+  const diskText = total.disk ? t("footer.freeOf", { free: formatBytes(total.disk.free), total: formatBytes(total.disk.total) }) : "—"
 
   return frame(
     <>
@@ -101,21 +103,21 @@ export function ResourceFooter() {
         className="-mx-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-left type-meta hover:bg-muted"
       >
         <span className="min-w-0 flex-1">
-          <span className="font-medium text-foreground">Recursos</span>
+          <span className="font-medium text-foreground">{t("footer.resources")}</span>
           {" · RAM "}<Value text={memoryText(total.memory)} tone={total.memory.tone} />
           {" · CPU "}<Value text={cpuText(total.cpu)} tone={total.cpu.tone} />
           {rows.filter((s) => s.stateTone).map((s) => <span key={s.key}> · <Value text={`${s.label} ${s.stateText.toLowerCase()}`} tone="stop" word={null} /></span>)}
-          {stale && <> · <Value text="desatualizado" tone="attention" word={null} /></>}
+          {stale && <> · <Value text={t("footer.stale")} tone="attention" word={null} /></>}
         </span>
         <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
-        <span className="sr-only">{open ? "Fechar detalhes" : "Ver por serviço"}</span>
+        <span className="sr-only">{open ? t("footer.hideDetails") : t("footer.byService")}</span>
       </button>
 
       <div id={detailsId} className={cn("flex-col gap-2", open ? "flex" : "hidden")}>
         <p className="type-meta flex flex-wrap gap-x-3 gap-y-1">
-                    <span>Tamanho do sistema {formatBytes(total.images)}</span>
-          <span>Volumes {formatBytes(total.volumes)}</span>
-          <span>Disco do Docker <Value text={diskText} tone={total.disk?.tone ?? null} /></span>
+                    <span>{t("footer.systemSize", { size: formatBytes(total.images) })}</span>
+          <span>{t("footer.volumes", { size: formatBytes(total.volumes) })}</span>
+          <span>{t("footer.dockerDisk")} <Value text={diskText} tone={total.disk?.tone ?? null} /></span>
           {updated}
         </p>
 
@@ -123,11 +125,11 @@ export function ResourceFooter() {
         <table className="hidden w-full max-w-[48rem] type-meta tabular-nums whitespace-nowrap lg:table">
           <thead>
             <tr className="border-b text-left">
-              <th scope="col" className="py-1 pr-4 font-medium">Serviço</th>
-              <th scope="col" className="py-1 pr-4 font-medium">Situação</th>
+              <th scope="col" className="py-1 pr-4 font-medium">{t("footer.service")}</th>
+              <th scope="col" className="py-1 pr-4 font-medium">{t("footer.status")}</th>
               <th scope="col" className="py-1 pr-4 font-medium">RAM</th>
               <th scope="col" className="py-1 pr-4 font-medium">CPU</th>
-              <th scope="col" className="py-1 font-medium">Disco</th>
+              <th scope="col" className="py-1 font-medium">{t("footer.disk")}</th>
             </tr>
           </thead>
           <tbody>
@@ -141,8 +143,8 @@ export function ResourceFooter() {
               </tr>
             ))}
             <tr className="font-medium text-foreground">
-              <th scope="row" className="py-1 pr-4 text-left font-medium">Total</th>
-              <td className="py-1 pr-4">{total.running} de {total.count} no ar</td>
+              <th scope="row" className="py-1 pr-4 text-left font-medium">{t("footer.total")}</th>
+              <td className="py-1 pr-4">{t("footer.upOf", { running: total.running, count: total.count })}</td>
               <td className="py-1 pr-4"><Value text={memoryText(total.memory)} tone={total.memory.tone} /></td>
               <td className="py-1 pr-4"><Value text={cpuText(total.cpu)} tone={total.cpu.tone} /></td>
               <td className="py-1">{formatBytes(total.volumes)}</td>
@@ -157,11 +159,11 @@ export function ResourceFooter() {
               <span className="text-foreground">{s.label} <span className="text-muted-foreground">({s.name}) · {s.stateTone ? <Value text={s.stateText} tone={s.stateTone} word={null} /> : s.stateText}</span></span>
               {s.running && <span>RAM <Value text={memoryText(s.memory)} tone={s.memory.tone} /></span>}
               {s.running && <span>CPU <Value text={cpuText(s.cpu)} tone={s.cpu.tone} /></span>}
-              {s.disk !== 0 && <span>Disco {disk(s)}</span>}
+              {s.disk !== 0 && <span>{t("footer.disk")} {disk(s)}</span>}
             </li>
           ))}
           <li className="flex flex-col gap-0.5 py-1.5 font-medium text-foreground">
-            <span>Total · {total.running} de {total.count} no ar</span>
+            <span>{t("footer.total")} · {t("footer.upOf", { running: total.running, count: total.count })}</span>
             <span>RAM <Value text={memoryText(total.memory)} tone={total.memory.tone} /></span>
             <span>CPU <Value text={cpuText(total.cpu)} tone={total.cpu.tone} /></span>
           </li>

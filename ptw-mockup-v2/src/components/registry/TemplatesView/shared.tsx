@@ -1,8 +1,9 @@
 /** Models: names, version badge and the problems of a version, shared by the list and the model page. */
-import { ArchiveIcon, CircleCheckIcon, PencilLineIcon, type LucideIcon } from "lucide-react"
+import { ArchiveIcon, CircleCheckIcon, FileInputIcon, PencilLineIcon, type LucideIcon } from "lucide-react"
 import { fmtDate } from "@/registry/store"
-import { type FormSection, type PermitTemplate, type RegistryState, type Stage, type TemplateContent, type VersionStatus } from "@/registry/types"
+import { type FormSection, type PermitTemplate, type RegistryState, type Stage, type TemplateContent, type VersionOrigin, type VersionStatus } from "@/registry/types"
 import { StatusBadge, type StatusTone } from "@/components/shell/Status"
+import { useT } from "@/components/shell/i18n"
 import type { Tab } from "./ModelDetail"
 import { signatureProblems } from "../FlowEditor"
 import { validateForm } from "@/core/form"
@@ -18,16 +19,30 @@ export const latestOf = (t: PermitTemplate) => [...t.versions].sort((a, b) => b.
 /** The sections of a stage; a section without a stage goes with the first one. */
 export const sectionsOf = (t: TemplateContent, st: Stage): FormSection[] => (t.form?.sections ?? []).filter((s) => s.stageId === st.id || (s.stageId === undefined && st.id === t.stages[0]?.id))
 
-/** Em uso = ok, Rascunho = attention (still to review and activate), Arquivada = neutral. */
+/** Ativa = ok, Rascunho = attention (still to review and activate), Arquivada = neutral. */
 export const VERSION_STATUS: Record<VersionStatus, { text: string; tone: StatusTone; icon: LucideIcon }> = {
-  ativa: { text: "Em uso", tone: "ok", icon: CircleCheckIcon },
+  ativa: { text: "Ativa", tone: "ok", icon: CircleCheckIcon },
   rascunho: { text: "Rascunho", tone: "attention", icon: PencilLineIcon },
   arquivada: { text: "Arquivada", tone: "neutral", icon: ArchiveIcon },
 }
 
 export function VersionBadge({ status }: { status: VersionStatus }) {
+  const { t } = useT()
   const st = VERSION_STATUS[status]
-  return <StatusBadge tone={st.tone} icon={st.icon}>{st.text}</StatusBadge>
+  return <StatusBadge tone={st.tone} icon={st.icon}>{t(`version.status.${status}`)}</StatusBadge>
+}
+
+/** Origin of a version: a permanent fact, separate from status. Manual = made by hand; imported = read from a plant form. */
+export const VERSION_ORIGIN: Record<VersionOrigin, { text: string; icon: LucideIcon }> = {
+  manual: { text: "Manual", icon: PencilLineIcon },
+  sugerida: { text: "Importada", icon: FileInputIcon },
+}
+
+/** Muted text + icon (not a status pill): origin is provenance, not a state. */
+export function OriginLabel({ origin }: { origin: VersionOrigin }) {
+  const { t } = useT()
+  const Icon = VERSION_ORIGIN[origin].icon
+  return <span className="inline-flex items-center gap-1.5"><Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{t(`version.origin.${origin}`)}</span>
 }
 
 /** What blocks activation, each with the tab where it is fixed. */

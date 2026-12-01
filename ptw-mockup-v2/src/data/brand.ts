@@ -10,6 +10,13 @@ const BASE = "/tema/"
 let current: Brand = DEFAULT_BRAND
 const listeners = new Set<() => void>()
 
+/**
+ * Só no demo (sem servidor de tema): a identidade que o editor em memória publicou. `loadBrand` aplica isto
+ * por cima da marca da planta, para "Aplicar" valer na tela toda. Em produção a identidade vem da API.
+ */
+let demoOverride: Brand | null = null
+export function setDemoBrandOverride(b: Brand | null): void { demoOverride = b }
+
 /** Writes the theme on the page: CSS variables on the root, the font file, the tab title. */
 function apply(brand: Brand) {
   current = brand
@@ -31,6 +38,14 @@ function apply(brand: Brand) {
 
 /** Reads and applies the theme; never fails (the default look is always valid). Problems go to the console for whoever is setting it up. */
 export async function loadBrand(): Promise<void> {
+  // Protótipo demo (sem servidor de tema): o que o editor publicou (override) ou a marca padrão.
+  // Só no modo demo; nada disto entra em produção. (O tema de demonstração com logo de cliente
+  // não entra no repositório; fica como arquivo local, se alguém quiser aplicá-lo na máquina.)
+  if (import.meta.env.DEV && import.meta.env.MODE === "demo") {
+    if (demoOverride) { apply(demoOverride); return }
+    apply(DEFAULT_BRAND)
+    return
+  }
   const [file, saved] = await Promise.allSettled([
     fetch(`${BASE}tema.json`, { cache: "no-store", signal: AbortSignal.timeout(1200) }).then(async (r) => r.ok ? parseBrand(await r.json()).brand : DEFAULT_BRAND),
     fetch("/api/v1/appearance/public", { cache: "no-store", signal: AbortSignal.timeout(1200) }).then(async (r) => r.ok ? (await r.json() as { brand: Brand | null }).brand : null),

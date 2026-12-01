@@ -122,3 +122,12 @@ Sistema de Permissão de Trabalho (PT) para uma planta, rodando localmente, sem 
 - **Plug-and-play:** trocar de provedor é mexer só em `ptw-server/api/src/vision/` (porta `VisionProvider`, contrato canônico `VisualResult`, registro de provedores, suíte `describeProviderConformance`). O app (`src/features/visual-analysis/`) só conhece o contrato do servidor; só `host.tsx` toca o app; o ESLint barra imports de dentro do módulo e para dentro dele.
 - **Segredo:** o token do fornecedor vive só como segredo do servidor (`/run/secrets/visao_token` ou `PTW_VISAO_TOKEN`); nunca em código, repositório, log, banco ou navegador. Testes usam o provedor falso.
 - A pessoa confirma ou descarta cada ponto; análise nunca assina nem impede sozinha. "Seguir sem análise" e "Manter assim" exigem justificativa de 10+ letras. Limites: 3 análises por foto, 5 fotos por item, 500 por dia e unidade.
+
+## Revisão de UI/UX (SPEC 022, 01/12/2026)
+
+- A interface segue a revisão de UI/UX (ver `DESIGN.md` › Revisão de UI/UX). Navegação: Ativos, Modelos, Catálogos e Integrações em **Configuração**; Identidade visual dentro de **Configurações da empresa** (`#empresa`, aberta pelo bloco da empresa na barra lateral; `#identidade` é apelido; acesso `canEditModels`). Regras em `core/navigation.ts` (com teste).
+- **Fonte embutida** (`@fontsource-variable/noto-sans`): nunca `@import` de fonte ou CSS de site externo; a política de segurança (`font-src 'self'`, `style-src 'self'`) bloqueia e a planta pode estar sem internet.
+- **Idiomas:** texto de tela vai para `core/i18n/*` e é lido com `useT()`. O seletor fica desligado (`LANGUAGE_SWITCH` em `core/i18n/types.ts`) até a tradução cobrir o app inteiro; não ligue sem cobrir verificação visual, mensagens do servidor e folha impressa.
+- **Identidade:** `Brand.colors.button` (opcional) é a cor própria do botão; o contrato (`openapi.yaml`), `core/brand.ts`/`core/appearance.ts` e a cópia da API (`sync-shared`) andam juntos.
+- **Storybook** (`ptw-mockup-v2/.storybook`, `stories/`) documenta os componentes reais; não entra na imagem publicada. Componente novo reutilizável ganha story.
+- **Entregas na pasta do usuário:** depois de gravar, confira o conteúdo (hash) do que chegou; a SPEC 022 achou mudanças antigas que tinham chegado na versão anterior.

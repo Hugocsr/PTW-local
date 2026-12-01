@@ -1,8 +1,8 @@
 ---
 name: PTW — Permissão de Trabalho
-description: Aplicação de Permissão de Trabalho no SGI Forces Design System v2.0 — paleta Tailwind (indigo, slate), superfícies brancas, estados semânticos e menu único por permissões.
+description: Aplicação de Permissão de Trabalho (Permit One) no SGI Forces Design System v2.0 — azul da marca #1559cc, paleta slate, fonte Noto Sans embutida, superfícies brancas, estados semânticos e menu único por permissões.
 colors:
-  primary: "#4f46e5"
+  primary: "#1559cc"
   primary-foreground: "#ffffff"
   background: "#ffffff"
   foreground: "#0f172a"
@@ -12,7 +12,7 @@ colors:
   muted-foreground: "#64748b"
   border: "#e2e8f0"
   input: "#cbd5e1"
-  ring: "#6366f1"
+  ring: "#447ad6"
   surface-canvas: "#f8fafc"
   surface-well: "#f1f5f9"
   surface-fixed: "#e2e8f0"
@@ -39,57 +39,57 @@ colors:
   st-neutral-border: "#e2e8f0"
   st-neutral-fg: "#475569"
   st-neutral-solid: "#94a3b8"
-  primary-hover: "#4338ca"
-  primary-soft: "#eef2ff"
+  primary-hover: "#124cad"
+  primary-soft: "#eaf0fa"
   border-strong: "#cbd5e1"
   brand-navy: "#0a2540"
   brand-blue: "#1068eb"
 typography:
   page:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontFamily: "Noto Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
     fontSize: "1.75rem"
     fontWeight: 700
     lineHeight: "2.125rem"
     letterSpacing: "-0.02em"
   title:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontFamily: "Noto Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: "1.5rem"
     letterSpacing: "-0.01em"
   heading:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontFamily: "Noto Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 600
     lineHeight: "1.375rem"
   subtitle:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontFamily: "Noto Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
     lineHeight: "1.5rem"
     letterSpacing: "-0.005em"
   section:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontFamily: "Noto Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: "1.25rem"
   body:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontFamily: "Noto Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
   field:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontFamily: "Noto Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: "1.25rem"
   label:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontFamily: "Noto Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: "1rem"
   meta:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontFamily: "Noto Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: "1rem"
@@ -191,7 +191,7 @@ Ferramenta de segurança operacional com fundo claro, cartões brancos, bordas s
 A densidade é de produto operacional: escala tipográfica fixa em rem, grade de 4 px, uma moldura de página única encostada à esquerda, quatro modelos de tela e nenhum outro. Hierarquia vem de estrutura (h1 → h2 → h3, linhas com divisória, painel lateral) e não de texto explicativo ou decoração. Tema claro.
 
 **Key Characteristics:**
-- Fundo slate-50 `#F8FAFC`, cartões brancos, tinta slate-900 `#0F172A`, ações indigo-600 `#4F46E5` (hover indigo-700 `#4338CA`), seleção indigo-50 `#EEF2FF` com texto indigo-700; a planta troca a marca escolhendo um template (Indigo, Azul, Verde, Vermelho, Preto).
+- Fundo slate-50 `#F8FAFC`, cartões brancos, tinta slate-900 `#0F172A`, ações no azul da marca `#1559CC` (hover 85% com preto), seleção azul suave (9%) com texto azul escuro; a planta troca a marca escolhendo um template (Azul, Esmeralda, Índigo, Uva, Laranja, Vermelho) e pode dar ao botão primário uma cor própria (SPEC 022).
 - Cinco tons de estado, sempre acompanhados de ícone ou palavra.
 - Moldura de 72rem encostada à esquerda, título na mesma borda em todas as telas.
 - Uma primária preenchida por região; destrutivo nunca no lugar da primária.
@@ -515,6 +515,8 @@ Login conserva os modos anunciados pelo servidor, erros, inatividade e autentica
 
 ## Navegação SGI-16 (23/11/2026)
 
+> Substituída em parte pela revisão de UI/UX (SPEC 022, abaixo): grupos, Identidade visual e breadcrumb.
+
 Extensão SGI-11A/07/08: `Identidade visual` em Configuração (`modelos`), `Grupos SGI` e `Perfis de acesso` na seção Acesso (SPEC 002; Grupos só com `cadastro`, Perfis em Consultas para quem não o tem) e `Delegações` em Governança para consulta própria (gestão só `cadastro`). As telas usam Page/PageHeader, estados de erro/carregamento e confirmação do servidor. Identidade tem prévia local, paletas, PNG e restauração confirmada; grupos têm editor de membros; delegações mostram representação e vigência, criam e revogam por formulário. Assinatura, histórico visual e folha impressa identificam o representado preservando o ator real. A cor do estado da PT não é personalizada pelo editor.
 
 `core/navigation.ts` é a política única de destinos: Operação sempre disponível à conta autenticada; Ativos em Cadastros com `cadastro`; Usuários (`#pessoas`, SPEC 007) em Acesso com `cadastro`; Modelos em Configuração com `modelos`; Catálogos (tipos e listas, SPEC 005) em Configuração com `cadastro`; Auditoria em Governança e sistema com `auditoria`. Cada referência sem grant de gestão permanece em Consultas, conforme sua leitura já autorizada. Nenhum grupo vazio, duplicação ou link para módulo não implementado.
@@ -746,3 +748,18 @@ A tela **Pessoas** vira **Acesso › Usuários**, no formato da tela Usuários d
 - **Tons** (sempre pelos de `Status`, nunca cor solta): a conferir = atenção; confirmado que impede = impedimento; sem alerta, não procede e não verificável = neutro; falha do serviço = atenção, com saída ("Tentar de novo" ou "Seguir sem análise").
 - **Foto:** botões de 44 px, uma ação por vez; a cópia para análise é reduzida no aparelho, o original é a evidência. Folha impressa mostra o resultado em palavras (`PRINT_WORD`), sem cor.
 - **Módulo isolado** (`src/features/visual-analysis`): só o `index.ts` é importado pelo resto do app; rótulos, limites e políticas padrão vêm do catálogo do servidor, nunca do fornecedor.
+
+## Revisão de UI/UX (SPEC 022, 01/12/2026)
+
+Vale sobre as seções anteriores onde houver diferença.
+
+- **Fundamentos:** fonte **Noto Sans**, embutida no app (`@fontsource-variable/noto-sans`; nunca de um site externo, a política de segurança só aceita fontes do próprio site). Uma planta com fonte própria no tema continua mandando (`--app-font`). Azul da marca `#1559cc` como padrão; `--primary-hover`, `--primary-soft`, `--primary-soft-foreground` e `--ring` derivam dele. Escala de raios 4/6/8/12/16 px; `type-subtitle` 18 px; `type-th` 11 px. Rolagem fina sem calha reservada.
+- **Moldura:** `Page` fluido com largura máxima (`size` full 90rem ou narrow 60rem); `PageHeader` em faixa de largura total e com o **ícone da tela** (o mesmo do menu, `NAV.<tela>.icon`) em toda tela do menu.
+- **Barra lateral** (`AppSidebar` sobre `ui/side-nav`): logo "Permit One" no topo (completo aberto, símbolo recolhido) e, abaixo, o **bloco da empresa**, que abre **Configurações da empresa** (`#empresa`, onde mora a Identidade visual; `#identidade` é apelido). Grupos na ordem Operação, **Configuração** (Ativos, Modelos, Catálogos, Integrações), **Acesso** (Grupos, Usuários, Perfis), Governança (Delegações, Auditoria). "Gestão de Ativos" passa a se chamar **Ativos**. No celular, a barra abre como folha.
+- **Barra superior:** sem o nome da seção no breadcrumb (seção não é destino). Cada migalha trunca com reticências e mostra o nome inteiro em dica só quando corta; Modelos aprofunda até "Versão N" (`#modelos/<id>/<versão>`). Abaixo de `md` a trilha some e a seta de voltar do `PageHeader` cumpre o papel. Selo **"Demonstração"** quando os dados estão em memória ou a instalação deixa trocar de pessoa sem senha.
+- **Entrada:** o cartão mostra a **marca da planta** (logotipo ou símbolo, nome do tema) e "Gestão de permissões de trabalho"; o produto ("Permit One", com o símbolo) assina discreto no rodapé do cartão, ao lado do endereço.
+- **Tabelas (`DataTable` + `ListToolbar`):** filtros com "Todos", paginação sempre visível, a linha inteira abre o registro (chevron no hover, focável), `EmptyState` padrão.
+- **Modelo:** a versão abre com faixa de resumo e abas; o Fluxo somente leitura é uma lista vertical por etapa; Testar mostra o progresso por etapa e o "Resumo (JSON)".
+- **Novos primitivos `ui/`:** `chip`, `segmented`, `side-nav`, `search-field`, `progress`, `radio-group`, `permit-one-logo`. Catálogo vivo no Storybook (`npm run storybook`; `stories/`).
+- **Idiomas:** os textos passam por `useT()` (`core/i18n`, pt-BR é a fonte; inglês cai no pt quando falta). O **seletor de idioma fica desligado** (`LANGUAGE_SWITCH = false`) até a tradução cobrir verificação visual, mensagens das regras do servidor e folha impressa; desligado, o app sempre abre em pt-BR. Texto novo de tela entra no dicionário, não solto no componente.
+- **Identidade visual da empresa:** imagem de logo/símbolo é nome de arquivo do tema ou da API; endereço externo (`http(s)`, `//host`) nunca é usado. Imagem embutida (`data:image/…`) e asset empacotado (`/…`) só no modo demonstração.

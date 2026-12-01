@@ -1,0 +1,44 @@
+import { Meta } from "@storybook/addon-docs/blocks"
+
+<Meta title="Introduction" />
+
+# SGI Forces · Design System do PTW
+
+Este Storybook documenta o design system do **PTW in a Box**: o mesmo que roda no app, não uma cópia.
+As stories importam os **componentes e tokens reais** (`src/index.css`, `@/components/*`) pelo alias `@`,
+então o que você vê aqui é exatamente o que a tela mostra.
+
+## Fonte única
+
+- **`DESIGN.md`** (na raiz do repositório) é a fonte da verdade em prosa: cores, tipografia, layout,
+  componentes, o que fazer e evitar.
+- **`src/index.css`** carrega os tokens: a escala `type-*`, as cores, elevação, movimento e a impressão.
+- O lint confere as camadas; as stories só **mostram**. Nenhuma regra de negócio vive aqui.
+
+Mantenha os dois lados iguais: mudou o token no `index.css`, a story reflete sozinha; mudou a regra,
+atualize o `DESIGN.md`.
+
+## Como ler
+
+- **Fundamentos**: Tipografia, Cores, Elevação/raios e Movimento (os tokens crus do DS).
+- **Componentes**: Button, Badge, Status e afins, com a tabela de props (aba *Docs*) e a verificação
+  de acessibilidade (aba *Accessibility*).
+
+Use o seletor **Tema** na barra de ferramentas para alternar claro/escuro, é o mesmo mecanismo do app
+(`data-theme` no `:root`).
+
+## Hierarquia tipográfica
+
+Tudo nasce do corpo (**`type-body` = 14px**) e cresce/decresce a partir dele. Nenhuma tela escreve
+tamanho de fonte solto: usa um papel (`type-page`, `type-title`, `type-heading`, …). Ver *Fundamentos → Tipografia*.
+
+## Cor de estado (regra)
+
+Verde = concluído · azul = pendente/sua vez · âmbar = atenção · vermelho = falhou/bloqueado/parado ·
+cinza = aguardando/sem destaque. **Nunca só cor:** sempre com ícone ou palavra. As cores de estado são
+**fixas**, não entram no tema da planta. Ver *Componentes → Status*.
+
+## Tema da planta
+
+Nome, logotipo, símbolo, três cores de marca e a fonte são trocáveis por `ptw-server/tema/tema.json`
+(`core/brand.ts`), sem reconstruir. A marca muda a cor primária da interface; as **cores de estado não**.

@@ -1746,6 +1746,8 @@ export interface components {
                 brand: string;
                 canvas: string;
                 ink: string;
+                /** @description Cor própria do botão primário (opcional); ausente, o botão usa `brand` (SPEC 022). */
+                button?: string;
             };
             font: {
                 family: string;

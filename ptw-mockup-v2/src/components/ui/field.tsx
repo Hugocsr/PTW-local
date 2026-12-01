@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import { CircleAlertIcon } from "lucide-react"
 
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
@@ -113,6 +114,19 @@ function FieldLabel({
   )
 }
 
+function FieldRequired({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="field-required"
+      aria-hidden="true"
+      className={cn("-ml-1.5 font-normal text-destructive", className)}
+      {...props}
+    >
+      *
+    </span>
+  )
+}
+
 function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -131,7 +145,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="field-description"
       className={cn(
-        "text-left text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+        "text-left text-xs leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
         "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className
@@ -214,10 +228,11 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-sm font-normal text-destructive", className)}
+      className={cn("flex items-start gap-1.5 text-xs font-normal text-destructive", className)}
       {...props}
     >
-      {content}
+      <CircleAlertIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+      <span className="min-w-0">{content}</span>
     </div>
   )
 }
@@ -225,6 +240,7 @@ function FieldError({
 export {
   Field,
   FieldLabel,
+  FieldRequired,
   FieldDescription,
   FieldError,
   FieldGroup,

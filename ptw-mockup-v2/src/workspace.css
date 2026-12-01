@@ -4,12 +4,12 @@
   .app-shell { --sidebar-width: 16rem; }
   .app-shell main { scroll-margin-top: 5rem; }
   .app-page-header { padding-bottom: 0.25rem; }
-  /* Card: branco, borda slate-200, raio 8px, shadow-sm, padding 20px. */
+  /* Card: branco, borda slate-200, raio 8px, shadow-sm, padding 32px. */
   .app-list-panel {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--card);
-    padding: 1.25rem;
+    padding: 2rem;
     box-shadow: var(--shadow-elev-2);
   }
   /* Tabela: cabeçalho em caixa alta sobre slate-50, linhas separadas por borda fina. */

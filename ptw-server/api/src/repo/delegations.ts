@@ -37,7 +37,7 @@ export async function updateDelegation(tx: Tx, id: string, rev: number, d: Deleg
   const rows = await tx<{ revision: number }[]>`select revision from ptw.delegation where unit_id=ptw.current_unit() and id=${id}::uuid for update`
   if (!rows[0]) throw pta.notFound()
   if (rows[0].revision !== rev) throw pta.staleRevision(rows[0].revision)
-  await tx`update ptw.delegation set slot_id=${d.slotId}::uuid,delegate_id=${d.delegateId}::uuid,scope_location_id=${d.scopeLocationId}::uuid,
+  await tx`update ptw.delegation set slot_id=${d.slotId}::uuid,delegator_id=${d.delegatorId}::uuid,delegate_id=${d.delegateId}::uuid,scope_location_id=${d.scopeLocationId}::uuid,
       starts_at=${d.startsAt}::timestamptz,ends_at=${d.endsAt}::timestamptz,reason=${d.reason.trim()}::text
     where unit_id=ptw.current_unit() and id=${id}::uuid`
   const result = (await listDelegations(tx, true)).find((x) => x.id === id)

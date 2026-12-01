@@ -2069,6 +2069,7 @@ components:
             brand: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
             canvas: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
             ink: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+            button: { type: string, pattern: '^#[0-9a-fA-F]{6}$', description: "Cor própria do botão primário (opcional); ausente, o botão usa `brand` (SPEC 022)." }
         font:
           type: object
           additionalProperties: false

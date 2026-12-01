@@ -52,3 +52,20 @@ it("PNG aceita imagem decodificada pelo navegador e recusa conteúdo ativo, CRC 
   const broken = Buffer.from(bytes); broken[40] = broken[40]! ^ 1
   expect(() => brandPng(broken.toString("base64"))).toThrow()
 })
+
+it("cor própria do botão é aceita pelo contrato; logo externo e protocolo-relativo nunca (SPEC 022)", async () => {
+  const t = await start(), s = await t.login()
+  const brand = { ...DEFAULT_BRAND, colors: { ...DEFAULT_BRAND.colors, button: "#0b3a8a" } }
+  let saved: unknown = null
+  t.driver.on(/select brand, revision, updated_at/, () => [saved === null
+    ? { brand: null, revision: 2, updated_at: "2026-11-23T12:00:00Z", updated_by: null }
+    : { brand: saved, revision: 3, updated_at: "2026-12-01T12:00:00Z", updated_by: null }])
+  t.driver.on(/insert into ptw\.appearance /, (params) => { saved = JSON.parse(String(params.find((p) => typeof p === "string" && p.startsWith("{")))); return [] })
+  const ok = await t.app.inject({ method: "PUT", url: "/api/v1/appearance", headers: { ...s.headers, "if-match": '"2"' }, payload: { brand } })
+  expect(ok.statusCode, ok.body).toBe(200)
+  expect(saved).toMatchObject({ colors: { button: "#0b3a8a" } })
+  for (const logo of ["https://example.com/a.png", "//example.com/a.png", "data:image/png;base64,AAAA"]) {
+    const r = await t.app.inject({ method: "PUT", url: "/api/v1/appearance", headers: { ...s.headers, "if-match": '"3"' }, payload: { brand: { ...DEFAULT_BRAND, logo } } })
+    expect(r.statusCode, `${logo}: ${r.body}`).toBe(400)
+  }
+})

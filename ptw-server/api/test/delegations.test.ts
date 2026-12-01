@@ -207,7 +207,7 @@ describe.skipIf(!HAS_DB)("com banco: Delegações do SGI (mandato geral, escopo 
 
   const edit = (d: { id: string; revision: number }, body: Record<string, unknown>, who: Who = "ana") =>
     call(who, "PUT", `/delegations/${d.id}`, body, { "if-match": `"${d.revision}"`, "idempotency-key": crypto.randomUUID() })
-  const fields = (d: Record<string, unknown>) => ({ slotId: d.slotId, delegateId: d.delegateId, scopeLocationId: d.scopeLocationId, startsAt: d.startsAt, endsAt: d.endsAt, reason: d.reason })
+  const fields = (d: Record<string, unknown>) => ({ slotId: d.slotId, delegatorId: d.delegatorId, delegateId: d.delegateId, scopeLocationId: d.scopeLocationId, startsAt: d.startsAt, endsAt: d.endsAt, reason: d.reason })
 
   it("CT-07 SPEC 003: agendada é editada (delegado, período, observação) e a edição é auditada", async () => {
     const r = await create(mandate({ delegateId: P.marina, startsAt: at(200), endsAt: at(230), reason: "Recesso" }))
@@ -220,6 +220,9 @@ describe.skipIf(!HAS_DB)("com banco: Delegações do SGI (mandato geral, escopo 
     // Regras de novo: Rafael sem escopo (todas as plantas) é recusado; mais de 7 dias também.
     expect((await edit(e.json(), { ...fields(e.json()), scopeLocationId: null })).status).toBe(422)
     expect((await edit(e.json(), { ...fields(e.json()), endsAt: at(200 + 24 * 7 + 1) })).status).toBe(422)
+    // Novo delegante também passa pelas regras: Marina não é aprovadora nominal neste modelo; Rafael não pode delegar a si mesmo.
+    expect((await edit(e.json(), { ...fields(e.json()), delegatorId: P.marina })).status).toBe(422)
+    expect((await edit(e.json(), { ...fields(e.json()), delegatorId: P.rafael })).status).toBe(422)
     expect((await revoke(e.json())).status).toBe(200)
   })
 

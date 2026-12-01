@@ -7,7 +7,7 @@
 export const NAVIGATION_VIEWS = ["dashboard", "solicitacoes", "ativos", "grupos", "pessoas", "perfis", "modelos", "catalogos", "identidade", "delegacoes", "integracoes", "auditoria"] as const
 export type NavigationView = typeof NAVIGATION_VIEWS[number]
 export interface NavigationAccess { canEditRegistry: boolean; canEditModels: boolean; canAudit: boolean; canExport: boolean }
-export const NAVIGATION_GROUPS = ["operation", "registry", "access", "configuration", "governance", "reference"] as const
+export const NAVIGATION_GROUPS = ["operation", "registry", "configuration", "access", "governance", "reference"] as const
 export type NavigationGroup = typeof NAVIGATION_GROUPS[number]
 export interface NavigationSection { group: NavigationGroup; views: NavigationView[] }
 
@@ -17,7 +17,8 @@ export function canReadView(view: NavigationView, access: NavigationAccess): boo
     case "dashboard": case "solicitacoes":
     case "ativos": case "pessoas": case "perfis": case "modelos": case "catalogos": return true
     case "auditoria": return access.canAudit
-    case "identidade": return access.canEditModels
+    // Identidade visual deixa de ser item de menu: abre pela empresa no topo da sidebar (#empresa).
+    case "identidade": return false
     case "grupos": return access.canEditRegistry
     case "delegacoes": return true
     case "integracoes": return access.canEditRegistry
@@ -30,7 +31,8 @@ export function navigationGroup(view: NavigationView, access: NavigationAccess):
   if (!canReadView(view, access)) return null
   switch (view) {
     case "dashboard": case "solicitacoes": return "operation"
-    case "ativos": return access.canEditRegistry ? "registry" : "reference"
+    // Ativos, Modelos, Catálogos e Integrações ficam juntos em Configuração.
+    case "ativos": return access.canEditRegistry ? "configuration" : "reference"
     case "pessoas": case "perfis": return access.canEditRegistry ? "access" : "reference"
     case "modelos": return access.canEditModels ? "configuration" : "reference"
     case "catalogos": return access.canEditRegistry ? "configuration" : "reference"

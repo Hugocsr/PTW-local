@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 import { formatNumberField, parseNumberText } from "@/core/form"
 import { cn } from "@/lib/utils"
 import { TONE_TEXT } from "@/components/shell/Status"
+import { useT } from "@/components/shell/i18n"
 
 /**
  * A number typed as it is read ("18" is 18, "20,9" is 20,9; "," or "." separates the decimals). While
@@ -19,6 +20,7 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, inv
   /** Ids of the lines that explain the field (allowed range, out-of-range message). */
   describedBy?: string; className?: string
 }) {
+  const { t } = useT()
   const unitId = useId()
   const noteId = useId()
   // What is on screen while the field is being typed in; null when it just shows the saved value.
@@ -30,7 +32,7 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, inv
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
       <div className="flex min-w-0 items-center gap-2">
         {negative && (
-          <Button type="button" variant="outline" size="icon" className="size-11 shrink-0 md:size-9" aria-label="Trocar o sinal"
+          <Button type="button" variant="outline" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("ni.flipSign")}
             disabled={value === undefined || value === 0} onClick={() => { if (value !== undefined) { setDraft(null); setProblem(null); onChange(-value) } }}>±</Button>
         )}
         <Input id={id} value={draft ?? saved} inputMode="decimal" autoComplete="off" aria-label={label} aria-invalid={invalid || !!problem}

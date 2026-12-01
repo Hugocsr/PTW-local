@@ -17,6 +17,7 @@ import { initials, useRegistry } from "@/registry/store"
 import { byId } from "@/core/indexes"
 import { usePermits } from "@/permit/store"
 import { NAV, type ViewKey } from "@/components/shell/nav"
+import { useT } from "@/components/shell/i18n"
 import { backTarget, goBack } from "@/components/work/nav"
 import { permitName } from "@/core/permitFormat"
 import { PageHeader as ShellPageHeader } from "@/components/shell/Page"
@@ -54,25 +55,26 @@ export function useSettledSave(save: (v: string) => void, ms = 1500) {
 /* ---------- exceptions only: nothing is shown for the normal case ---------- */
 
 export function Flags({ origin, status, compact = false }: { origin: Origin; status: Status; compact?: boolean }) {
+  const { t } = useT()
   const review = status === "em_revisao" || origin === "sugerida"
   if (compact) {
     return (
       <>
         {origin === "ad" && (
           <Tooltip>
-            <TooltipTrigger asChild><NetworkIcon role="img" aria-label="Do diretório" className="size-3.5 shrink-0 text-muted-foreground" /></TooltipTrigger>
-            <TooltipContent>Do diretório. Somente leitura.</TooltipContent>
+            <TooltipTrigger asChild><NetworkIcon role="img" aria-label={t("cm.fromDir")} className="size-3.5 shrink-0 text-muted-foreground" /></TooltipTrigger>
+            <TooltipContent>{t("cm.fromDirRead")}</TooltipContent>
           </Tooltip>
         )}
         {review && (
           /* Words, not a bare dot: a tooltip never opens on touch. */
           <span className={cn("inline-flex shrink-0 items-center gap-1 type-meta whitespace-nowrap", TONE_TEXT.attention)}>
-            <CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />{origin === "sugerida" ? "Sugerido" : "Revisar"}
+            <CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />{origin === "sugerida" ? t("cm.suggested") : t("cm.review")}
           </span>
         )}
         {status === "inativo" && (
           <span className={cn("inline-flex shrink-0 items-center gap-1 type-meta whitespace-nowrap", TONE_TEXT.neutral)}>
-            <CircleSlashIcon className="size-3.5 shrink-0" aria-hidden />Inativo
+            <CircleSlashIcon className="size-3.5 shrink-0" aria-hidden />{t("cm.inactive")}
           </span>
         )}
       </>
@@ -85,12 +87,12 @@ export function Flags({ origin, status, compact = false }: { origin: Origin; sta
           <TooltipTrigger asChild>
             <Badge variant="secondary"><NetworkIcon data-icon="inline-start" />AD</Badge>
           </TooltipTrigger>
-          <TooltipContent>Sincronizado do diretório. Somente leitura aqui.</TooltipContent>
+          <TooltipContent>{t("cm.syncedFromDir")}</TooltipContent>
         </Tooltip>
       )}
       {origin === "csv" && <Badge variant="outline">CSV</Badge>}
-      {review && <StatusBadge tone="attention" icon={CircleAlertIcon}>{origin === "sugerida" ? "Sugerido" : "Revisar"}</StatusBadge>}
-      {status === "inativo" && <StatusBadge tone="neutral" icon={CircleSlashIcon}>Inativo</StatusBadge>}
+      {review && <StatusBadge tone="attention" icon={CircleAlertIcon}>{origin === "sugerida" ? t("cm.suggested") : t("cm.review")}</StatusBadge>}
+      {status === "inativo" && <StatusBadge tone="neutral" icon={CircleSlashIcon}>{t("cm.inactive")}</StatusBadge>}
     </>
   )
 }
@@ -107,6 +109,7 @@ type Tone = "box" | "well"
 export function Section({
   title, mode = "edit", tone = "box", action, children, className,
 }: { className?: string; title: string; icon?: LucideIcon; mode?: Mode; tone?: Tone; action?: ReactNode; children: ReactNode }) {
+  const { t } = useT()
   return (
     <section className={cn("overflow-hidden rounded-lg", className, tone === "well" ? (mode === "locked" ? "bg-surface-fixed" : "bg-surface-well") : "border", tone === "box" && mode === "locked" && "bg-muted/40")}>
       <header className={cn("flex min-h-11 flex-wrap items-center gap-2 px-3 py-1.5", tone === "box" && "border-b", tone === "box" && mode === "locked" && "bg-muted/60")}>
@@ -115,9 +118,9 @@ export function Section({
           {mode === "locked" && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="outline"><LockIcon data-icon="inline-start" />Leitura</Badge>
+                <Badge variant="outline"><LockIcon data-icon="inline-start" />{t("cm.readOnly")}</Badge>
               </TooltipTrigger>
-              <TooltipContent>Vem do diretório. Edite lá.</TooltipContent>
+              <TooltipContent>{t("cm.fromDirEditThere")}</TooltipContent>
             </Tooltip>
           )}
           {mode === "edit" && action}
@@ -129,6 +132,7 @@ export function Section({
 }
 
 export function KV({ rows }: { rows: { k: string; v: ReactNode; hint?: string }[] }) {
+  const { t } = useT()
   return (
     <dl className="grid grid-cols-[6.5rem_1fr] gap-x-4 gap-y-2.5 p-3 type-body">
       {rows.map((r) => (
@@ -137,7 +141,7 @@ export function KV({ rows }: { rows: { k: string; v: ReactNode; hint?: string }[
             {r.hint ? (
               <Tooltip>
                 <TooltipTrigger asChild><span className="inline-flex cursor-help items-center gap-1">{r.k}<InfoIcon className="size-3 text-muted-foreground" aria-hidden /></span></TooltipTrigger>
-                <TooltipContent>Campo no AD: {r.hint}</TooltipContent>
+                <TooltipContent>{t("cm.adField", { hint: r.hint })}</TooltipContent>
               </Tooltip>
             ) : r.k}
           </dt>
@@ -179,13 +183,14 @@ export { TYPE_ICON, assetIcon, locationIcon }
 
 /** The type's icon as a button; opens a grid of icons. The line on top names the icon under the pointer or focus. */
 export function TypeIconPicker({ type, family, disabled, onPick }: { type: TypeDef; family: "locationTypes" | "assetTypes"; disabled?: boolean; onPick: (key: TypeIconKey) => void }) {
+  const { t } = useT()
   const current = typeIconKey(type, family)
   const [hover, setHover] = useState<TypeIconKey | null>(null)
   const Icon = TYPE_ICON[current]
   return (
     <Popover onOpenChange={() => setHover(null)}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="icon" className="size-11 self-start md:size-9" disabled={disabled} aria-label={`Ícone de ${type.label}: ${TYPE_ICON_LABEL[current]}. Trocar`}>
+        <Button variant="outline" size="icon" className="size-11 self-start md:size-9" disabled={disabled} aria-label={t("cm.iconOf", { label: type.label, icon: TYPE_ICON_LABEL[current] })}>
           <Icon />
         </Button>
       </PopoverTrigger>
@@ -230,7 +235,7 @@ export function useReveal() {
  * Removing something that holds content (a stage with sections, a section with items, a version, a
  * list) asks first, naming what goes with it. Loose items (a line, an option) are removed at once.
  */
-export function ConfirmRemove({ what, detail, onConfirm, label = "Remover", iconOnly = true, disabled }: {
+export function ConfirmRemove({ what, detail, onConfirm, label, iconOnly = true, disabled }: {
   what: string
   detail?: string
   onConfirm: () => void
@@ -238,17 +243,19 @@ export function ConfirmRemove({ what, detail, onConfirm, label = "Remover", icon
   iconOnly?: boolean
   disabled?: boolean
 }) {
+  const { t } = useT()
+  const lbl = label ?? t("common.remove")
   return (
     <Popover>
       <PopoverTrigger asChild>
         {iconOnly
-          ? <Button variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={`${label} ${what}`} disabled={disabled}><Trash2Icon /></Button>
-          : <Button variant="ghost" className="min-h-11 md:min-h-9" disabled={disabled}><Trash2Icon data-icon="inline-start" />{label}</Button>}
+          ? <Button variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={`${lbl} ${what}`} disabled={disabled}><Trash2Icon /></Button>
+          : <Button variant="ghost" className="min-h-11 md:min-h-9" disabled={disabled}><Trash2Icon data-icon="inline-start" />{lbl}</Button>}
       </PopoverTrigger>
       <PopoverContent collisionPadding={16} className="flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-2">
-        <span className="type-body">{label} “{what}”?</span>
+        <span className="type-body">{lbl} “{what}”?</span>
         {detail && <span className="type-meta">{detail}</span>}
-        <Button variant="destructive" className="min-h-11 md:min-h-9" onClick={onConfirm}>{label}</Button>
+        <Button variant="destructive" className="min-h-11 md:min-h-9" onClick={onConfirm}>{lbl}</Button>
       </PopoverContent>
     </Popover>
   )
@@ -282,13 +289,14 @@ export function ToggleField({ label, checked, onChange, disabled, small }: { lab
 
 /** A number with − and +, its label always visible. */
 export function Stepper({ label, value, min = 1, max, onChange, suffix = "" }: { label: string; value: number; min?: number; max?: number; onChange: (n: number) => void; suffix?: string }) {
+  const { t } = useT()
   return (
     <div className="flex min-h-11 items-center gap-3 md:min-h-9">
       <span className="type-field">{label}</span>
       <div className="flex items-center rounded-md border border-input" role="group" aria-label={label}>
-        <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Menos: ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}><MinusIcon /></Button>
+        <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("cm.less", { label })} disabled={value <= min} onClick={() => onChange(value - 1)}><MinusIcon /></Button>
         <span className="min-w-8 text-center type-body tabular-nums">{value}{suffix}</span>
-        <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Mais: ${label}`} disabled={max !== undefined && value >= max} onClick={() => onChange(value + 1)}><PlusIcon /></Button>
+        <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("cm.more", { label })} disabled={max !== undefined && value >= max} onClick={() => onChange(value + 1)}><PlusIcon /></Button>
       </div>
     </div>
   )
@@ -327,6 +335,7 @@ export function DetailHeader({ title, media, meta, badges, size = "item", mono }
  */
 export function useRecordBack(fallback: "ativos" | "locais" | "pessoas") {
   const home: ViewKey = fallback === "locais" ? "ativos" : fallback
+  const { t } = useT()
   const { state } = useRegistry()
   const { permits } = usePermits()
   const [head, id] = backTarget(fallback).split("/")
@@ -336,7 +345,7 @@ export function useRecordBack(fallback: "ativos" | "locais" | "pessoas") {
   else if (head === "local" && id) text = byId(state.locations, id)?.name ?? text
   else if (head === "locais" && id) text = byId(state.locations, id)?.name ?? text
   else if (head === "pessoas" && id) text = byId(state.people, id)?.name ?? text
-  else if (head === "pt" && id) { const p = byId(permits, id); text = p ? permitName(p) : "PT" }
+  else if (head === "pt" && id) { const p = byId(permits, id); text = p ? permitName(p) : t("permit.label") }
   else if (head in NAV) text = NAV[head as ViewKey].title
   return { label: text, onClick: () => goBack(fallback) }
 }

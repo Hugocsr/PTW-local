@@ -145,3 +145,30 @@ export function selectionPath(locs: readonly Location[], assets: readonly Asset[
   const where = top?.locationIds[0]
   return [...(where ? locationChain(locs, where) : []), ...chain.slice(0, -1)]
 }
+
+/**
+ * The labeled path to a node as the tree nests it, for a breadcrumb that follows the tree: the node's
+ * own location chain, then the "é parte de" parents that sit in that same location (the ones the tree
+ * nests under it), then the node itself. A part-of parent in another location is left out, exactly as the
+ * tree leaves it out (there the node is a root of its own location). Each crumb is a real tree node.
+ */
+export function selectionCrumbs(locs: readonly Location[], assets: readonly Asset[], parents: ReadonlyMap<string, string>, id: string | null): { id: string; label: string }[] {
+  const label = (nid: string) => locs.find((l) => l.id === nid)?.name ?? assets.find((a) => a.id === nid)?.name ?? "—"
+  if (!id) return []
+  if (locs.some((l) => l.id === id)) return locationChain(locs, id).map((x) => ({ id: x, label: label(x) }))
+  const asset = assets.find((a) => a.id === id)
+  if (!asset) return []
+  const locId = asset.locationIds[0]
+  const eq: string[] = []
+  const seen = new Set<string>([asset.id])
+  let cur = parents.get(asset.id)
+  while (cur && !seen.has(cur)) {
+    seen.add(cur)
+    const parent = assets.find((a) => a.id === cur)
+    if (!parent || !locId || !parent.locationIds.includes(locId)) break
+    eq.unshift(cur)
+    cur = parents.get(cur)
+  }
+  const ids = [...(locId ? locationChain(locs, locId) : []), ...eq, asset.id]
+  return ids.map((x) => ({ id: x, label: label(x) }))
+}

@@ -4,6 +4,7 @@ import { InfoIcon, LoaderCircleIcon, PlugZapIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Page, PageHeader } from "@/components/shell/Page"
+import { NAV } from "@/components/shell/nav"
 import { StatusBadge } from "@/components/shell/Status"
 import { useClient } from "./host"
 import { resetCatalogs } from "./store"
@@ -40,11 +41,11 @@ export function IntegrationsPage() {
     if (after) setTested(after(r.data))
   }
 
-  if (!st) return <Page><PageHeader title="Integrações" />{error ? <p className="type-body" role="alert">{error}</p> : <p className="type-meta" role="status">Carregando…</p>}</Page>
+  if (!st) return <Page><PageHeader icon={NAV.integracoes.icon} title="Integrações" />{error ? <p className="type-body" role="alert">{error}</p> : <p className="type-meta" role="status">Carregando…</p>}</Page>
   const sit = SITUATION[st.situation]
   return (
     <Page>
-      <PageHeader title="Integrações" />
+      <PageHeader icon={NAV.integracoes.icon} title="Integrações" />
       <section aria-labelledby="int-visao" className="flex max-w-2xl flex-col gap-4 rounded-lg border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="int-visao" className="type-heading flex items-center gap-2"><PlugZapIcon className="size-4" aria-hidden />{st.provider?.label ?? "Verificação visual por foto"} · Painéis elétricos</h2>

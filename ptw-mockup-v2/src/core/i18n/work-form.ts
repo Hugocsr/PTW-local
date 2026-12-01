@@ -1,0 +1,91 @@
+import type { Dict } from "./types"
+
+/** Stage rail, stage card and the permit's Formulário tab (filling, signatures, eligibility lines). */
+export const workFormDict: Dict = {
+  pt: {
+    // Stage rail (StageRail).
+    "stage.railAria": "Etapas da PT",
+    "stage.ofTotal": "Etapa {n} de {total}",
+    "stage.status.done": "concluída",
+    "stage.status.now": "em andamento",
+    "stage.status.skipped": "não feita",
+    "stage.status.future": "ainda não chegou",
+
+    // Stage card badges and sections (StageCard).
+    "stage.blocked": "Bloqueada",
+    "stage.badge.blocked": "bloqueada",
+    "stage.done": "Concluída",
+    "stage.inProgress": "Em andamento",
+    "stage.notDone": "Não feita",
+    "stage.signatures": "Assinaturas",
+    "stage.questionOne": "pergunta",
+    "stage.questionMany": "perguntas",
+    "stage.notRequired": "Não exigida",
+    "stage.notRequiredCount": "{n} assinaturas não exigidas",
+
+    // Form tab (PermitFormTab).
+    "form.fileNotSaved": "Arquivo não guardado",
+    "form.fileNotSavedSub": "Tipo de arquivo não aceito ou sem servidor.",
+    "form.downFillVerb": "Sem servidor: preencher e {verb} voltam com o servidor.",
+    "form.cannotVerb": "Não dá para {verb}: ",
+    "form.blockedByOne": "Bloqueada por uma resposta: {item}",
+    "form.blockedByMany": "Bloqueada por {n} respostas: {item}",
+    "form.missingOne": "Falta 1 resposta",
+    "form.missingMany": "Faltam {n} respostas",
+
+    // Signatures and eligibility (StageSignatures, Waiting).
+    "permit.namedPerson": "pessoa indicada",
+    "permit.signed": "Assinado",
+    "permit.onBehalf": "Em nome de {name}",
+    "permit.delegationRegistered": "delegação registrada",
+    "permit.voided": "Anulada",
+    "permit.wait.mine": "Sua assinatura",
+    "permit.wait.none": "Ninguém pode assinar agora",
+    "permit.wait.other": "Aguardando assinatura",
+    "permit.noneEligible": "Ninguém elegível.",
+    "permit.youWord": "você",
+    "permit.byAdminDelegation": "por delegação administrativa",
+    "permit.notEligibleReasons": "não elegível: {reasons}",
+  },
+  en: {
+    "stage.railAria": "Permit stages",
+    "stage.ofTotal": "Step {n} of {total}",
+    "stage.status.done": "completed",
+    "stage.status.now": "in progress",
+    "stage.status.skipped": "not done",
+    "stage.status.future": "not reached yet",
+
+    "stage.blocked": "Blocked",
+    "stage.badge.blocked": "blocked",
+    "stage.done": "Completed",
+    "stage.inProgress": "In progress",
+    "stage.notDone": "Not done",
+    "stage.signatures": "Signatures",
+    "stage.questionOne": "question",
+    "stage.questionMany": "questions",
+    "stage.notRequired": "Not required",
+    "stage.notRequiredCount": "{n} signatures not required",
+
+    "form.fileNotSaved": "File not saved",
+    "form.fileNotSavedSub": "File type not accepted, or no server.",
+    "form.downFillVerb": "No server: filling and {verb} return with the server.",
+    "form.cannotVerb": "Cannot {verb}: ",
+    "form.blockedByOne": "Blocked by one answer: {item}",
+    "form.blockedByMany": "Blocked by {n} answers: {item}",
+    "form.missingOne": "1 answer missing",
+    "form.missingMany": "{n} answers missing",
+
+    "permit.namedPerson": "named person",
+    "permit.signed": "Signed",
+    "permit.onBehalf": "On behalf of {name}",
+    "permit.delegationRegistered": "delegation on record",
+    "permit.voided": "Voided",
+    "permit.wait.mine": "Your signature",
+    "permit.wait.none": "No one can sign now",
+    "permit.wait.other": "Awaiting signature",
+    "permit.noneEligible": "No one eligible.",
+    "permit.youWord": "you",
+    "permit.byAdminDelegation": "by administrative delegation",
+    "permit.notEligibleReasons": "not eligible: {reasons}",
+  },
+}

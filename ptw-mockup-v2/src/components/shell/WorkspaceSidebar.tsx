@@ -1,10 +1,12 @@
 import type { ReactNode } from "react"
 import { Sidebar, useSidebar } from "@/components/ui/sidebar"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { useT } from "./i18n"
 
 /** Compose the mobile drawer so closing it reliably returns focus to the external menu trigger. */
 export function WorkspaceSidebar({ children }: { children: ReactNode }) {
   const { isMobile, openMobile, setOpenMobile } = useSidebar()
+  const { t } = useT()
   if (!isMobile) return <Sidebar collapsible="icon" className="app-sidebar">{children}</Sidebar>
   return (
     <Sheet open={openMobile} onOpenChange={setOpenMobile}>
@@ -16,7 +18,7 @@ export function WorkspaceSidebar({ children }: { children: ReactNode }) {
           event.preventDefault()
           document.querySelector<HTMLButtonElement>('[data-slot="sidebar-trigger"]')?.focus()
         }}>
-        <SheetHeader className="sr-only"><SheetTitle>Menu</SheetTitle><SheetDescription>Navegação pelas telas permitidas para sua conta.</SheetDescription></SheetHeader>
+        <SheetHeader className="sr-only"><SheetTitle>{t("sidebar.menu")}</SheetTitle><SheetDescription>{t("sidebar.description")}</SheetDescription></SheetHeader>
         {children}
       </SheetContent>
     </Sheet>

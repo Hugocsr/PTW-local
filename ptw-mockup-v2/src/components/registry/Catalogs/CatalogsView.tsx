@@ -9,6 +9,7 @@ import { useSim } from "@/sim/SimProvider"
 import { navigate } from "@/components/work/nav"
 import { DownBanner } from "@/components/work/state"
 import { Page, PageHeader } from "@/components/shell/Page"
+import { NAV } from "@/components/shell/nav"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ListCatalogPanel } from "./ListCatalogPanel"
@@ -59,8 +60,8 @@ export function CatalogsView({ tab }: { tab?: string }) {
   )
 
   return (
-    <Page className="max-w-[80rem]">
-      <PageHeader title="Catálogos" meta="Valores pré-cadastrados que o sistema oferece: tipos de local, de ativo e de trabalho, cargos, relações e listas de opções dos formulários" />
+    <Page frame="80rem">
+      <PageHeader icon={NAV.catalogos.icon} title="Catálogos" meta="Valores pré-cadastrados que o sistema oferece: tipos de local, de ativo e de trabalho, cargos, relações e listas de opções dos formulários" />
       {sim.serverDown && <DownBanner now={sim.now} />}
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[21rem_minmax(0,1fr)]">
         <nav aria-label="Catálogos" className={cn("flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card shadow-(--shadow-elev-2) lg:sticky lg:top-20", opened && "max-lg:hidden")}>

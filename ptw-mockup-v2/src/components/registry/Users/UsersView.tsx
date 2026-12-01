@@ -16,6 +16,8 @@ import { useSim } from "@/sim/SimProvider"
 import { DownBanner } from "@/components/work/state"
 import { TONE_TEXT } from "@/components/shell/Status"
 import { Page, PageHeader } from "@/components/shell/Page"
+import { NAV } from "@/components/shell/nav"
+import { useT } from "@/components/shell/i18n"
 import { navigate } from "@/components/work/nav"
 import { PersonAvatar } from "../common"
 import { DataTable } from "../DataTable"
@@ -31,6 +33,7 @@ const open = (id: string) => navigate(`pessoas/${id}`)
  * cargos de uma vez. Clicar no nome abre a página da pessoa (`#pessoas/<id>`).
  */
 export function UsersView() {
+  const { t } = useT()
   const { state, upsert, now } = useRegistry()
   const sim = useSim()
   const groups = useGroups(), profiles = useProfiles()
@@ -64,46 +67,46 @@ export function UsersView() {
     if (names.length === 0) return null
     return (
       <span className="flex flex-wrap gap-x-1.5 gap-y-0.5">
-        {names.map((n, i) => <span key={n.id} className={cn(n.expired && TONE_TEXT.attention)}>{n.name}{n.expired ? " (vencido)" : ""}{i < names.length - 1 ? "," : ""}</span>)}
+        {names.map((n, i) => <span key={n.id} className={cn(n.expired && TONE_TEXT.attention)}>{n.name}{n.expired ? t("us.expiredSuffix") : ""}{i < names.length - 1 ? "," : ""}</span>)}
       </span>
     )
   }
-  const dash = <span className="text-muted-foreground">—</span>
+  const dash = <span className="text-muted-foreground">–</span>
 
   return (
     <Page>
-      <PageHeader title="Usuários" count={people.length} meta="Quem entra no PTW, com seus grupos, perfis de acesso e cargos de assinatura"
-        actions={canEdit ? { primary: { label: "Nova pessoa", icon: PlusIcon, disabled: down, onClick: () => setAdding(true) } } : undefined} />
+      <PageHeader icon={NAV.pessoas.icon} title={t("us.pageTitle")} count={people.length} meta={t("us.pageMeta")}
+        actions={canEdit ? { primary: { label: t("us.newPerson"), icon: PlusIcon, disabled: down, onClick: () => setAdding(true) } } : undefined} />
       {down && <DownBanner now={sim.now} />}
-      {canEdit && groups.error && !groupsUnavailable && <p role="alert" className="type-meta text-st-stop-fg">Perfis indisponíveis: {groups.error.message}</p>}
+      {canEdit && groups.error && !groupsUnavailable && <p role="alert" className="type-meta text-st-stop-fg">{t("us.profilesUnavailable", { msg: groups.error.message })}</p>}
       <DataTable<Person>
         rows={people}
         rowKey={(p) => p.id}
-        noun={["resultado", "resultados"]}
+        noun={[t("us.resultOne"), t("us.resultMany")]}
         pageSizes={[25, 50, 100]}
         stateKey="usuarios"
-        selectFilter={{ label: "Filtrar por planta", allLabel: "Todas as plantas", options: plants.map((l) => ({ value: l.id, label: `${l.name} (${l.code})` })), test: (p, v) => of(p).plantIds.includes(v) }}
-        filter={{ label: "Situação", options: [{ value: "ativo", label: "Ativos" }, { value: "inativo", label: "Inativos" }, { value: "sem_login", label: "Sem login" }],
+        selectFilter={{ label: t("us.filterByPlant"), allLabel: t("us.allPlants"), options: plants.map((l) => ({ value: l.id, label: `${l.name} (${l.code})` })), test: (p, v) => of(p).plantIds.includes(v) }}
+        filter={{ label: t("us.situation"), options: [{ value: "ativo", label: t("us.active") }, { value: "inativo", label: t("us.inactive") }, { value: "sem_login", label: t("us.noLogin") }],
           test: (p, v) => (v === "sem_login" ? !p.login : p.status === v) }}
-        searchLabel="Buscar por nome, login ou matrícula"
+        searchLabel={t("us.searchLabel")}
         searchText={(p) => [p.name, p.login ?? "", p.employeeId, p.company].join(" ")}
         onRowClick={(p) => open(p.id)}
         defaultSort={{ id: "name", dir: "asc" }}
-        empty={<Empty><EmptyHeader><EmptyTitle>Nenhum usuário no filtro</EmptyTitle></EmptyHeader></Empty>}
+        empty={<Empty><EmptyHeader><EmptyTitle>{t("us.emptyFilter")}</EmptyTitle></EmptyHeader></Empty>}
         columns={[
           ...(canEdit ? [{
-            id: "active", header: "Ativo", className: "w-16",
+            id: "active", header: t("us.colActive"), className: "w-16",
             cell: (p: Person) => {
               const fromAD = p.origin === "ad"
               return (
-                <span onClick={(e) => e.stopPropagation()} className="flex min-h-11 items-center" title={fromAD ? "Situação vem do AD" : undefined}>
-                  <Switch checked={p.status !== "inativo"} disabled={down || fromAD} aria-label={`${p.status === "inativo" ? "Reativar" : "Desativar"} ${p.name}`} onCheckedChange={() => setConfirm(p)} />
+                <span onClick={(e) => e.stopPropagation()} className="flex min-h-11 items-center" title={fromAD ? t("us.fromAD") : undefined}>
+                  <Switch checked={p.status !== "inativo"} disabled={down || fromAD} aria-label={p.status === "inativo" ? t("us.reactivateAria", { name: p.name }) : t("us.deactivateAria", { name: p.name })} onCheckedChange={() => setConfirm(p)} />
                 </span>
               )
             },
           }] : []),
           {
-            id: "name", header: "Usuário", className: "whitespace-normal", sort: (a, b) => a.name.localeCompare(b.name, "pt-BR"),
+            id: "name", header: t("us.colUser"), className: "whitespace-normal", sort: (a, b) => a.name.localeCompare(b.name, "pt-BR"),
             cell: (p) => {
               const acc = accountStateAt(p, sim.now)
               return (
@@ -121,14 +124,14 @@ export function UsersView() {
               )
             },
           },
-          { id: "login", header: "Login", className: "hidden md:table-cell", cell: (p) => (p.login ? <span className="type-data text-foreground/80">{p.login}</span> : <span className="type-meta">sem login</span>) },
-          { id: "plants", header: "Plantas", className: "hidden lg:table-cell", cell: (p) => plantPills(p) ?? dash },
-          { id: "profiles", header: "Perfis", className: "hidden whitespace-normal lg:table-cell", cell: (p) => profilePills(p) ?? dash },
-          { id: "roles", header: "Cargos", className: "hidden whitespace-normal xl:table-cell", cell: (p) => roleNames(p) ?? dash },
+          { id: "login", header: t("us.colLogin"), className: "hidden md:table-cell", cell: (p) => (p.login ? <span className="type-data text-foreground/80">{p.login}</span> : <span className="type-meta">{t("us.noLoginShort")}</span>) },
+          { id: "plants", header: t("us.colPlants"), className: "hidden lg:table-cell", cell: (p) => plantPills(p) ?? dash },
+          { id: "profiles", header: t("us.colProfiles"), className: "hidden whitespace-normal lg:table-cell", cell: (p) => profilePills(p) ?? dash },
+          { id: "roles", header: t("us.colRoles"), className: "hidden whitespace-normal xl:table-cell", cell: (p) => roleNames(p) ?? dash },
           ...(canEdit ? [{
-            id: "actions", header: "Ações", className: "w-20 text-center",
+            id: "actions", header: t("us.colActions"), className: "w-20 text-center",
             cell: (p: Person) => (
-              <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label={`Editar acesso de ${p.name}`} title="Editar acesso" disabled={down || (!groups.items && !groupsUnavailable)}
+              <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label={t("us.editAccessAria", { name: p.name })} title={t("us.editAccess")} disabled={down || (!groups.items && !groupsUnavailable)}
                 onClick={(e) => { e.stopPropagation(); setEditing(p) }}><UserCogIcon /></Button>
             ),
           }] : []),
@@ -140,7 +143,7 @@ export function UsersView() {
       )}
       {adding && (
         <PersonDialog existing={null} now={now()} onClose={() => setAdding(false)}
-          onSaved={async (p) => { if (!await upsert("people", p)) return; toast.success("Pessoa criada", { description: p.name }); setAdding(false); setEditing(p) }} />
+          onSaved={async (p) => { if (!await upsert("people", p)) return; toast.success(t("us.personCreated"), { description: p.name }); setAdding(false); setEditing(p) }} />
       )}
       <Dialog open={!!confirm} onOpenChange={(o) => { if (!o) setConfirm(null) }}>
         <DialogContent>
@@ -148,20 +151,18 @@ export function UsersView() {
             const off = confirm.status !== "inativo"
             return <>
               <DialogHeader>
-                <DialogTitle>{off ? `Desativar “${confirm.name}”?` : `Reativar “${confirm.name}”?`}</DialogTitle>
-                <DialogDescription>{off
-                  ? "Ela não entra mais no PTW e não pode assinar. Grupos, cargos e histórico são preservados."
-                  : "Ela volta a entrar no PTW, com os grupos e cargos que já tinha."}</DialogDescription>
+                <DialogTitle>{off ? t("us.deactivateTitle", { name: confirm.name }) : t("us.reactivateTitle", { name: confirm.name })}</DialogTitle>
+                <DialogDescription>{off ? t("us.deactivateDesc") : t("us.reactivateDesc")}</DialogDescription>
               </DialogHeader>
               <DialogFooter>
-                <Button variant="outline" className="min-h-11 md:min-h-9" onClick={() => setConfirm(null)}>Cancelar</Button>
+                <Button variant="outline" className="min-h-11 md:min-h-9" onClick={() => setConfirm(null)}>{t("common.cancel")}</Button>
                 <Button variant={off ? "stop" : "default"} className="min-h-11 md:min-h-9" disabled={down}
                   onClick={async () => {
                     const p = confirm
                     if (!await upsert("people", { ...p, status: off ? "inativo" : "ativo" })) return
-                    toast.success(off ? "Usuário desativado" : "Usuário reativado", { description: p.name })
+                    toast.success(off ? t("us.userDeactivated") : t("us.userReactivated"), { description: p.name })
                     setConfirm(null)
-                  }}>{off ? "Desativar usuário" : "Reativar usuário"}</Button>
+                  }}>{off ? t("us.deactivateUser") : t("us.reactivateUser")}</Button>
               </DialogFooter>
             </>
           })()}

@@ -6,6 +6,7 @@ import { useAssetSearch, useData, useLocationAssetCounts, useLocationAssets } fr
 import { useRegistry } from "@/registry/store"
 import type { Asset, Location } from "@/registry/types"
 import { cn } from "@/lib/utils"
+import { useT } from "@/components/shell/i18n"
 import { KIND, ProtectedIcon } from "./shared"
 
 export interface TreeSelection { kind: NodeKind; id: string }
@@ -31,6 +32,7 @@ const assetText = (a: Asset) => [a.code, a.name, ...a.aliases, attrText(a.attrs,
  * gives one page per place), so a plant with thousands of assets costs only what is open.
  */
 export function AssetTree({ query, selected, expanded, onSelect, onToggle, parents }: TreeProps) {
+  const { t } = useT()
   const { state } = useRegistry()
   const searching = query.trim().length > 0
   const skip = useCallback(() => false, [])
@@ -46,11 +48,11 @@ export function AssetTree({ query, selected, expanded, onSelect, onToggle, paren
   if (state.locations.length === 0) return null
   return (
     <div className="flex flex-col gap-1">
-      {searching && !port.whole && remote.loading && <p role="status" className="flex items-center gap-2 px-3 py-1 type-meta"><LoaderCircleIcon className="size-3.5 animate-spin" aria-hidden />Buscando equipamentos…</p>}
+      {searching && !port.whole && remote.loading && <p role="status" className="flex items-center gap-2 px-3 py-1 type-meta"><LoaderCircleIcon className="size-3.5 animate-spin" aria-hidden />{t("am.searchingEquip")}</p>}
       {plants.length === 0
-        ? <p role="status" className="px-3 py-6 text-center type-meta">Nada encontrado para “{query.trim()}”.</p>
+        ? <p role="status" className="px-3 py-6 text-center type-meta">{t("am.nothingFound", { q: query.trim() })}</p>
         : (
-          <ul role="tree" aria-label="Plantas, áreas e equipamentos" className="flex flex-col gap-0.5">
+          <ul role="tree" aria-label={t("am.treeItemsAria")} className="flex flex-col gap-0.5">
             {plants.map((p) => <LocationItem key={p.id} loc={p} depth={0} {...{ query, selected, expanded, onSelect, onToggle, parents, visible, counts: counts.counts }} />)}
           </ul>
         )}
@@ -91,14 +93,15 @@ function LocationItem({ loc, depth, counts, ...p }: ItemProps & { loc: Location;
 
 /** The equipment of one place (read now: the place is open). */
 function Equipment({ locationId, showAll, depth, ...p }: Omit<ItemProps, "depth"> & { locationId: string; showAll: boolean; depth: number }) {
+  const { t } = useT()
   const port = useData()
   const { state } = useRegistry()
   const remote = useLocationAssets(port.whole ? "" : locationId)
   const assets = port.whole ? state.assets : remote.items ?? NO_ASSETS
   const forest = useMemo(() => equipmentForest(assets, locationId, p.parents), [assets, locationId, p.parents])
   const shown = useMemo(() => (showAll ? forest : filterForest(forest, p.query)), [forest, p.query, showAll])
-  if (!port.whole && remote.loading && forest.length === 0) return <li role="none" className="py-1 type-meta" style={{ paddingLeft: `${depth * INDENT + 2.25}rem` }}>Carregando equipamentos…</li>
-  if (!port.whole && remote.error) return <li role="none" className="py-1 type-meta" style={{ paddingLeft: `${depth * INDENT + 2.25}rem` }}>Não foi possível ler os equipamentos: {remote.error.message}</li>
+  if (!port.whole && remote.loading && forest.length === 0) return <li role="none" className="py-1 type-meta" style={{ paddingLeft: `${depth * INDENT + 2.25}rem` }}>{t("am.loadingEquipments")}</li>
+  if (!port.whole && remote.error) return <li role="none" className="py-1 type-meta" style={{ paddingLeft: `${depth * INDENT + 2.25}rem` }}>{t("am.readEquipFailed", { msg: remote.error.message })}</li>
   return <>{shown.map((n) => <EquipItem key={n.asset.id} node={n} depth={depth} {...p} />)}</>
 }
 
@@ -131,12 +134,13 @@ function Row({ kind, depth, name, inactive, selected, open, canOpen, count, guar
   kind: NodeKind; depth: number; name: string; inactive: boolean; selected: boolean; open: boolean; canOpen: boolean
   count?: number; guarded?: boolean; onSelect: () => void; onToggle: () => void
 }) {
+  const { t } = useT()
   const Icon = KIND[kind].icon
   return (
     <div className={cn("group flex min-h-11 items-center gap-1 rounded-md pr-2 transition-colors motion-fast md:min-h-9",
       selected ? "bg-primary-soft" : "hover:bg-surface-canvas")} style={{ paddingLeft: `${depth * INDENT + 0.25}rem` }}>
       {canOpen
-        ? <button type="button" aria-label={open ? `Recolher ${name}` : `Expandir ${name}`} onClick={onToggle}
+        ? <button type="button" aria-label={open ? t("am.collapse", { name }) : t("am.expand", { name })} onClick={onToggle}
             className="flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-ring">
             <ChevronRightIcon className={cn("size-4 transition-transform motion-fast", open && "rotate-90")} aria-hidden />
           </button>
@@ -145,10 +149,10 @@ function Row({ kind, depth, name, inactive, selected, open, canOpen, count, guar
         className={cn("flex min-h-9 min-w-0 flex-1 items-center gap-2 text-left text-sm focus-ring", selected ? "font-semibold text-primary-hover" : "font-medium text-foreground", inactive && !selected && "text-muted-foreground")}>
         <Icon aria-hidden className={cn("size-4 shrink-0", inactive ? "text-muted-foreground" : KIND[kind].text)} />
         <span className="min-w-0 truncate" title={name}>{name}</span>
-        {inactive && <span className="sr-only"> (inativo)</span>}
+        {inactive && <span className="sr-only">{t("am.inactiveSr")}</span>}
       </button>
-      {guarded && <ProtectedIcon aria-label="Dispositivo de proteção" className="size-3.5 shrink-0 text-kind-equip" />}
-      {count !== undefined && <span className="min-w-5 shrink-0 rounded-full bg-muted px-1.5 text-center text-[0.6875rem] leading-5 font-semibold text-muted-foreground tabular-nums" aria-label={`${count} itens`}>{count}</span>}
+      {guarded && <ProtectedIcon aria-label={t("am.protectionDevice")} className="size-3.5 shrink-0 text-kind-equip" />}
+      {count !== undefined && <span className="min-w-5 shrink-0 rounded-full bg-muted px-1.5 text-center text-[0.6875rem] leading-5 font-semibold text-muted-foreground tabular-nums" aria-label={t("am.nItems", { n: count })}>{count}</span>}
     </div>
   )
 }

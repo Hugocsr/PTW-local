@@ -9,12 +9,14 @@ import { accessEvent, appendEvents, asUndoDraft, exportBaseName, exportJsonl, ex
 import { boardRows, createBoardCache } from "@/core/board"
 import { dueToExpire } from "@/core/permitView"
 import { addMinutes, DEFAULT_TZ, dayOf } from "@/core/time"
+import type { AppearanceRecord } from "@/core/appearance"
 import type { Scenario } from "@/demo/types"
 import { uuidv7 } from "@/lib/id"
 import { permitReducer, type PermitAction } from "@/permit/reducer"
 import type { PermitAttachment, PermitData } from "@/permit/types"
 import type { RegistryState } from "@/registry/types"
 import { isUndoing, settled, type Cell, type DataPort, type SessionState } from "../port"
+import { setDemoBrandOverride } from "../brand"
 import { assetLocal, auditFacetsOf, auditPageOf, auditRows, boardLocal, pageOf } from "./query"
 import { registryStep } from "./registry"
 
@@ -120,13 +122,23 @@ export function createMemoryPort(scenario: Scenario, { tz = DEFAULT_TZ, onReset 
 
   const boardCache = createBoardCache()
 
+  // Identidade visual no demo: guardada em memória, para o editor funcionar sem a API (prévia e Aplicar valem aqui).
+  const appearanceRec = box<AppearanceRecord>({ revision: 1, brand: null, updatedAt: null, updatedBy: null })
+
   return {
     mode: "memoria",
     visual: { request: async () => ({ ok: false as const, error: { code: "PTA13", message: "A análise visual exige a API persistente" }, status: 501, down: false }) },
     appearance: {
-      read: async () => ({ code: "PTA13", message: "Editor disponível somente com API persistente" }),
-      save: async () => ({ code: "PTA13", message: "Editor disponível somente com API persistente" }),
-      upload: async () => ({ code: "PTA13", message: "Editor disponível somente com API persistente" }),
+      read: async () => appearanceRec.get(),
+      save: async (brand) => {
+        const s = session.get()
+        const next: AppearanceRecord = { revision: appearanceRec.get().revision + 1, brand, updatedAt: s.now, updatedBy: s.personId }
+        appearanceRec.set(next)
+        setDemoBrandOverride(brand) // "Aplicar" vale na tela toda (loadBrand reaplica por cima da marca da planta)
+        return next
+      },
+      // Sem S3 no demo: a imagem vira um data URL, que a prévia e a barra usam direto.
+      upload: async (base64) => ({ file: `data:image/png;base64,${base64}` }),
     },
     whole: true,
     delegations: {

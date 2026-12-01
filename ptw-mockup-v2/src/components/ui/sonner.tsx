@@ -10,6 +10,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       expand
+      closeButton
       richColors
       gap={10}
       visibleToasts={4}
@@ -57,6 +58,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
           toast: "cn-toast",
           // "Desfazer" is a real target: 44 px on touch, like every other control.
           actionButton: "!min-h-11 !px-3 md:!min-h-8",
+          // Botão X para fechar o toast, sempre visível (não só no hover).
+          closeButton: "!opacity-100",
         },
       }}
       {...props}

@@ -5,6 +5,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { NumberInput } from "../NumberInput"
 import { maxWindowText } from "@/core/windowLimit"
 import { PageSection } from "@/components/shell/Page"
+import { useT } from "@/components/shell/i18n"
 import { useRegistry } from "@/registry/store"
 import { type TemplateContent } from "@/registry/types"
 import { assetIcon, locationIcon, ToggleField } from "../common"
@@ -16,30 +17,31 @@ import { PickList } from "../PickList"
 
 export function Scope({ tpl, set, disabled }: { tpl: TemplateContent; set: (patch: Partial<TemplateContent>) => void; disabled: boolean }) {
   const { state } = useRegistry()
+  const { t } = useT()
   const { locationTypes, assetTypes, workTypes } = state
   return (
     <>
-      <PageSection title="Tipos de local">
-        {disabled ? <ReadList items={locationTypes.filter((t) => tpl.locationTypeIds.includes(t.id)).map((t) => ({ id: t.id, label: t.label, icon: locationIcon(t) }))} /> : <PickList
-          ariaLabel="Tipos de local aceitos" addLabel="Tipo de local" empty="Escolha ao menos um tipo de local" invalid
-          options={locationTypes.map((t) => ({ id: t.id, label: t.label, icon: locationIcon(t) }))}
+      <PageSection title={t("ms.locationTypes")}>
+        {disabled ? <ReadList items={locationTypes.filter((lt) => tpl.locationTypeIds.includes(lt.id)).map((lt) => ({ id: lt.id, label: lt.label, icon: locationIcon(lt) }))} /> : <PickList
+          ariaLabel={t("ms.locationTypesAria")} addLabel={t("ms.addLocationType")} empty={t("ms.pickLocationType")} invalid
+          options={locationTypes.map((lt) => ({ id: lt.id, label: lt.label, icon: locationIcon(lt) }))}
           value={tpl.locationTypeIds} onChange={(v) => set({ locationTypeIds: v })}
         />}
       </PageSection>
-      <PageSection title="Tipos de ativo">
-        {disabled ? <ReadList items={assetTypes.filter((t) => tpl.assetTypeIds.includes(t.id)).map((t) => ({ id: t.id, label: t.label, icon: assetIcon(t) }))} /> : <PickList
-          ariaLabel="Tipos de ativo aceitos" addLabel="Tipo de ativo" empty="Escolha ao menos um tipo de ativo" invalid
-          options={assetTypes.map((t) => ({ id: t.id, label: t.label, icon: assetIcon(t) }))}
+      <PageSection title={t("ms.assetTypes")}>
+        {disabled ? <ReadList items={assetTypes.filter((at) => tpl.assetTypeIds.includes(at.id)).map((at) => ({ id: at.id, label: at.label, icon: assetIcon(at) }))} /> : <PickList
+          ariaLabel={t("ms.assetTypesAria")} addLabel={t("ms.addAssetType")} empty={t("ms.pickAssetType")} invalid
+          options={assetTypes.map((at) => ({ id: at.id, label: at.label, icon: assetIcon(at) }))}
           value={tpl.assetTypeIds} onChange={(v) => set({ assetTypeIds: v })}
         />}
       </PageSection>
-      <PageSection title="Tipos de trabalho">
-        {disabled ? <ReadList items={workTypes.filter((t) => tpl.workTypeIds.includes(t.id)).map((t) => ({ id: t.id, label: t.label }))} /> : <PickList
-          ariaLabel="Tipos de trabalho do modelo" addLabel="Tipo de trabalho" empty="Escolha ao menos um tipo de trabalho" invalid
-          options={workTypes.filter((t) => t.active || tpl.workTypeIds.includes(t.id)).map((t) => ({ id: t.id, label: t.label }))}
+      <PageSection title={t("ms.workTypes")}>
+        {disabled ? <ReadList items={workTypes.filter((wt) => tpl.workTypeIds.includes(wt.id)).map((wt) => ({ id: wt.id, label: wt.label }))} /> : <PickList
+          ariaLabel={t("ms.workTypesAria")} addLabel={t("ms.addWorkType")} empty={t("ms.pickWorkType")} invalid
+          options={workTypes.filter((wt) => wt.active || tpl.workTypeIds.includes(wt.id)).map((wt) => ({ id: wt.id, label: wt.label }))}
           value={tpl.workTypeIds} onChange={(v) => set({ workTypeIds: v })}
         />}
-        <p className="type-meta">O que o modelo cobre (elétrico, altura, espaço confinado…). Escolha um ou mais; a lista vem de Catálogos › Tipos de trabalho.</p>
+        <p className="type-meta">{t("ms.workTypesHelp")}</p>
       </PageSection>
     </>
   )
@@ -47,7 +49,8 @@ export function Scope({ tpl, set, disabled }: { tpl: TemplateContent; set: (patc
 
 /** The chosen types of a version no one can change: plain rows, no picker and no ×. */
 function ReadList({ items }: { items: { id: string; label: string; icon?: React.ComponentType<{ className?: string }> }[] }) {
-  if (items.length === 0) return <p className="type-meta">Nenhum.</p>
+  const { t } = useT()
+  if (items.length === 0) return <p className="type-meta">{t("ms.readNone")}</p>
   return (
     <ul className="flex flex-col divide-y border-y">
       {items.map((o) => (
@@ -64,25 +67,26 @@ function ReadList({ items }: { items: { id: string; label: string; icon?: React.
  * Emissão and at Prorrogar). Typed in hours or days; empty = no limit; shown as "até 3 dias".
  */
 export function WindowLimit({ hours, disabled, onChange }: { hours: number | null; disabled: boolean; onChange: (h: number | null) => void }) {
+  const { t } = useT()
   const [unit, setUnit] = useState<"horas" | "dias">(hours !== null && hours % 24 === 0 ? "dias" : "horas")
   const shown = hours === null ? undefined : unit === "dias" ? hours / 24 : hours
   const put = (n: number | undefined, u = unit) => onChange(n === undefined || n <= 0 ? null : u === "dias" ? n * 24 : n)
   return (
-    <PageSection title="Janela de trabalho">
+    <PageSection title={t("ms.workWindow")}>
       {disabled ? (
-        <p className="type-body">{hours === null ? "Sem prazo máximo" : `Prazo máximo da janela: ${maxWindowText(hours)}`}</p>
+        <p className="type-body">{hours === null ? t("ms.noMaxWindow") : t("ms.maxWindowIs", { text: maxWindowText(hours) })}</p>
       ) : (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ver-max-window">Prazo máximo da janela</Label>
+          <Label htmlFor="ver-max-window">{t("ms.maxWindowLabel")}</Label>
           <div className="flex flex-wrap items-start gap-2">
             <NumberInput id="ver-max-window" value={shown} decimals={0} onChange={(n) => put(n)} describedBy="ver-max-window-help" className="w-28" />
-            <ToggleGroup type="single" variant="outline" spacing={0} value={unit} aria-label="Unidade do prazo" className="w-fit"
+            <ToggleGroup type="single" variant="outline" spacing={0} value={unit} aria-label={t("ms.windowUnit")} className="w-fit"
               onValueChange={(v) => { if (!v) return; const u = v as typeof unit; setUnit(u); if (shown !== undefined) put(shown, u) }}>
-              <ToggleGroupItem value="horas" className="min-h-11 px-4 data-[state=on]:border-primary data-[state=on]:bg-primary-soft data-[state=on]:text-primary-hover data-[state=on]:font-semibold md:min-h-9">Horas</ToggleGroupItem>
-              <ToggleGroupItem value="dias" className="min-h-11 px-4 data-[state=on]:border-primary data-[state=on]:bg-primary-soft data-[state=on]:text-primary-hover data-[state=on]:font-semibold md:min-h-9">Dias</ToggleGroupItem>
+              <ToggleGroupItem value="horas" className="min-h-11 px-4 data-[state=on]:border-primary data-[state=on]:bg-primary-soft data-[state=on]:text-primary-hover data-[state=on]:font-semibold md:min-h-9">{t("ms.hours")}</ToggleGroupItem>
+              <ToggleGroupItem value="dias" className="min-h-11 px-4 data-[state=on]:border-primary data-[state=on]:bg-primary-soft data-[state=on]:text-primary-hover data-[state=on]:font-semibold md:min-h-9">{t("ms.days")}</ToggleGroupItem>
             </ToggleGroup>
           </div>
-          <p id="ver-max-window-help" className="type-meta">{hours === null ? "Vazio: sem prazo máximo." : `${cap(maxWindowText(hours))}, do início ao fim, contando prorrogações.`}</p>
+          <p id="ver-max-window-help" className="type-meta">{hours === null ? t("ms.windowEmptyHelp") : `${cap(maxWindowText(hours))}, ${t("ms.windowHelpTail")}`}</p>
         </div>
       )}
     </PageSection>
@@ -95,18 +99,18 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
  * holds its equipment nor is blocked by another open PT on it (e.g. disabling an interlock).
  */
 export function HoldsEquipment({ holds, disabled, onChange }: { holds: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
-  const help = "Desligado: esta PT pode existir junto com outra PT aberta no mesmo equipamento, por exemplo a desabilitação de um intertravamento."
+  const { t } = useT()
   return (
-    <PageSection title="Equipamento">
+    <PageSection title={t("ms.equipment")}>
       {disabled ? (
         <div className="flex flex-col gap-1">
-          <p className="type-body">{holds ? "Prende o equipamento: uma PT aberta por equipamento" : "Não prende o equipamento"}</p>
-          {!holds && <p className="type-meta">Pode existir junto com outra PT aberta no mesmo equipamento.</p>}
+          <p className="type-body">{holds ? t("ms.holdsOn") : t("ms.holdsOff")}</p>
+          {!holds && <p className="type-meta">{t("ms.holdsOffNote")}</p>}
         </div>
       ) : (
         <div className="flex flex-col gap-1">
-          <ToggleField label="Prende o equipamento" checked={holds} onChange={onChange} />
-          <p className="type-meta">{help}</p>
+          <ToggleField label={t("ms.holdsLabel")} checked={holds} onChange={onChange} />
+          <p className="type-meta">{t("ms.holdsHelp")}</p>
         </div>
       )}
     </PageSection>
