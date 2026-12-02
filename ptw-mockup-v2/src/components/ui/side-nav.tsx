@@ -120,18 +120,23 @@ function SideNav({
       {/* Faixa do produto: 64px, com a linha embaixo; a empresa vem 32px abaixo dela. */}
       <div className={cn("flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border", collapsed ? "justify-center px-0" : "px-4")}>
         {collapsed ? (
-          product.symbol ? (
-            // Recolhido: o símbolo do produto; no hover/foco ele vira o botão de expandir (a seta).
-            <button type="button" aria-label="Expandir menu" aria-expanded={false} onClick={toggle}
-              className="group flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[8px] transition-colors hover:bg-sidebar-accent focus-visible:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none">
-              <span className="flex items-center justify-center group-hover:hidden group-focus-visible:hidden">{product.symbol}</span>
-              <PanelLeftOpenIcon className="hidden size-[18px] text-sidebar-accent-foreground group-hover:block group-focus-visible:block" aria-hidden />
-            </button>
-          ) : (
-            <button type="button" aria-label="Expandir menu" aria-expanded={false} onClick={toggle} className={toggleClass}>
-              <PanelLeftOpenIcon />
-            </button>
-          )
+          // Recolhido: o símbolo do produto; no hover/foco ele vira a seta de expandir, com tooltip à direita.
+          <Tooltip>
+            <TooltipTrigger asChild>
+              {product.symbol ? (
+                <button type="button" aria-label="Expandir painel" aria-expanded={false} onClick={toggle}
+                  className="group flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[8px] transition-colors hover:bg-sidebar-accent focus-visible:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none">
+                  <span className="flex items-center justify-center group-hover:hidden group-focus-visible:hidden">{product.symbol}</span>
+                  <PanelLeftOpenIcon className="hidden size-[18px] text-sidebar-accent-foreground group-hover:block group-focus-visible:block" aria-hidden />
+                </button>
+              ) : (
+                <button type="button" aria-label="Expandir painel" aria-expanded={false} onClick={toggle} className={toggleClass}>
+                  <PanelLeftOpenIcon />
+                </button>
+              )}
+            </TooltipTrigger>
+            <TooltipContent side="right">Expandir painel</TooltipContent>
+          </Tooltip>
         ) : (
           <>
             {product.logo ?? (
@@ -140,9 +145,20 @@ function SideNav({
                 <span className="type-subtitle truncate">{product.name}</span>
               </>
             )}
-            <button type="button" aria-label={drawer ? "Fechar menu" : "Recolher menu"} aria-expanded onClick={toggle} className={cn(toggleClass, "ml-auto")}>
-              {drawer ? <XIcon /> : <PanelLeftCloseIcon />}
-            </button>
+            {drawer ? (
+              <button type="button" aria-label="Fechar menu" aria-expanded onClick={toggle} className={cn(toggleClass, "ml-auto")}>
+                <XIcon />
+              </button>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button type="button" aria-label="Recolher painel" aria-expanded onClick={toggle} className={cn(toggleClass, "ml-auto")}>
+                    <PanelLeftCloseIcon />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right">Recolher painel</TooltipContent>
+              </Tooltip>
+            )}
           </>
         )}
       </div>
