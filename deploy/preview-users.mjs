@@ -2,7 +2,10 @@ const profiles = [
   ["marina.costa", "Marina Costa", "Costa", "00000001-0000-4000-8000-000000000001"],
   ["rafael.nunes", "Rafael Nunes", "Nunes", "00000002-0000-4000-8000-000000000002"],
   ["paulo.lima", "Paulo Lima", "Lima", "00000003-0000-4000-8000-000000000003"],
+  ["ramon.matos", "Ramon Matos", "Matos", "00000004-0000-4000-8000-000000000004"],
 ]
+// Perfis cuja senha vem de PTW_PREVIEW_USERS_JSON (Marina usa PTW_PREVIEW_LOGIN_PASSWORD).
+const extraLogins = profiles.map(([login]) => login).filter((login) => login !== "marina.costa")
 
 // Preview identities are fixed; configuration cannot inject LDAP records or grant admin access.
 export function previewEntries(marinaPassword, extraPasswordsJson, hashPassword) {
@@ -10,7 +13,7 @@ export function previewEntries(marinaPassword, extraPasswordsJson, hashPassword)
   if (extraPasswordsJson) {
     try { extra = JSON.parse(extraPasswordsJson) } catch { throw new Error("PTW_PREVIEW_USERS_JSON deve conter JSON válido") }
     if (!extra || Array.isArray(extra) || typeof extra !== "object"
-      || Object.keys(extra).some((login) => !["rafael.nunes", "paulo.lima"].includes(login))) {
+      || Object.keys(extra).some((login) => !extraLogins.includes(login))) {
       throw new Error("PTW_PREVIEW_USERS_JSON aceita somente os perfis de homologação previstos")
     }
   }
