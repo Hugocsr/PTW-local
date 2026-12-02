@@ -1,5 +1,6 @@
 /** Escopo: where and on what a permit of this model may be issued, the window limit and the equipment rule. */
 import { useState } from "react"
+import { ClockIcon, LockIcon, UnlockIcon } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { NumberInput } from "../NumberInput"
@@ -36,12 +37,12 @@ export function Scope({ tpl, set, disabled }: { tpl: TemplateContent; set: (patc
         />}
       </PageSection>
       <PageSection title={t("ms.workTypes")}>
-        {disabled ? <ReadList items={workTypes.filter((wt) => tpl.workTypeIds.includes(wt.id)).map((wt) => ({ id: wt.id, label: wt.label }))} /> : <PickList
+        {disabled ? <ReadChips items={workTypes.filter((wt) => tpl.workTypeIds.includes(wt.id)).map((wt) => ({ id: wt.id, label: wt.label }))} /> : <PickList
           ariaLabel={t("ms.workTypesAria")} addLabel={t("ms.addWorkType")} empty={t("ms.pickWorkType")} invalid
           options={workTypes.filter((wt) => wt.active || tpl.workTypeIds.includes(wt.id)).map((wt) => ({ id: wt.id, label: wt.label }))}
           value={tpl.workTypeIds} onChange={(v) => set({ workTypeIds: v })}
         />}
-        <p className="type-meta">{t("ms.workTypesHelp")}</p>
+        {!disabled && <p className="type-meta">{t("ms.workTypesHelp")}</p>}
       </PageSection>
     </>
   )
@@ -62,6 +63,36 @@ function ReadList({ items }: { items: { id: string; label: string; icon?: React.
   )
 }
 
+/** Tipos de trabalho de uma versão: pílulas suaves, mais leves que uma lista para um conjunto curto de etiquetas. */
+function ReadChips({ items }: { items: { id: string; label: string }[] }) {
+  const { t } = useT()
+  if (items.length === 0) return <p className="type-meta">{t("ms.readNone")}</p>
+  return (
+    <div className="flex flex-wrap gap-2">
+      {items.map((o) => (
+        <span key={o.id} className="inline-flex items-center rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-soft-foreground">
+          {o.label}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** Um fato do Escopo em leitura (prazo da janela, regra do equipamento): ícone num quadrado suave + valor + nota. */
+function FactTile({ icon: Icon, value, note }: { icon: React.ComponentType<{ className?: string }>; value: string; note?: string }) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-4">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground" aria-hidden>
+        <Icon className="size-[18px]" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="type-data-title text-foreground">{value}</p>
+        {note && <p className="type-meta">{note}</p>}
+      </div>
+    </div>
+  )
+}
+
 /**
  * The longest work window a permit of this version may have (R3, PTW31: checked at Enviar, at the
  * Emissão and at Prorrogar). Typed in hours or days; empty = no limit; shown as "até 3 dias".
@@ -74,7 +105,7 @@ export function WindowLimit({ hours, disabled, onChange }: { hours: number | nul
   return (
     <PageSection title={t("ms.workWindow")}>
       {disabled ? (
-        <p className="type-body">{hours === null ? t("ms.noMaxWindow") : t("ms.maxWindowIs", { text: maxWindowText(hours) })}</p>
+        <FactTile icon={ClockIcon} value={hours === null ? t("ms.noMaxWindow") : cap(maxWindowText(hours))} note={hours === null ? undefined : t("ms.maxWindowLabel")} />
       ) : (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="ver-max-window">{t("ms.maxWindowLabel")}</Label>
@@ -103,10 +134,7 @@ export function HoldsEquipment({ holds, disabled, onChange }: { holds: boolean; 
   return (
     <PageSection title={t("ms.equipment")}>
       {disabled ? (
-        <div className="flex flex-col gap-1">
-          <p className="type-body">{holds ? t("ms.holdsOn") : t("ms.holdsOff")}</p>
-          {!holds && <p className="type-meta">{t("ms.holdsOffNote")}</p>}
-        </div>
+        <FactTile icon={holds ? LockIcon : UnlockIcon} value={holds ? t("ms.holdsLabel") : t("ms.holdsOff")} note={holds ? t("ms.holdsOnNote") : t("ms.holdsOffNote")} />
       ) : (
         <div className="flex flex-col gap-1">
           <ToggleField label={t("ms.holdsLabel")} checked={holds} onChange={onChange} />
