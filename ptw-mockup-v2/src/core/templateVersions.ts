@@ -10,6 +10,7 @@ import type { RuleError } from "./ptwErrors.ts"
 import { uuidv7 } from "../lib/id.ts"
 import { formProblem } from "./formRules.ts"
 import { electricalActivationProblem } from "./electrical.ts"
+import { stageOrderProblem } from "./flowRules.ts"
 
 /** A separation as the database stores it: `slotA < slotB` (text order of the uuids). */
 export function normalizeSeparation(a: string, b: string, locked = false): Separation {
@@ -73,9 +74,12 @@ function slotProblem(sl: SignSlot): string | null {
  * Activation: every signature has a meaning and at least one cargo (PTW28, G6), every "obrigatória só
  * quando" points at an item of the form and, with a line, at a line of that checklist (PTW15, G5), and
  * (with the lists) a list's blocking options and answers are items of that list (PTW15). The
- * database's messages.
+ * database's messages. SPEC 030: the stage order (free stages only before the Entrega) is checked
+ * here and by the API on activation, not by the database.
  */
 export function activationDenied(v: TemplateVersion, lists?: OptionList[]): RuleError | null {
+  const order = stageOrderProblem(v.stages)
+  if (order) return deny("PTW15", order)
   const electrical = v.form ? electricalActivationProblem(v.form, v.stages) : null
   if (electrical) return deny("PTW34", electrical)
   for (const st of v.stages) {

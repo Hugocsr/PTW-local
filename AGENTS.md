@@ -149,3 +149,11 @@ Sistema de Permissão de Trabalho (PT) para uma planta, rodando localmente, sem 
 
 - O nome de qualquer etapa é livre, inclusive das obrigatórias: as regras e a máquina de estados olham só `stage.kind` (nunca compare nome de etapa em regra).
 - `components/registry/MandatoryStage.tsx`: selo "Obrigatória" + ⓘ com o papel e o porquê por `kind` (`fe.role.*`, `fe.why.*` em `core/i18n/registry-flow.ts`). `InfoTip` mora em `components/shell/InfoTip.tsx`.
+
+## SPEC 030 · Etapas livres depois da Emissão (02/12/2026)
+
+- Etapas livres (sem `kind`) valem em qualquer ponto entre a Solicitação e a Entrega: `core/flowRules.ts` (`canInsertStageAt`, `gapPhase`/`stagePhase`, `stageOrderProblem`). Nunca entre Entrega e Aceite da área (com a PT Entregue o motor pula para o Aceite da área) nem depois.
+- O motor é por posição: a etapa atual é a primeira com assinatura obrigatória pendente (`ptw.permit_current_stage`, `railOf`); o estado só muda pelas etapas com `kind`. Etapa livre não muda estado. Sem mudança no banco.
+- A ordem é conferida na ativação: `activationDenied` no app e `activateVersion` na API (PTW15); o banco não confere a ordem das etapas. A importação mantém a ordem do pacote e cria a obrigatória que faltar logo antes da próxima que o pacote tem.
+- Opcional por PT = assinaturas com "Obrigatória só quando". Etapa só com assinaturas não obrigatórias é atravessada sem ninguém conseguir assinar.
+- Os campos do módulo elétrico não mudam de lugar: isolamento antes da Emissão, reenergização no Aceite da área.

@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react"
 import { StageStatusArea } from "./StageStatusArea"
-import { MandatoryStage } from "./MandatoryStage"
+import { FreeStage, MandatoryStage } from "./MandatoryStage"
+import { canInsertStageAt, stagePhase } from "@/core/flowRules"
 import { ArrowDownIcon, ArrowUpIcon, EqualNotIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, UsersIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -22,8 +23,8 @@ import { TONE_TEXT } from "@/components/shell/Status"
 import { useT } from "@/components/shell/i18n"
 
 /**
- * Fixed by the product, always the tail of every template: Emissão, Aceite no campo, Entrega,
- * Aceite da área. The supervisor adds free stages before Emissão.
+ * Fixed by the product in every template: Emissão, Aceite no campo, Entrega, Aceite da área. The
+ * supervisor adds free stages anywhere between the Solicitação and the Entrega (SPEC 030, core/flowRules).
  */
 export function defaultStages(): Stage[] {
   const slot = (meaning: string): SignSlot => ({ id: uuidv7(), meaning, kind: "cargo", roleIds: [], personId: null, min: 1, required: true })
@@ -82,8 +83,6 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
     if (stored || sl.requiredWhen) setSlot(stId, sl.id, { requiredWhen: stored })
   }
   const togglePending = (id: string, on: boolean) => setPendingPerson((cur) => { const n = new Set(cur); if (on) n.add(id); else n.delete(id); return n })
-  const firstLocked = tpl.stages.findIndex((s) => s.locked)
-  const insertLimit = firstLocked === -1 ? tpl.stages.length : firstLocked
 
   const newSlot = (): SignSlot => ({ id: uuidv7(), meaning: null, kind: "cargo", roleIds: [], personId: null, min: 1, required: true })
   const setStage = (id: string, patch: Partial<Stage>) => set({ stages: tpl.stages.map((s) => (s.id === id ? { ...s, ...patch } : s)) })
@@ -127,6 +126,7 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
   /** One stage open at a time: the rail above picks it. */
   const [openId, setOpenId] = useState<string | undefined>(tpl.stages[0]?.id)
   const open = tpl.stages.find((s) => s.id === openId) ?? tpl.stages[0]
+  const manyStages = tpl.stages.length > 6
   const insertAt = (k: number) => {
     const next = [...tpl.stages]
     const id = uuidv7()
@@ -138,18 +138,19 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
   return (
     <div className="flex max-w-4xl flex-col gap-4">
     <nav aria-label={t("fe.stepsNav")} className="overflow-x-auto">
-      <ol className="flex min-w-max items-stretch xl:min-w-0">
+      {/* SPEC 030: with more than 6 stages the rail keeps each chip readable and scrolls sideways, as on smaller screens. */}
+      <ol className={cn("flex min-w-max items-stretch", !manyStages && "xl:min-w-0")}>
         {tpl.stages.map((st, i) => {
           const on = st.id === open?.id
           const items = (tpl.form?.sections ?? []).filter((x) => x.stageId === st.id).reduce((n, x) => n + x.items.length, 0)
           return (
             <Fragment key={st.id}>
-              {i > 0 && (i <= insertLimit
+              {i > 0 && (canInsertStageAt(tpl.stages, i)
                 ? <li className="flex items-center"><Button variant="ghost" size="icon" className="size-11 text-muted-foreground md:size-8" aria-label={t("fe.newStageBefore", { name: st.name })} onClick={() => insertAt(i)}><PlusIcon /></Button></li>
                 : <li aria-hidden className="flex items-center px-1"><span className="h-px w-5 bg-border-strong" /></li>)}
-              <li className="min-w-0 xl:flex-1">
+              <li className={cn("min-w-0", !manyStages && "xl:flex-1")}>
                 <button type="button" aria-current={on ? "step" : undefined} onClick={() => setOpenId(st.id)}
-                  className={cn("flex min-h-14 w-full min-w-28 flex-col items-start gap-0.5 border px-3 py-2 text-left xl:min-w-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  className={cn("flex min-h-14 w-full min-w-28 flex-col items-start gap-0.5 border px-3 py-2 text-left transition-colors", !manyStages && "xl:min-w-0", "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     on ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-background hover:border-primary")}>
                   {/* Geometria de type-label, mas a cor marca a seleção (herda no chip ativo, muted fora): por isso não usa o token, que fixa a cor. */}
                   <span className={cn("text-[0.6875rem] leading-4 font-semibold tracking-[0.07em] uppercase tabular-nums", !on && "text-muted-foreground")}>{t("fe.stage", { n: i + 1 })}</span>
@@ -176,10 +177,11 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                   <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} inputClassName="type-title" />
                   {/* On a phone the badge and its ⓘ go under the name, so the name keeps the full width. */}
                   {st.kind && <MandatoryStage kind={st.kind} name={st.name} className="max-sm:w-full" />}
+                  {!st.kind && stagePhase(tpl.stages, i) && <FreeStage phase={stagePhase(tpl.stages, i)!} name={st.name} className="max-sm:w-full" />}
                   {!st.kind && (
                     <div className="flex shrink-0 items-center">
                       <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveUp", { name: st.name })} disabled={i === 0 || !!tpl.stages[i - 1]?.kind} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
-                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.locked} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.kind} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
                       <ConfirmRemove what={st.name || t("fe.stageNoun")} disabled={lockedHere} detail={(tpl.form?.sections ?? []).some((s) => s.stageId === st.id) ? t("fe.removeStageDetailForm") : t("fe.removeStageDetail")} onConfirm={() => removeStage(st)} />
                     </div>
                   )}

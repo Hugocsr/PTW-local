@@ -1,5 +1,6 @@
 import { LockIcon } from "lucide-react"
 import type { StageKind } from "@/registry/modelTypes"
+import type { FreeStagePhase } from "@/core/flowRules"
 import { Badge } from "@/components/ui/badge"
 import { InfoTip } from "@/components/shell/InfoTip"
 import { useT } from "@/components/shell/i18n"
@@ -21,6 +22,28 @@ export function MandatoryStage({ kind, name, className }: { kind: StageKind; nam
           <span className="type-label">{t(`fe.role.${kind}`)}</span>
           <span>{t(`fe.why.${kind}`)}</span>
           <span className="type-meta">{t("fe.whyCan")}</span>
+        </span>
+      </InfoTip>
+    </span>
+  )
+}
+
+/**
+ * SPEC 030 · a free stage (no `kind`): which state the PT is in while it is the current one (it never
+ * changes the state) and an ⓘ with how it works, how to make it optional per permit and what it does
+ * not hold (the electrical module's fields). Text, not a badge: it describes where the stage sits.
+ */
+export function FreeStage({ phase, name, className }: { phase: FreeStagePhase; name: string; className?: string }) {
+  const { t } = useT()
+  return (
+    <span className={cn("flex items-center gap-0.5", className)}>
+      <span className="type-meta">{t(`fe.phase.${phase}`)}</span>
+      <InfoTip label={t("fe.freeAria", { name })}>
+        <span className="flex flex-col gap-1.5">
+          <span className="type-label">{t("fe.freeRole")}</span>
+          <span>{t("fe.freeWhy")}</span>
+          {phase !== "em_analise" && <span>{t("fe.freeElectrical")}</span>}
+          {phase === "ativa" && <span className="type-meta">{t("fe.freeHandBack")}</span>}
         </span>
       </InfoTip>
     </span>

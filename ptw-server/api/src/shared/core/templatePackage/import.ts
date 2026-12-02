@@ -178,11 +178,12 @@ export function importarModelo(entrada: unknown, cadastro: Cadastro, opcoes: Opc
   pkg.etapas.forEach((e) => {
     if (e.tipo) { if (kinds.has(e.tipo)) erro(`Etapa “${e.nome}”`, `Duas etapas do tipo ${e.tipo}`); else kinds.set(e.tipo, e) }
   })
-  // The product fixes the order: Solicitação, free stages, then Emissão → Aceite no campo → Entrega → Aceite da área.
+  // The product fixes the order of the mandatory stages: Solicitação, Emissão → Aceite no campo → Entrega → Aceite da área.
+  // SPEC 030: free stages anywhere between the Solicitação and the Entrega (core/flowRules.ts).
   const order = pkg.etapas.map((e) => e.tipo)
-  const firstTail = order.findIndex((k) => k !== undefined && TAIL.includes(k))
+  const firstHandBack = order.findIndex((k) => k === "entrega" || k === "aceite_area")
   pkg.etapas.forEach((e, i) => {
-    if (!e.tipo && firstTail !== -1 && i > firstTail) erro(`Etapa “${e.nome}”`, "Etapa livre depois da Emissão: o produto só aceita etapas livres antes da Emissão. Registre como pendência")
+    if (!e.tipo && firstHandBack !== -1 && i > firstHandBack) erro(`Etapa “${e.nome}”`, "Etapa livre depois da Entrega: o produto só aceita etapas livres antes da Entrega. Registre como pendência")
     if (e.tipo === "solicitacao" && i !== 0) erro(`Etapa “${e.nome}”`, "A Solicitação é sempre a primeira etapa")
   })
   const tailOrder = order.filter((k): k is StageKind => k !== undefined && TAIL.includes(k))
@@ -251,11 +252,20 @@ export function importarModelo(entrada: unknown, cadastro: Cadastro, opcoes: Opc
     return { id, name: d.name, kind: k, ...(TAIL.includes(k) ? { locked: true } : {}), slots: [{ id: novoId("sg"), meaning: d.meaning, kind: "cargo", roleIds: [], personId: null, min: 1, required: true }] }
   }
   const sol = kinds.get("solicitacao")
-  const stages: Stage[] = [
-    sol ? buildStage(sol) : defaultStage("solicitacao"),
-    ...pkg.etapas.filter((e) => !e.tipo).map(buildStage),
-    ...TAIL.map((k) => { const e = kinds.get(k); return e ? buildStage(e) : defaultStage(k) }),
-  ]
+  // The package's order (SPEC 030): free stages stay where the package put them; a mandatory stage the
+  // package lacks is created right before the next one it has (or at the end).
+  const stages: Stage[] = [sol ? buildStage(sol) : defaultStage("solicitacao")]
+  let nextTail = 0
+  const tailUpTo = (k: StageKind) => {
+    const upTo = TAIL.indexOf(k)
+    for (; nextTail < upTo; nextTail++) if (!kinds.has(TAIL[nextTail])) stages.push(defaultStage(TAIL[nextTail]))
+  }
+  for (const e of pkg.etapas) {
+    if (e.tipo === "solicitacao") continue
+    if (e.tipo && TAIL.includes(e.tipo)) { if (kinds.get(e.tipo) !== e) continue; tailUpTo(e.tipo); nextTail = Math.max(nextTail, TAIL.indexOf(e.tipo) + 1) }
+    stages.push(buildStage(e))
+  }
+  for (; nextTail < TAIL.length; nextTail++) if (!kinds.has(TAIL[nextTail])) stages.push(defaultStage(TAIL[nextTail]))
   // A cargo the plant does not have is created with the import; nobody holds it yet, so its slots cannot be signed until someone receives it in Pessoas.
   for (const c of resolucao.cargos) if (c.situacao === "criar") aviso(`Cargo “${c.nome}”`, "Cargo novo: será criado sem ninguém. Ninguém pode assinar estas assinaturas até alguém receber o cargo em Pessoas", cargoSlots.get(normalizar(c.nome))?.[0])
 

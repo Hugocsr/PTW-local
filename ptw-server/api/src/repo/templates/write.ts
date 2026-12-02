@@ -7,6 +7,7 @@ import { staleOrMissing } from "../../http/ifMatch.js"
 import type { Tx } from "../../db.js"
 import { pta } from "../../errors/apiError.js"
 import { copyVersion, normalizeSeparation } from "../../shared/core/templateVersions.ts"
+import { stageOrderProblem } from "../../shared/core/flowRules.ts"
 import type { Content, Template, Version } from "./read.js"
 import { getTemplate, getVersion } from "./read.js"
 import { Q, dbLike, run } from "./sql.js"
@@ -116,6 +117,9 @@ export async function activateVersion(tx: Tx, templateId: string, versionId: str
   if (!cur[0]) throw pta.notFound()
   if (Number(cur[0].revision) !== rev) throw pta.staleRevision(Number(cur[0].revision))
   if (cur[0].status !== "rascunho") throw dbLike("PTW03", `Versão ${cur[0].status} não pode ser ativada`)
+  // SPEC 030: etapas livres só antes da Entrega (o banco não confere a ordem das etapas).
+  const order = stageOrderProblem((await getVersion(tx, templateId, versionId)).stages)
+  if (order) throw dbLike("PTW15", order)
   const a = new Q()
   await run(tx, `select ptw.version_activate(ptw.current_unit(), ${a.p(versionId, "uuid")})`, a.params)
   return getTemplate(tx, templateId)

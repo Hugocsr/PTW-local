@@ -217,7 +217,7 @@ describe("ptw.modelo/1 · checagens", () => {
     expect(erros(importarModelo(docPackage([v, dep({ item: "chk", linha: "l1", valores: ["nao"] })]), seed, { agora: AGORA }))).toEqual([])
   })
 
-  it("stages: missing anchors are added as pendências; a free stage after Emissão is an error", () => {
+  it("stages: missing anchors are added as pendências; a free stage after the Entrega is an error", () => {
     const p = docPackage([texto("t1", "Ordem")])
     p.etapas = p.etapas.filter((e) => e.tipo !== "entrega")
     const r = importarModelo(p, seed, { agora: AGORA })
@@ -226,7 +226,21 @@ describe("ptw.modelo/1 · checagens", () => {
     expect(r.pendencias.some((x) => x.motivo === "etapa_ausente")).toBe(true)
     const q = docPackage([texto("t1", "Ordem")])
     q.etapas.push({ ref: "vigia", nome: "Vigia de incêndio", assinaturas: [{ ref: "a_v", significado: "Vigia", cargo: "Executante", minimo: 1, obrigatoria: true, origem: { pagina: 1, trecho: "Vigia" } }], secoes: [] })
-    expect(erros(importarModelo(q, seed, { agora: AGORA }))[0]).toMatch(/Etapa livre depois da Emissão/)
+    expect(erros(importarModelo(q, seed, { agora: AGORA }))[0]).toMatch(/Etapa livre depois da Entrega/)
+  })
+
+  it("SPEC 030: free stages after the Emissão keep the package's order; a missing anchor goes right before the next one the package has", () => {
+    const free = (ref: string, nome: string) => ({ ref, nome, assinaturas: [{ ref: `a_${ref}`, significado: nome, cargo: "Executante", minimo: 1, obrigatoria: true, origem: { pagina: 1, trecho: nome } }], secoes: [] })
+    const p = docPackage([texto("t1", "Ordem")])
+    const at = (k: string) => p.etapas.findIndex((e) => e.tipo === k)
+    p.etapas.splice(at("aceite_campo"), 0, free("prep", "Preparação"), free("iso", "Isolamento"))
+    p.etapas.splice(at("entrega"), 0, free("exe", "Execução"), free("rel", "Religamento"))
+    p.etapas = p.etapas.filter((e) => e.tipo !== "aceite_campo")
+    const r = importarModelo(p, seed, { agora: AGORA })
+    expect(erros(r)).toEqual([])
+    expect(r.rascunho!.versao.stages.map((s) => s.kind ?? s.name)).toEqual(
+      ["solicitacao", "emissao", "Preparação", "Isolamento", "Execução", "Religamento", "aceite_campo", "entrega", "aceite_area"])
+    expect(r.pendencias.some((x) => x.motivo === "etapa_ausente" && x.onde === "Etapa “Aceite no campo”")).toBe(true)
   })
 
   it("verificação answers must exist in the answer set; separations must name real slots", () => {

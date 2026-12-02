@@ -9,7 +9,7 @@ export const STATE_TIP: Record<PermitState, string> = {
   rascunho: "A solicitação ainda não foi enviada. Quem a criou pode editar ou excluir.",
   em_analise: "Enviada. Aguarda as assinaturas das etapas antes da emissão.",
   devolvida: "Devolvida ao solicitante com um motivo. Ele corrige e envia de novo.",
-  emitida: "Assinada pelas etapas de aprovação. Falta o aceite no campo para liberar o trabalho.",
+  emitida: "Emitida. Faltam as etapas até o aceite no campo para liberar o trabalho.",
   ativa: "O aceite no campo foi feito. O trabalho só está liberado dentro da janela e sem parada registrada.",
   suspensa: "O trabalho foi parado. Só volta com a retomada e um novo aceite no campo.",
   entregue: "O trabalho acabou e a área foi entregue. Aguarda o aceite da área.",
