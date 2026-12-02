@@ -193,7 +193,7 @@ def folder_table(rows):
 app_rows = [
     ("src/core", "Núcleo de regras puro e testado (estados, assinatura, elegibilidade, formulário, modelos, pacotes, QR, Status da PT, regras do Fluxo). Espelhado na API por <code>sync-shared</code>."),
     ("src/components/work", "Operação: Dashboard, Solicitações (Quadro), Nova PT, página da PT, assinaturas, parar/retomar, prorrogar, QR."),
-    ("src/components/registry", "Configuração: Ativos, Usuários, Catálogos, Modelos (Escopo, Fluxo, Testar, JSON), importação, Grupos, Perfis, Delegações."),
+    ("src/components/registry", "Configuração: Ativos, Usuários, Catálogos, Modelos (Escopo, Fluxo, Importar/exportar, Pré-visualização), importação, Grupos, Perfis, Delegações."),
     ("src/components/audit", "Auditoria: trilha, leitura humana dos eventos, verificação, exportação."),
     ("src/components/shell · ui", "Menu lateral, cabeçalhos, Status, InfoTip; componentes shadcn/ui no padrão SGI Forces."),
     ("src/data", "Portas de dados: <code>api</code> (servidor) e <code>memory</code> (demonstração); cache e sincronização por eventos."),
@@ -244,6 +244,16 @@ arquitetura = f"""
 {folder_table(api_rows)}
 <h2>Esquema do banco (<code>ptw-server/db/schema</code>)</h2>
 {folder_table(db_rows)}
+<h2>Interface e Design System</h2>
+<p>Padrão visual SGI Forces (DESIGN.md é a fonte). Componentes shadcn/ui em <code>components/ui</code>; moldura de página, cabeçalho, painel lateral e listas em <code>components/shell/Page.tsx</code>.</p>
+<table><thead><tr><th>Tema</th><th>Regra</th></tr></thead><tbody>
+<tr><td>Cores de estado</td><td><code>ok</code> verde (concluído, ativo) · <code>pending</code> azul (sua vez, em andamento, rascunho de versão a ativar) · <code>attention</code> âmbar (revisar, vence em breve, modelo sem versão ativa) · <code>stop</code> vermelho (parado, bloqueado, erro) · <code>neutral</code> cinza. Sempre com ícone ou palavra, nunca só cor. Não mudam com o tema da planta.</td></tr>
+<tr><td>Tipografia</td><td>Corpo 14px; rótulo de propriedade (<code>type-label</code>) 12/600 em tinta, caixa normal; cabeçalho de tabela (<code>type-th</code>) 12/600 caixa alta.</td></tr>
+<tr><td>Cabeçalho de página</td><td>Título, badge de situação ao lado (<code>titleBadge</code>) ou linha de meta, e as ações: uma primária, até duas secundárias, o resto no ⋯. Ação com consequência pede confirmação num balão.</td></tr>
+<tr><td>Painel lateral</td><td><code>SidePanel</code>: ações e propriedades à direita a partir de xl; abaixo de xl, em cima do conteúdo, sem duplicar.</td></tr>
+<tr><td>Ações</td><td>Ação não permitida é omitida (não aparece desativada sem motivo). Destrutiva discreta: contorno vermelho; Parar: vermelho preenchido.</td></tr>
+<tr><td>Responsivo</td><td>Conferido em 390, 768, 1024 e 1440 px; alvos de toque de 44px no celular.</td></tr>
+</tbody></table>
 <h2>Integrações</h2>
 <table><thead><tr><th>Integração</th><th>Como</th><th>Observações</th></tr></thead><tbody>
 <tr><td>LDAP / AD</td><td>Busca + bind com TLS verificado; grupos de acesso e administrativos</td><td>Associação direta a grupos; identidade fixada por <code>objectGUID</code>/<code>entryUUID</code> no 1º login</td></tr>
@@ -364,14 +374,14 @@ guia = f"""
         ("Grupo:", "Acesso › Grupos SGI: ligue perfis ao grupo e inclua membros. A pessoa recebe as permissões dos perfis.")])}
 
 <h2 id="g-mod">Criar um modelo de PT</h2>
-{steps([("Novo modelo:", "Configuração › Modelos de PT › <b>Novo modelo</b>. Nasce a versão 1 em rascunho; as alterações salvam ao editar."),
-        ("Escopo:", "escolha os tipos de local, de ativo e de trabalho aceitos, o <b>prazo máximo da janela</b> e se o modelo <b>prende o equipamento</b>."),
+{steps([("Novo modelo:", "Configuração › Modelos de PT › <b>Novo modelo</b>. Nasce a versão 1 em rascunho (selo azul ao lado do título); as alterações salvam ao editar. O painel à direita mostra origem, datas, etapas, assinaturas e formulário."),
+        ("Escopo:", "escreva a <b>Descrição da versão</b> (o que muda nela) e escolha os tipos de local, de ativo e de trabalho aceitos, o <b>prazo máximo da janela</b> e se o modelo <b>prende o equipamento</b>."),
         ("Fluxo · etapas:", "as cinco etapas obrigatórias já vêm prontas (renomeáveis, selo “Obrigatória”, ⓘ explica o papel). Use o <b>+</b> para criar etapas livres antes da Emissão, entre Emissão e Aceite no campo, ou entre Aceite no campo e Entrega. Cada etapa livre mostra o estado da PT enquanto ela estiver em curso."),
         ("Fluxo · Preencher:", "em cada etapa, <b>+ Seção</b> e <b>+ Item</b>: texto, número (unidade, faixa), data, horário, marcação (opções que podem impedir a etapa), verificação (Sim/Não/N.A. ou lista), anexo, documento, pessoa, isolamento, grupo repetível, aviso, verificação visual. Itens podem aparecer só quando outra resposta tiver certo valor."),
         ("Fluxo · Assinar:", "em cada etapa, <b>+ Assinatura</b>: o significado (“Emite a PT”), quem assina (um ou vários cargos, ou uma pessoa), quantas assinaturas e se é obrigatória sempre ou <b>só quando</b> uma resposta tiver certo valor. Separações garantem pessoas diferentes."),
         ("Status da PT (opcional):", "rótulos do processo do cliente ao chegar e ao concluir cada etapa (não mudam regras)."),
-        ("Testar:", "simule a PT etapa por etapa e veja o que bloqueia."),
-        ("Ativar:", "resolva as pendências do painel Situação e clique <b>Ativar versão</b>. A versão anterior é arquivada; PTs novas usam a ativa."),
+        ("Pré-visualização:", "simule a PT etapa por etapa e veja o que bloqueia."),
+        ("Ativar:", "resolva as pendências do aviso vermelho (cada uma com “Corrigir em …”) e clique <b>Ativar versão</b>, no topo da página; confirme no balão. A versão anterior é arquivada; PTs novas usam a ativa. <b>Remover rascunho</b> (contorno vermelho) descarta a versão em rascunho."),
         ("Mudar depois:", "<b>Nova versão</b> copia a atual em rascunho; versões ativas e arquivadas não mudam.")])}
 <p class="note">Dica para etapas opcionais por PT: um item de marcação “Etapas desta PT” na Solicitação e, em cada etapa livre, a assinatura “Obrigatória só quando” a opção correspondente estiver marcada.</p>
 
@@ -379,7 +389,7 @@ guia = f"""
 {steps([("Gerar o pacote:", "use a skill <code>ptw-modelo-de-formulario</code> sobre o formulário da planta; ela gera o JSON <code>ptw.modelo/1</code> com página e trecho de origem."),
         ("Importar:", "Modelos de PT › <b>Importar modelo</b> (arquivo ou texto colado). O app lista tudo e as pendências antes de criar."),
         ("Revisar e ativar:", "a versão nasce “Sugerida pela importação”, em rascunho; revise e ative."),
-        ("Exportar:", "a aba <b>JSON</b> da versão mostra o pacote; Copiar/Baixar pedem motivo e ficam na trilha.")])}
+        ("Exportar:", "a aba <b>Importar/exportar</b> da versão mostra o pacote; Copiar/Baixar pedem motivo e ficam na trilha.")])}
 
 <h2 id="g-pt">Criar uma PT</h2>
 {steps([("Nova PT:", "Operação › Solicitações de PT › <b>Nova PT</b>."),

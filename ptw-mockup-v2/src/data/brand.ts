@@ -3,7 +3,7 @@
  * Branding failure must not prevent the login or imply that an administrative write was confirmed.
  */
 import { useMemo, useSyncExternalStore } from "react"
-import { brandFontFace, brandVars, DEFAULT_BRAND, isDefaultBrand, parseBrand, type Brand } from "@/core/brand"
+import { brandFontFace, brandVars, DEFAULT_BRAND, isDefaultBrand, parseBrand, PRODUCT, type Brand } from "@/core/brand"
 import { appearanceProblems, brandImageUrl } from "@/core/appearance"
 
 const BASE = "/tema/"
@@ -17,10 +17,13 @@ const listeners = new Set<() => void>()
 let demoOverride: Brand | null = null
 export function setDemoBrandOverride(b: Brand | null): void { demoOverride = b }
 
-/** Writes the theme on the page: CSS variables on the root, the font file, the tab title. */
+/** O nome do produto na aba do navegador: fixo, como o logo do menu (o nome da planta fica no card da empresa). */
+export const PRODUCT_TITLE = PRODUCT.name
+
+/** Writes the theme on the page: CSS variables on the root and the font file. The tab keeps the product's title and icon (index.html). */
 function apply(brand: Brand) {
   current = brand
-  document.title = brand.name
+  document.title = PRODUCT_TITLE
   for (const name of Object.keys(brandVars(DEFAULT_BRAND))) document.documentElement.style.removeProperty(name)
   document.querySelectorAll('style[data-tema="fonte"]').forEach((s) => s.remove())
   if (!isDefaultBrand(brand)) {

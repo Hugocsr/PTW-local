@@ -1,8 +1,8 @@
 flowchart TD
-    N["Novo modelo<br/>ou Importar modelo (JSON ptw.modelo/1)"] --> R["Versão em rascunho"]
+    N["Novo modelo<br/>ou Importar modelo (pacote ptw.modelo/1)"] --> R["Versão em rascunho"]
     R --> Es["Escopo<br/><small>tipos de local, ativo e trabalho;<br/>prazo da janela; prende equipamento</small>"]
     R --> F["Fluxo<br/><small>etapas, seções e itens do formulário,<br/>assinaturas, separações, Status da PT</small>"]
-    R --> T["Testar<br/><small>simula a PT etapa por etapa</small>"]
+    R --> T["Pré-visualização<br/><small>simula a PT etapa por etapa</small>"]
     Es & F & T --> P{"Pendências<br/>para ativar?"}
     P -- sim --> R
     P -- não --> At["Ativar versão<br/><small>arquiva a anterior</small>"]

@@ -12,7 +12,7 @@
  * The product. Fixed, the same in every plant: it names the application itself, shown at the very top of the
  * sidebar above the company. It is not part of the theme and a plant cannot change it.
  */
-export const PRODUCT = { name: "Permit One", mark: "P1" } as const
+export const PRODUCT = { name: "PermitOne", mark: "P1" } as const
 
 export interface Brand {
   /** The company (plant) display name: shown under the product at the sidebar top, and in the browser tab. */
