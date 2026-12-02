@@ -110,14 +110,18 @@ chevron no hover da linha e focável, `EmptyState` padrão, rótulos 12px, cabe�
 
 ## Falta / deferido
 
-### Storybook (lote próprio, não toca o app) - ⏳
+### Storybook (lote próprio, não toca o app)
 
-- ⏳ `[doc]` Trazer as stories do backup (ListToolbar, Field, Tabs vertical, EmptyState, Table,
-  fundamentos de Cor/Superfície/Tipografia, Page) e `.storybook/*` + deps.
-- 🆕 `[doc]` Catalogar as lacunas de `docs/ds-cobertura.md`; páginas de fundamentos que faltam
-  (Espaçamento, Raio, Scroll, Acessibilidade); `Introduction.mdx` linkando a DESIGN.md.
-- 🆕 `[a11y]` G1. Instalar e ligar `@storybook/addon-a11y` (axe em cada story).
-- 🆕 `[limpeza]` P3. Remover `storybook-static/` velho do repositório.
+Pós-reconciliação, a base do Hugo já trouxe boa parte. Estado real (02/12):
+
+- ✅ `.storybook/*` + 27 stories de componentes + fundamentos Cor/Tipografia/Elevação-e-movimento.
+- ✅ `[a11y]` `@storybook/addon-a11y` **já ligado** (axe em cada story).
+- ✅ `Introduction.mdx` **já existe**.
+- ✅ `[limpeza]` `storybook-static/` já ignorado (`.gitignore`), nada versionado.
+- ✅ **Páginas de fundamentos criadas nesta sessão (02/12):** Espaçamento, Raio (completo, 7 raios),
+  Scroll, Acessibilidade. A seção de raios duplicada saiu de "Elevation & motion". `build-storybook` OK.
+- ⏳ `[doc]` Catalogar os componentes que faltam em `docs/ds-cobertura.md` — **por fluxo**, não em lote
+  (decisão da Juliane 01/12). Candidato natural já identificado: `Stepper` (common.tsx), usado em 3 fluxos.
 
 ### Internacionalização (⛔ deferido - trilha própria)
 
@@ -134,7 +138,21 @@ as telas da revisão rodam em pt-BR sem tocar o App. Falta, como trilha própria
 
 ---
 
-## Antes de subir (quando você autorizar)
+## Fila de ajustes visuais (recebidos da Juliane — a fazer)
 
-Esmagar (squash) os 11 commits num só limpo, para o Hugo não ver o vai-e-volta. Push só de
-`revisao-ux-ui` (origin já está `no_push` até sua ordem). O merge é o Hugo quem faz.
+Itens que ela foi mandando (por print/anotação) para ajustar na próxima rodada. `[ ]` a fazer · `[x]` feito.
+
+- [ ] **Página de versão — badge de situação centralizado verticalmente com o título.** Conferir que o
+  selo "Ativa"/"Rascunho" fica no centro vertical do "Versão 1". O código já usa `items-center` na linha
+  (`Page.tsx` ~198); verificar no visual e corrigir se o line-height do título grande (`type-page`) desalinhar.
+- [ ] **Página de versão — ordem das propriedades do card.** Reordenar para **Origem, Formulário, Criada em,
+  Ativada em, Etapas, Assinaturas**. Objetivo: "Criada em" e "Ativada em" lado a lado e em ordem (criada antes
+  de ativada). Vale também na versão em que o card vai para o topo com tudo lado a lado (manter a mesma ordem de
+  leitura). Mexe na ordem do array `properties` em `ModelDetail.tsx` + conferir o `auto-fill` da variante `flow`.
+
+## Estado do envio (atualizado 02/12)
+
+Já subido: a `revisao-ux-ui` foi **reconciliada** sobre a `ptw-sgi` atual do Hugo (rebase, 3 commits limpos:
+DS base + refinamentos de hoje + regen do schema da SPEC 025 dele) e **empurrada** (`no_push` restaurado).
+O merge dele é fast-forward (conflito impossível); `npm run check` e o check da API passaram. Backup do
+estado anterior na tag `backup-seu-trabalho`. O merge é o Hugo quem faz.
