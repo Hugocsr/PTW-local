@@ -144,3 +144,8 @@ Sistema de Permissão de Trabalho (PT) para uma planta, rodando localmente, sem 
 - **Só rótulo.** O status de negócio é calculado na leitura (app: `businessStatus(rail, …)`; API: `STATUS_IDS_SQL` em `repo/permits/read.ts`, com `permit_current_stage`). Não grave status na PT e não use status em regra, transição, liberação, trava ou notificação: `businessStatus.test.ts` e `db/tests/invariants.sql` conferem que `permitState`, `permitView`, `signing`, `stopResume`, o redutor e as funções do banco não o leem.
 - Criar status (`POST /types` com `family: status`) aceita a permissão Modelos (o "+ Novo status" do Fluxo); renomear, trocar a cor e desativar seguem com Cadastro.
 - Pacote `ptw.modelo/1`: `etapas[].status.chegada|conclusao[] = { nome, cor }`; a importação casa pelo nome e cria o que falta (`statusNovos`). O esquema da skill (`.claude/skills/ptw-modelo-de-formulario/ptw-modelo.schema.json`) é gerado de `schema.ts`.
+
+## SPEC 027 · Etapas obrigatórias do Fluxo (02/12/2026)
+
+- O nome de qualquer etapa é livre, inclusive das obrigatórias: as regras e a máquina de estados olham só `stage.kind` (nunca compare nome de etapa em regra).
+- `components/registry/MandatoryStage.tsx`: selo "Obrigatória" + ⓘ com o papel e o porquê por `kind` (`fe.role.*`, `fe.why.*` em `core/i18n/registry-flow.ts`). `InfoTip` mora em `components/shell/InfoTip.tsx`.

@@ -1,6 +1,7 @@
-import { EqualNotIcon, EyeIcon, LockIcon, PenLineIcon, ClipboardListIcon, TagIcon } from "lucide-react"
+import { EqualNotIcon, EyeIcon, PenLineIcon, ClipboardListIcon, TagIcon } from "lucide-react"
 import { MOMENT_LABEL, stageStatusIds } from "@/core/businessStatus"
 import { StatusChip } from "@/components/shell/BusinessStatus"
+import { MandatoryStage } from "./MandatoryStage"
 import { cn } from "@/lib/utils"
 import { label, useRegistry } from "@/registry/store"
 import { rolesText, slotKind } from "@/core/eligibility"
@@ -47,7 +48,7 @@ export function FlowReadOnly({ tpl }: { tpl: TemplateContent }) {
             <section aria-label={t("fe.stageNamed", { n: i + 1, name: st.name })} className={cn("flex min-w-0 flex-1 flex-col gap-6", last ? "pb-1" : "pb-10")}>
               <header className="flex min-h-8 flex-wrap items-center gap-2">
                 <h3 className="type-title min-w-0 flex-1 break-words">{st.name}</h3>
-                {(st.locked || st.kind) && <span className="flex items-center gap-1 type-meta"><LockIcon className="size-3.5" aria-hidden />{t("fe.fixed")}</span>}
+                {st.kind && <MandatoryStage kind={st.kind} name={st.name} />}
               </header>
 
               {sections.some((s) => s.items.length > 0) && <div className="flex flex-col gap-4">

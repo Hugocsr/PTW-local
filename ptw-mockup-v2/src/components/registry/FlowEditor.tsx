@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react"
 import { StageStatusArea } from "./StageStatusArea"
+import { MandatoryStage } from "./MandatoryStage"
 import { ArrowDownIcon, ArrowUpIcon, EqualNotIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, UsersIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -171,32 +172,16 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
             <li className="relative">
               <section aria-label={t("fe.stageNamed", { n: i + 1, name: st.name })} className={cn("@container flex flex-col gap-4 rounded-lg p-3 md:p-4", "border bg-card")}>
                 <header className="flex min-h-11 flex-wrap items-center gap-2">
-                  {st.locked ? (
-                    <>
-                      <h3 className="type-title min-w-0 flex-1 truncate">{st.name}</h3>
-                      <Tooltip>
-                        <TooltipTrigger asChild><span tabIndex={0} className="flex items-center gap-1 type-meta"><LockIcon className="size-3.5" aria-hidden />{t("fe.fixed")}</span></TooltipTrigger>
-                        <TooltipContent>{t("fe.skeletonStage")}</TooltipContent>
-                      </Tooltip>
-                    </>
-                  ) : (
-                    <>
-                      <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} inputClassName="type-title" />
-                      {/* Solicitação starts every permit: it keeps its place, only its name can change. */}
-                      {st.kind && (
-                        <Tooltip>
-                          <TooltipTrigger asChild><span tabIndex={0} className="flex items-center gap-1 type-meta"><LockIcon className="size-3.5" aria-hidden />{t("fe.fixed")}</span></TooltipTrigger>
-                          <TooltipContent>{t("fe.firstSkeletonStage")}</TooltipContent>
-                        </Tooltip>
-                      )}
-                      {!st.kind && (
-                        <div className="flex shrink-0 items-center">
-                          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveUp", { name: st.name })} disabled={i === 0 || !!tpl.stages[i - 1]?.kind} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
-                          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.locked} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
-                          <ConfirmRemove what={st.name || t("fe.stageNoun")} disabled={lockedHere} detail={(tpl.form?.sections ?? []).some((s) => s.stageId === st.id) ? t("fe.removeStageDetailForm") : t("fe.removeStageDetail")} onConfirm={() => removeStage(st)} />
-                        </div>
-                      )}
-                    </>
+                  {/* SPEC 027: every stage's name can change (the rules follow `kind`); a mandatory stage keeps its place. */}
+                  <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} inputClassName="type-title" />
+                  {/* On a phone the badge and its ⓘ go under the name, so the name keeps the full width. */}
+                  {st.kind && <MandatoryStage kind={st.kind} name={st.name} className="max-sm:w-full" />}
+                  {!st.kind && (
+                    <div className="flex shrink-0 items-center">
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveUp", { name: st.name })} disabled={i === 0 || !!tpl.stages[i - 1]?.kind} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.locked} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
+                      <ConfirmRemove what={st.name || t("fe.stageNoun")} disabled={lockedHere} detail={(tpl.form?.sections ?? []).some((s) => s.stageId === st.id) ? t("fe.removeStageDetailForm") : t("fe.removeStageDetail")} onConfirm={() => removeStage(st)} />
+                    </div>
                   )}
                 </header>
                 <SourceDisclosure id={st.id} className="-mt-3" />
