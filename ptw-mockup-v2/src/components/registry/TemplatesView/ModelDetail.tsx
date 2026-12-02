@@ -92,11 +92,11 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
       <PropertyList flow items={[
         ...(draft ? [] : [{ label: t("md.colDesc"), value: ver.note || "—", wide: true }]),
         { label: t("md.colOrigin"), value: <OriginLabel origin={ver.origin} /> },
+        { label: t("md.form"), value: `${plural(ver.form?.sections.length ?? 0, t("md.sectionOne"), t("md.sectionMany"))} · ${plural(countItems(ver.form), t("md.itemOne"), t("md.itemMany"))}` },
         { label: t("md.createdAt"), value: <DateLabel>{shortDate(ver.createdAt)}</DateLabel> },
         ...(ver.activatedAt ? [{ label: t("md.activatedAt"), value: <DateLabel>{shortDate(ver.activatedAt)}</DateLabel> }] : []),
         { label: t("md.stages"), value: ver.stages.length },
         { label: t("md.signatures"), value: ver.stages.flatMap((x) => x.slots).length },
-        { label: t("md.form"), value: `${plural(ver.form?.sections.length ?? 0, t("md.sectionOne"), t("md.sectionMany"))} · ${plural(countItems(ver.form), t("md.itemOne"), t("md.itemMany"))}` },
       ]} />
     )
     // Só o badge de situação no subtítulo (mesmo padrão de Pessoas/Ativos/Locais). A data e o "somente
@@ -104,10 +104,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     return (
       <Page frame="76rem">
         <PageHeader back={{ label: tpl.name, onClick: () => openVersion(null) }} title={t("templates.versionN", { n: ver.number })}
-          titleBadge={<>
-            <VersionBadge status={ver.status} />
-            {suggested && <SuggestedBadge />}
-          </>}
+          titleBadge={<VersionBadge status={ver.status} />}
           actions={canEditModels ? (draft ? {
             primary: {
               label: t("md.activateVersion"), icon: CheckCircle2Icon, disabled: issues.length > 0 || serverDown,
@@ -134,9 +131,10 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
         )}
 
         <SidePanel label={t("md.versionPanelAria")} properties={properties} panelWidth="24rem">
-          <div className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-elev-2">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0 gap-0">
-            {/* Faixa de abas: de ponta a ponta no card (aproveita a borda), tom cinza leve, abas alinhadas ao conteúdo. */}
+          {/* Card recorta nos cantos (overflow-hidden rounded): a faixa de abas fica fixa no topo e o conteúdo rola DENTRO do card
+              (não passa por baixo), então a borda, os cantos redondos e a linha ficam sempre. O card gruda na viewport (sticky). */}
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-elev-2 sticky top-20 max-h-[calc(100dvh-7rem)]">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
             <div className="border-b border-border bg-muted/30 px-4 md:px-6">
               <TabsList className="w-full sm:w-fit group-data-horizontal/tabs:border-b-0">
                 {(Object.keys(TABS) as Tab[]).map((k) => {
@@ -150,7 +148,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
                 })}
               </TabsList>
             </div>
-            <div className="p-4 md:p-6">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
             <TabsContent value="escopo">
               <Narrow size="list">
                 {editable && (
