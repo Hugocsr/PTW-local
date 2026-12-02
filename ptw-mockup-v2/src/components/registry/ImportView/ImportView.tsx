@@ -179,7 +179,6 @@ function Preview({ source, back, onOther, onCreate, state, result }: {
       <PageHeader back={back} title="Importar modelo" meta={<>{status}{pendBadge}<span>Prévia · nada foi criado</span></>} />
       {sim.serverDown && <DownBanner now={sim.now} />}
       <SidePanel label="Situação e ações da importação" actions={panel} properties={properties}>
-        <PageSection title="Pacote" className="xl:hidden">{properties}</PageSection>
 
         {erros.length > 0 && (
           <PageSection title={`Problemas (${erros.length})`}>

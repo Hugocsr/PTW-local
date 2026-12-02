@@ -161,8 +161,8 @@ function AppearanceEditor({ active, editor, embedded = false }: { active: Brand;
                     {on && <CheckIcon aria-hidden className="absolute top-1.5 right-1.5 size-4 rounded-full bg-white/90 p-px shadow-sm" style={{ color: p.colors.brand }} />}
                   </span>
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="flex items-center gap-1.5">
-                      <span className="text-sm font-semibold text-foreground">{colorName(p)}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="min-w-0 truncate text-sm font-semibold text-foreground">{colorName(p)}</span>
                       {sameColors(p.colors, DEFAULT_BRAND.colors) && <span className="shrink-0 rounded-full border px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("appearance.defaultBadge")}</span>}
                     </span>
                     <span className="type-meta truncate">{colorNote(p)}</span>

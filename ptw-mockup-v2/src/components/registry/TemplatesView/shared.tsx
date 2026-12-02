@@ -1,5 +1,6 @@
 /** Models: names, version badge and the problems of a version, shared by the list and the model page. */
-import { ArchiveIcon, CircleCheckIcon, FileInputIcon, PencilLineIcon, type LucideIcon } from "lucide-react"
+import type { ReactNode } from "react"
+import { ArchiveIcon, CalendarIcon, CircleCheckIcon, FileInputIcon, PencilLineIcon, type LucideIcon } from "lucide-react"
 import { fmtDate } from "@/registry/store"
 import { type FormSection, type PermitTemplate, type RegistryState, type Stage, type TemplateContent, type VersionOrigin, type VersionStatus } from "@/registry/types"
 import { StatusBadge, type StatusTone } from "@/components/shell/Status"
@@ -19,10 +20,11 @@ export const latestOf = (t: PermitTemplate) => [...t.versions].sort((a, b) => b.
 /** The sections of a stage; a section without a stage goes with the first one. */
 export const sectionsOf = (t: TemplateContent, st: Stage): FormSection[] => (t.form?.sections ?? []).filter((s) => s.stageId === st.id || (s.stageId === undefined && st.id === t.stages[0]?.id))
 
-/** Ativa = ok, Rascunho = attention (still to review and activate), Arquivada = neutral. */
+/** Ativa = ok (a que vale), Rascunho = pending (em preparação, a ativar), Arquivada = neutral. O âmbar
+ * (attention) fica reservado ao aviso de modelo "Sem versão ativa" na lista, para não repetir o tom. */
 export const VERSION_STATUS: Record<VersionStatus, { text: string; tone: StatusTone; icon: LucideIcon }> = {
   ativa: { text: "Ativa", tone: "ok", icon: CircleCheckIcon },
-  rascunho: { text: "Rascunho", tone: "attention", icon: PencilLineIcon },
+  rascunho: { text: "Rascunho", tone: "pending", icon: PencilLineIcon },
   arquivada: { text: "Arquivada", tone: "neutral", icon: ArchiveIcon },
 }
 
@@ -42,7 +44,12 @@ export const VERSION_ORIGIN: Record<VersionOrigin, { text: string; icon: LucideI
 export function OriginLabel({ origin }: { origin: VersionOrigin }) {
   const { t } = useT()
   const Icon = VERSION_ORIGIN[origin].icon
-  return <span className="inline-flex items-center gap-1.5"><Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{t(`version.origin.${origin}`)}</span>
+  return <span className="inline-flex items-center gap-2"><Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{t(`version.origin.${origin}`)}</span>
+}
+
+/** Data com ícone de calendário, no mesmo padrão do OriginLabel (tamanho e espaçamento iguais). */
+export function DateLabel({ children }: { children: ReactNode }) {
+  return <span className="inline-flex items-center gap-2"><CalendarIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{children}</span>
 }
 
 /** What blocks activation, each with the tab where it is fixed. */

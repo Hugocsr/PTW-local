@@ -157,7 +157,7 @@
     --st-ok-border: #bbf7d0;
     --st-ok-fg: #15803d;
     --st-ok-solid: #16a34a;
-    --st-pending-surface: #eff6ff;
+    --st-pending-surface: #dbeafe;
     --st-pending-border: #bfdbfe;
     --st-pending-fg: #1d4ed8;
     --st-pending-solid: #2563eb;
@@ -355,22 +355,21 @@
   line-height: 1.25rem;
   font-weight: 500;
 }
+/* Rótulo de propriedade / metadados (dt das grades rótulo-sobre-valor, leitura do formulário): 12/600 em tinta, caixa normal. */
 @utility type-label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--foreground);
 }
 @utility type-meta {
   font-size: 0.75rem;
   line-height: 1rem;
   color: var(--muted-foreground);
 }
-/* Table header cell: 11/600 uppercase, darkest ink (--foreground) (DESIGN.md · Base visual). */
+/* Table header cell: 12/600 uppercase, darkest ink (--foreground) (DESIGN.md · Base visual). */
 @utility type-th {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 600;
   letter-spacing: 0.07em;
