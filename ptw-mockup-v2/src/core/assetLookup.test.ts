@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { seed } from "@/registry/seed"
 import type { Asset, Location, TypeDef } from "@/registry/types"
 import { parseAssetCode } from "@/lib/qrScan"
-import { assetFromScan, exactAsset, type ScanContext } from "./assetLookup"
+import { assetFromScan, exactAsset, notAnAsset, type ScanContext } from "./assetLookup"
 import { assetCountsByLocation } from "./locationPicker"
 
 const types = [{ id: "tp", label: "Planta", systemKey: "planta" }, { id: "ta", label: "Área", systemKey: "area" }] as unknown as TypeDef[]
@@ -47,11 +47,28 @@ describe("assetFromScan", () => {
     const out = read("VLV-02", ctx())
     expect(out.ok && out.places.map((p) => p.id)).toEqual(["a1", "a2"])
   })
-  it("recusa com o motivo: não cadastrado, inativo, tipo fora do modelo, já na PT", () => {
-    expect(read("ZZZ", ctx())).toEqual({ ok: false, message: "Nenhum ativo com o código ZZZ." })
-    expect(read("BMB-03", ctx())).toEqual({ ok: false, message: "O ativo BMB-03 está inativo." })
-    expect(read("BMB-01", ctx({ assetTypeIds: ["valvula"] }))).toEqual({ ok: false, message: "O modelo escolhido não aceita ativos do tipo Bomba." })
-    expect(read("BMB-01", ctx({ taken: ["e1"], locationId: "a1" }))).toEqual({ ok: false, message: "O ativo BMB-01 já está nesta PT." })
+  it("recusa com o motivo e, quando achou, com o ativo lido (SPEC 028)", () => {
+    expect(read("ZZZ", ctx())).toEqual({ ok: false, reason: "nao_encontrado", code: "ZZZ", title: "Ativo não encontrado", message: "Nenhum ativo com o código ZZZ. Confira a etiqueta ou digite o código." })
+    const inactive = read("BMB-03", ctx())
+    expect(!inactive.ok && [inactive.reason, inactive.asset?.id, inactive.title, inactive.message]).toEqual(["inativo", "e3", "Não pode entrar nesta PT", "Este ativo está inativo no cadastro."])
+    const type = read("BMB-01", ctx({ assetTypeIds: ["valvula"], modelName: "Trabalho a quente" }))
+    expect(!type.ok && [type.reason, type.asset?.id, type.message, type.accepts]).toEqual(["tipo", "e1", "O modelo “Trabalho a quente” não aceita ativos do tipo Bomba.", "Aceita: Válvula."])
+    const noName = read("BMB-01", ctx({ assetTypeIds: ["valvula"] }))
+    expect(!noName.ok && noName.message).toBe("O modelo escolhido não aceita ativos do tipo Bomba.")
+    const taken = read("BMB-01", ctx({ taken: ["e1"], locationId: "a1" }))
+    expect(!taken.ok && [taken.reason, taken.asset?.id, taken.title]).toEqual(["ja_na_pt", "e1", "Este ativo já está nesta PT"])
+  })
+  it("tipos aceitos: em ordem, até 5 e depois 'e mais N'", () => {
+    const many = Array.from({ length: 7 }, (_, i) => ({ id: `t${i}`, label: `Tipo ${String.fromCharCode(71 - i)}` })) as unknown as TypeDef[]
+    const out = read("BMB-01", ctx({ assetTypes: [...assetTypes, ...many], assetTypeIds: many.map((t) => t.id) }))
+    expect(!out.ok && out.accepts).toBe("Aceita: Tipo A, Tipo B, Tipo C, Tipo D, Tipo E e mais 2.")
+    const two = read("BMB-01", ctx({ assetTypes: [...assetTypes, ...many], assetTypeIds: ["valvula", "t0"] }))
+    expect(!two.ok && two.accepts).toBe("Aceita: Tipo G e Válvula.")
+  })
+  it("QR que não é de ativo mostra o que foi lido, cortado em 40", () => {
+    const out = notAnAsset("https://exemplo.com/" + "x".repeat(60))
+    expect(!out.ok && out.message).toBe(`Este QR Code não é de um ativo (lido: “https://exemplo.com/${"x".repeat(20)}…”).`)
+    expect(!notAnAsset("  ").ok && (notAnAsset("  ") as { message: string }).message).toBe("Este QR Code não é de um ativo.")
   })
   it("com local já escolhido e ativo dentro dele: o local fica", () => {
     const out = read("VLV-02", ctx({ locationId: "a2", taken: ["e4"] }))
@@ -59,12 +76,13 @@ describe("assetFromScan", () => {
   })
   it("com ativos já na PT, ativo de outro local é recusado; sem ativos, o local muda", () => {
     const no = read("BMB-01", ctx({ locationId: "a2", taken: ["e4"] }))
-    expect(!no.ok && no.message).toContain("está em outro local (Planta Norte › Caldeiraria)")
+    expect(!no.ok && [no.reason, no.asset?.id]).toEqual(["outro_local", "e1"])
+    expect(!no.ok && no.message).toBe("Este ativo está em Planta Norte › Caldeiraria. Esta PT é de Planta Norte › Digestores: retire os outros ativos para trocar o local.")
     const yes = read("BMB-01", ctx({ locationId: "a2", taken: [] }))
     expect(yes.ok && yes.places.map((p) => p.id)).toEqual(["a1"])
   })
   it("local que o modelo não aceita: recusa", () => {
     const out = read("BMB-01", ctx({ locationTypeIds: ["outro"] }))
-    expect(out).toEqual({ ok: false, message: "O local do ativo BMB-01 não é aceito pelo modelo." })
+    expect(!out.ok && [out.reason, out.asset?.id, out.message]).toEqual(["local_nao_aceito", "e1", "O modelo escolhido não aceita o local deste ativo (Planta Norte › Caldeiraria)."])
   })
 })

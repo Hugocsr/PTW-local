@@ -20,7 +20,7 @@ export function RequestDataCard({ permit, onEdit }: { permit: Permit; onEdit?: (
         <h2 className="type-heading"><span className="mr-2 type-data text-muted-foreground">01</span>Dados da solicitação</h2>
         <span className="flex items-center gap-3">
           <span className="type-meta">{PERMIT_STATE_LABEL[permit.state]}</span>
-          {onEdit && <Button type="button" variant="outline" className="min-h-11 md:min-h-9" onClick={onEdit}><PencilIcon data-icon="inline-start" />Editar</Button>}
+          {onEdit && <Button type="button" variant="outline" className="min-h-11 md:min-h-9" onClick={onEdit}><PencilIcon data-icon="inline-start" />Editar dados</Button>}
         </span>
       </div>
       <dl className="grid min-w-0 gap-x-6 gap-y-2 sm:grid-cols-[7rem_minmax(0,1fr)]">

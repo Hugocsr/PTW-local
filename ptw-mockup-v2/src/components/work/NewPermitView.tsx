@@ -121,7 +121,7 @@ export function NewPermitView({ permit, onBack }: { permit?: Permit; onBack?: ()
                 onChange={(v) => { setLocationId(v); setAssetIds([]) }}
                 onPickAsset={(asset, placeId) => { setLocationId(placeId); setAssetIds([asset.id]) }} />
               <QrScanButton onClick={() => setScanning(true)} disabled={!version} />
-              <QrScanDialog open={scanning} onOpenChange={setScanning} assetTypeIds={version?.assetTypeIds ?? []} locationTypeIds={version?.locationTypeIds ?? []} counts={places.counts}
+              <QrScanDialog open={scanning} onOpenChange={setScanning} modelName={template?.name} assetTypeIds={version?.assetTypeIds ?? []} locationTypeIds={version?.locationTypeIds ?? []} counts={places.counts}
                 locationId={locationId} assetIds={assetIds}
                 onAdd={(asset, placeId) => { if (placeId === locationId) setAssetIds((ids) => (ids.includes(asset.id) ? ids : [...ids, asset.id])); else { setLocationId(placeId); setAssetIds([asset.id]) } }} />
               {locationId ? <Field>

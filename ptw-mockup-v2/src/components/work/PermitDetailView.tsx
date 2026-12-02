@@ -10,6 +10,7 @@ import { useEventReader } from "../audit/reader"
 import { pathIds } from "@/core/permitView"
 import { equipmentOf } from "./useMyWork"
 import {
+  PencilIcon,
   CalendarClockIcon, CircleAlertIcon, EyeIcon, HourglassIcon, KeyRoundIcon, LockIcon, OctagonXIcon, PenLineIcon, PrinterIcon, UserRoundIcon,
 } from "lucide-react"
 import { TONE_TEXT, type StatusTone } from "../shell/Status"
@@ -169,18 +170,17 @@ export function PermitDetailView({ id, tab }: { id: string; tab: string }) {
       )}
       <PageHeader title={permit.scope || permitName(permit)}
         meta={<span className="flex w-full flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-foreground"><span className={permit.number ? "type-data-title" : "type-section"}>{permit.number ?? "Rascunho"}</span><span className="type-label">Permissão de trabalho · Revisão {permit.revision}</span></span>}
-        actions={{ secondary: [{ label: "Imprimir", icon: PrinterIcon, onClick: () => print() }], menu: [{ label: "Imprimir em branco", onClick: () => print(true) }, ...(canEdit ? [
-          { label: permit.state === "rascunho" ? "Continuar editando" : "Editar rascunho", disabled: sim.serverDown, onClick: () => setEditing(true) },
-          ...(permit.state === "rascunho" ? [{ label: "Excluir rascunho", destructive: true, disabled: sim.serverDown, onClick: () => { setDiscardError(""); setDiscarding(true) } }] : []),
-        ] : [])] }} />
+        actions={{ secondary: [{ label: "Imprimir", icon: PrinterIcon, onClick: () => print() }], menu: [{ label: "Imprimir em branco", onClick: () => print(true) },
+          // SPEC 029: editing moved to the actions card; only the destructive draft removal stays in ⋯.
+          ...(canEdit && permit.state === "rascunho" ? [{ label: "Excluir rascunho", destructive: true, disabled: sim.serverDown, onClick: () => { setDiscardError(""); setDiscarding(true) } }] : [])] }} />
       <Dialog open={discarding} onOpenChange={(o) => { if (!discardBusy) setDiscarding(o) }}><DialogContent><DialogHeader className="pr-10"><DialogTitle>Excluir rascunho</DialogTitle><DialogDescription>O rascunho sai da sua lista e de todas as outras. O registro e o histórico continuam na auditoria.</DialogDescription></DialogHeader>{discardError && <p role="alert" className={TONE_TEXT.stop}>{discardError}</p>}<DialogFooter><Button variant="outline" className="min-h-11 md:min-h-9" onClick={() => setDiscarding(false)} disabled={discardBusy}>Voltar</Button><Button variant="destructive" className="min-h-11 md:min-h-9" disabled={discardBusy || sim.serverDown} onClick={() => void discard()}>{discardBusy ? "Excluindo…" : "Excluir rascunho"}</Button></DialogFooter></DialogContent></Dialog>
-      {sim.serverDown && <DownBanner now={sim.now} note="Preencher, assinar, devolver e retomar voltam com o servidor. Parar continua disponível." />}
+      {sim.serverDown && <DownBanner id={PT_DOWN_ID} now={sim.now} note="Preencher, assinar, devolver e retomar voltam com o servidor. Parar continua disponível." />}
       {/* SPEC 023 · The PT header band: from md the facts across the whole frame, then the state (left)
           beside the next person and the actions (right). On a phone the state and the actions come first
           (safety: what the person may do now), the facts after them. DOM order is state → actions → facts,
           so screen readers always hear the state first; only the visual order changes from md. */}
       <section aria-label="Estado e ações da PT" className="flex min-w-0 flex-col gap-4 md:gap-5">
-        <ActionPanel permit={permit} rail={rail} ver={ver} next={next} nextMine={nextMine} />
+        <ActionPanel permit={permit} rail={rail} ver={ver} next={next} nextMine={nextMine} onEdit={canEdit ? () => setEditing(true) : undefined} />
         <PermitFacts permit={permit} tplName={tplName} holdsEquipment={ver.holdsEquipment}
           status={businessStatus(rail, state.statusTypes, { state: permit.state, serverDown: sim.serverDown })} />
       </section>
@@ -381,6 +381,8 @@ function NextLine({ next, mine }: { next: string; mine: boolean }) {
 }
 
 /** Panel buttons: 44 px at every width (DESIGN.md exception: safety actions, Fitts); the primary fills the action column; a long label wraps instead of being cut. */
+/** The server-down banner of the PT page: disabled actions point to it. */
+const PT_DOWN_ID = "pt-down"
 const PANEL_BTN = "h-auto min-h-11 w-full whitespace-normal py-2 text-center"
 /** Secondaries and Parar: one row that shares the column's width, wrapping when it has to. */
 const ROW_BTN = "h-auto min-h-11 min-w-[7.5rem] flex-1 whitespace-normal py-2"
@@ -393,7 +395,7 @@ const ROW_BTN = "h-auto min-h-11 min-w-[7.5rem] flex-1 whitespace-normal py-2"
  * pending signature, blocked with its reason visible; never on a finished PT. Devolver stays
  * reachable while the person's part of the form is still open (refusing does not require filling it in).
  */
-function ActionPanel({ permit, rail, ver, next, nextMine }: { permit: Permit; rail: StageView[]; ver: TemplateVersion; next: string; nextMine: boolean }) {
+function ActionPanel({ permit, rail, ver, next, nextMine, onEdit }: { permit: Permit; rail: StageView[]; ver: TemplateVersion; next: string; nextMine: boolean; /** SPEC 029: the requester's "Editar dados" (rascunho or devolvida). */ onEdit?: () => void }) {
   const { state } = useRegistry()
   const { permits, formOf } = usePermits()
   const sim = useSim()
@@ -431,7 +433,7 @@ function ActionPanel({ permit, rail, ver, next, nextMine }: { permit: Permit; ra
   const showStop = !!stop && !waiting && STOPPABLE.includes(permit.state)
 
   const hasNext = next !== "—"
-  const hasActs = waiting || mine || showStop || showExtend
+  const hasActs = waiting || mine || showStop || showExtend || !!onEdit
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-2 md:items-stretch md:gap-5">
       {/* Left: the state (the only place it is said) and, when the model has one, the electrical panel. */}
@@ -467,8 +469,14 @@ function ActionPanel({ permit, rail, ver, next, nextMine }: { permit: Permit; ra
             </div>
           )}
           {/* Secondaries share one row, Parar last (always at the row's end, red); reasons below the row. */}
-          {(giveBack || showExtend || showStop) && (
+          {(onEdit || giveBack || showExtend || showStop) && (
             <div className="flex flex-wrap gap-2">
+              {/* SPEC 029: editing the request data is a secondary of the requester; it stays enabled when Enviar is blocked (it is how to fix it). */}
+              {onEdit && (
+                <Button variant="outline" className={ROW_BTN} disabled={sim.serverDown} aria-describedby={sim.serverDown ? PT_DOWN_ID : undefined} onClick={onEdit}>
+                  <PencilIcon data-icon="inline-start" />Editar dados
+                </Button>
+              )}
               {giveBack && <Button variant="outline" className={ROW_BTN} onClick={() => setSign({ id: permit.id, returning: true })}>Devolver</Button>}
               {showExtend && (
                 <Button variant="outline" className={ROW_BTN} disabled={!!extendFail} aria-describedby={extendFail ? "extend-why" : undefined} onClick={() => setExtendId(permit.id)}>
