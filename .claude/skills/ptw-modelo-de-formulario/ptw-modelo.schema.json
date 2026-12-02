@@ -601,6 +601,56 @@
         },
         "origem": {
           "$ref": "#/$defs/origem_trecho"
+        },
+        "status": {
+          "description": "Status da PT (SPEC 025): rótulos do processo do cliente ao chegar na etapa e ao concluí-la. Só identificação: não mudam estado nem regra.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "chegada": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/status_pt"
+              },
+              "maxItems": 3
+            },
+            "conclusao": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/status_pt"
+              },
+              "maxItems": 3
+            }
+          }
+        }
+      }
+    },
+    "status_pt": {
+      "description": "Um Status da PT: nome do processo da planta e cor da paleta (sem verde nem vermelho).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nome",
+        "cor"
+      ],
+      "properties": {
+        "nome": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "cor": {
+          "enum": [
+            "azul",
+            "indigo",
+            "violeta",
+            "ciano",
+            "ambar",
+            "rosa",
+            "terracota",
+            "cinza"
+          ]
         }
       }
     },
