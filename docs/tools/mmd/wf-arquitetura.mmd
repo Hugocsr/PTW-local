@@ -1,0 +1,25 @@
+flowchart LR
+    subgraph Clientes
+      B1["Navegador<br/>sala de controle"]
+      B2["Celular / tablet<br/>de campo (QR)"]
+    end
+    subgraph Imagem["Contêiner (Dockerfile.vercel) / Compose local"]
+      C["Caddy<br/>HTTPS + estáticos"]
+      W["App React<br/>ptw-mockup-v2 (Vite)"]
+      A["API Fastify<br/>ptw-server/api<br/>OpenAPI 109 operações"]
+    end
+    subgraph Dados
+      PG[("PostgreSQL 18<br/>schema ptw · RLS · gatilhos<br/>trilha SHA-256")]
+      S3[("S3 compatível<br/>SeaweedFS / bucket ptw-arquivos")]
+    end
+    subgraph Integracoes["Integrações"]
+      LD["LDAP / AD<br/>(OpenLDAP no Preview)"]
+      VI["Visão (InteliPerm)<br/>verificação de painéis"]
+    end
+    B1 & B2 --> C
+    C --> W
+    C --> A
+    A -- "SQL + LISTEN/NOTIFY" --> PG
+    A -- "anexos" --> S3
+    A -- "login (bind TLS)" --> LD
+    A -. "fotos (opcional)" .-> VI

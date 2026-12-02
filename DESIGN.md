@@ -216,8 +216,8 @@ Paleta clara com marca própria e cinco famílias semânticas de estado independ
 ### Status (Cor de estado)
 Cada tom tem quatro papéis: `surface` (fundo suave), `border` (borda de bloco), `fg` (texto/ícone, ≥ 4.5:1 sobre a própria superfície) e `solid` (pontos, barra de acento à esquerda, marcadores de etapa).
 - **ok — Verde Liberado** (`st-ok-*`): concluído, assinado, liberado, em uso.
-- **pending — Azul Sua Vez** (`st-pending-*`): a ação está com você ou em andamento (sua vez, em análise, emitida, entregue).
-- **attention — Âmbar Revisar** (`st-attention-*`): precisa de revisão ou vence em breve (devolvida, expirada, revisar, rascunho de versão).
+- **pending — Azul Sua Vez** (`st-pending-*`): a ação está com você ou em andamento (sua vez, em análise, emitida, entregue, rascunho de versão a ativar).
+- **attention — Âmbar Revisar** (`st-attention-*`): precisa de revisão ou vence em breve (devolvida, expirada, revisar, modelo sem versão ativa).
 - **stop — Vermelho Parado** (`st-stop-*`): falhou, bloqueado, parado (suspensa, fora da faixa, equipamento com outra PT aberta, erro).
 - **neutral — Cinza Aguardando** (`st-neutral-*`): aguardando outra pessoa, rascunho de PT, finalizado sem destaque.
 - **Vermelho de Ação** (`destructive`, `destructive-text`): botão Parar (preenchido) e texto de ações de remoção. `destructive-text` é o vermelho mais escuro para texto vermelho sobre branco.
@@ -246,7 +246,7 @@ Os papéis são utilitários `type-*`; use-os em vez de combinar tamanho e peso 
 - **Grupo** (`type-section`, 600, 14/20): `h3` de grupo ou cartão.
 - **Corpo** (`type-body`, 400, 14/20): texto corrido, valores de propriedade.
 - **Campo** (`type-field`, 500, 14/20): legenda de grupo de controles, mesmo peso de um rótulo de campo.
-- **Rótulo** (`type-label`, 500, 12/16, cinza): rótulo de propriedade (`dt`).
+- **Rótulo** (`type-label`, 600, 12/16, em tinta, caixa normal): rótulo de propriedade (`dt`) e cabeçalhos de metadados/visualização. Caixa alta é só do `type-th` (tabela) e da folha impressa, que têm estilo próprio.
 - **Meta** (`type-meta`, 400, 12/16, cinza): linha de meta do cabeçalho, contagens, datas.
 - **Dado** (`type-data`, mono 12/16, tabular) e **Dado-título** (`type-data-title`, mono 600 18/24): códigos como PT‑…, CCM‑…, tag de ativo.
 

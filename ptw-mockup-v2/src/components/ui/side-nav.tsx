@@ -151,26 +151,35 @@ function SideNav({
           Mesmo respiro nos quatro lados do botão: px-3 nas laterais, py-3 em cima e embaixo (sem altura fixa, que colava o topo/base). */}
       {company && (
         <div className={cn("mt-4 flex shrink-0 items-center py-3", collapsed ? "justify-center px-2" : "px-3")}>
-          {company.onOpen ? (
-            <button
-              type="button"
-              onClick={company.onOpen}
-              aria-current={company.active ? "page" : undefined}
-              aria-label={`Configurações da empresa ${company.name}`}
-              className={cn(
-                "flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-[10px] text-left transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
-                // Recolhido: anel abraça o ícone com 2px (size-11 sobre 40px). Expandido: chip a 2px na esquerda (pl-0.5) e o ⚙ à direita (pr-3) alinhado com o botão de recolher acima.
-                collapsed ? "size-11 justify-center p-0 hover:bg-transparent" : "py-0.5 pl-0.5 pr-3",
-                company.active && "bg-sidebar-accent/60 ring-2 ring-primary"
-              )}
-            >
-              {companyInner}
-            </button>
-          ) : (
-            <div className={cn("flex w-full min-w-0 items-center gap-2.5", collapsed ? "justify-center" : "px-1.5 py-1")}>
-              {companyInner}
-            </div>
-          )}
+          {(() => {
+            const control = company.onOpen ? (
+              <button
+                type="button"
+                onClick={company.onOpen}
+                aria-current={company.active ? "page" : undefined}
+                aria-label={`Configurações da empresa ${company.name}`}
+                className={cn(
+                  "flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-[10px] text-left transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
+                  // Recolhido: anel abraça o ícone com 2px (size-11 sobre 40px). Expandido: chip a 2px na esquerda (pl-0.5) e o ⚙ à direita (pr-3) alinhado com o botão de recolher acima.
+                  collapsed ? "size-11 justify-center p-0 hover:bg-transparent" : "py-0.5 pl-0.5 pr-3",
+                  company.active && "bg-sidebar-accent/60 ring-2 ring-primary"
+                )}
+              >
+                {companyInner}
+              </button>
+            ) : (
+              <div className={cn("flex w-full min-w-0 items-center gap-2.5", collapsed ? "justify-center" : "px-1.5 py-1")}>
+                {companyInner}
+              </div>
+            )
+            // Recolhido: o nome da empresa vira tooltip à direita, igual aos itens do menu.
+            return collapsed ? (
+              <Tooltip>
+                <TooltipTrigger asChild>{control}</TooltipTrigger>
+                <TooltipContent side="right">{company.name}</TooltipContent>
+              </Tooltip>
+            ) : control
+          })()}
         </div>
       )}
 

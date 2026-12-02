@@ -1,0 +1,212 @@
+erDiagram
+    permit_counter {
+        smallint year PK
+        integer last
+    }
+    permit {
+        uuid id PK
+        text number
+        uuid template_id FK
+        uuid version_id FK
+        permit_state state
+        boolean holds
+        uuid author_id FK
+        uuid location_id FK
+        tstzrange work_window
+        text scope
+        text search
+        bytea snapshot_sha256 FK
+        timestamptz snapshot_at
+        integer revision
+        text state_note
+        text hold_reason
+        uuid hold_by FK
+        timestamptz hold_at
+        text resumed_reason
+        uuid resumed_by FK
+        timestamptz resumed_at
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz changed_at
+        integer row_version
+    }
+    permit_extension {
+        uuid id PK
+        uuid permit_id FK
+        integer revision
+        timestamptz old_end
+        timestamptz new_end
+        text reason
+        uuid person_id FK
+        timestamptz at
+    }
+    permit_asset {
+        uuid permit_id PK,FK
+        uuid asset_id PK,FK
+        boolean holds
+    }
+    permit_team {
+        uuid permit_id PK,FK
+        uuid role_id PK,FK
+        type_family role_fam FK
+        uuid person_id PK,FK
+    }
+    permit_answer {
+        uuid permit_id PK,FK
+        text item_id PK
+        jsonb value
+        numeric num
+        uuid answered_by FK
+        timestamptz answered_at
+    }
+    blob {
+        bytea sha256 PK
+        bigint size
+        text mime
+        text object_key
+        timestamptz stored_at
+    }
+    attachment {
+        uuid id PK
+        uuid permit_id FK
+        text item_id
+        attach_kind kind
+        bytea sha256 FK
+        text file_name
+        bytea preview_sha256 FK
+        integer width
+        integer height
+        integer duration_ms
+        uuid captured_by FK
+        timestamptz captured_at
+    }
+    permit_revision {
+        uuid permit_id PK,FK
+        integer rev PK
+        timestamptz at
+        text reason
+        bytea sha256
+    }
+    signature {
+        uuid id PK
+        uuid permit_id FK
+        integer rev
+        uuid slot_id FK
+        uuid person_id FK
+        timestamptz signed_at
+        uuid delegation_id FK
+        uuid represented_person_id FK
+        timestamptz voided_at
+        text voided_reason
+    }
+    permit_revalidation {
+        uuid id PK
+        uuid permit_id FK
+        integer revision
+        tstzrange old_window
+        tstzrange new_window
+        tstzrange shift_window
+        text reason
+        boolean conditions_unchanged
+        boolean team_unchanged
+        boolean assessment_confirmed
+        bytea team_sha256
+        uuid person_id FK
+        timestamptz at
+    }
+    visual_analysis {
+        uuid id PK
+        uuid permit_id FK
+        text item_id
+        uuid attachment_id FK
+        bytea sent_sha256 FK
+        text analysis_key
+        visual_status status
+        text provider_key
+        text provider_analysis_id
+        text provider_model
+        text provider_version
+        jsonb result
+        jsonb raw
+        text error_code
+        uuid requested_by FK
+        timestamptz requested_at
+        timestamptz finished_at
+    }
+    visual_review {
+        uuid id PK
+        uuid permit_id FK
+        uuid analysis_id FK
+        text evaluation_key
+        visual_decision decision
+        text note
+        uuid reviewed_by FK
+        timestamptz reviewed_at
+    }
+    unit_integration {
+        text key PK
+        boolean enabled
+        uuid changed_by FK
+        timestamptz changed_at
+        timestamptz last_test_at
+        boolean last_test_ok
+    }
+    asset {
+        ref outro_dominio
+    }
+    delegation {
+        ref outro_dominio
+    }
+    form_snapshot {
+        ref outro_dominio
+    }
+    location {
+        ref outro_dominio
+    }
+    person {
+        ref outro_dominio
+    }
+    sign_slot {
+        ref outro_dominio
+    }
+    template_version {
+        ref outro_dominio
+    }
+    type_def {
+        ref outro_dominio
+    }
+    asset ||--o{ permit_asset : "asset_id"
+    attachment ||--o{ visual_analysis : "attachment_id"
+    blob ||--o{ attachment : "preview_sha256"
+    blob ||--o{ attachment : "sha256"
+    blob ||--o{ visual_analysis : "sent_sha256"
+    delegation ||--o{ signature : "delegation_id"
+    form_snapshot ||--o{ permit : "snapshot_sha256"
+    location ||--o{ permit : "location_id"
+    permit ||--o{ attachment : "permit_id"
+    permit ||--o{ permit_answer : "permit_id"
+    permit ||--o{ permit_asset : "permit_id"
+    permit ||--o{ permit_extension : "permit_id"
+    permit ||--o{ permit_revalidation : "permit_id"
+    permit ||--o{ permit_revision : "permit_id"
+    permit ||--o{ permit_team : "permit_id"
+    permit ||--o{ signature : "permit_id"
+    permit ||--o{ visual_analysis : "permit_id"
+    permit ||--o{ visual_review : "permit_id"
+    person ||--o{ attachment : "captured_by"
+    person ||--o{ permit : "author_id"
+    person ||--o{ permit : "hold_by"
+    person ||--o{ permit : "resumed_by"
+    person ||--o{ permit_answer : "answered_by"
+    person ||--o{ permit_extension : "person_id"
+    person ||--o{ permit_revalidation : "person_id"
+    person ||--o{ permit_team : "person_id"
+    person ||--o{ signature : "person_id"
+    person ||--o{ signature : "represented_person_id"
+    person ||--o{ unit_integration : "changed_by"
+    person ||--o{ visual_analysis : "requested_by"
+    person ||--o{ visual_review : "reviewed_by"
+    sign_slot ||--o{ signature : "slot_id"
+    template_version ||--o{ permit : "version_id,template_id"
+    type_def ||--o{ permit_team : "role_id,role_fam"
+    visual_analysis ||--o{ visual_review : "analysis_id"

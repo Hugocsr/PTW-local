@@ -52,6 +52,35 @@ chevron no hover da linha e focável, `EmptyState` padrão, rótulos 12px, cabe�
 `ModelDetail` (faixa de resumo + abas em painel, `narrow`, URL por versão), `FlowReadOnly`
 (stepper vertical), `TryPanel` (progresso por etapa, "Resumo (JSON)"), `ModelSettings` reestilizado.
 
+### B.1 Refino da página de versão (sessão 02/12) - ✅ FEITO
+
+- ✅ Subtítulo "Desde {data} · Somente leitura" (não repete a situação já no badge do header).
+- ✅ Seção "Situação" removida do card (o estado já aparece no badge do cabeçalho).
+- ✅ Rascunho tratado: prontidão no subtítulo (N pendências / "Pronta para ativar"), "Ativar versão"
+  no topo do cabeçalho com confirmação, banner de pendências com "Corrigir em {aba}", Descrição fora
+  do painel (editada na aba Escopo, sem duplicar).
+- ✅ Versão ativa: "Nova versão a partir desta" como ação primária do cabeçalho.
+- ✅ Faixa de abas de ponta a ponta, cinza leve (`bg-muted/30`), abas alinhadas ao conteúdo, sem a
+  linha cinza duplicada; hover do texto em azul primário; distâncias verticais equilibradas (`h-14`).
+- ✅ Propriedades visíveis em todas as larguras (fim do bug "sumiu" abaixo de `xl`).
+- ✅ Variante `flow` do `PropertyList` (só nesta página): colunas lado a lado quando o card vai pro
+  topo; divisória de ponta a ponta só abaixo do item largo (Descrição).
+- ✅ Card de metadados com 32px em todos os lados; conteúdo encostado no padding (ritmo por `gap-y`),
+  com um pouco mais de respiro vertical quando as propriedades quebram em duas linhas (`gap-y-5`).
+- ✅ Badge de situação (Ativa/Rascunho) ao lado do título, com respiro (`PageHeader.titleBadge`, 24px);
+  subtítulo "Desde … · Somente leitura" e a prontidão saem (a data já está no card; pendências no aviso).
+  Só nesta página, porque aqui o subtítulo seria só o badge; telas com texto no subtítulo seguem no `meta`.
+- ✅ "Remover rascunho" como ação **secundária** no desktop (botão de contorno vermelho, só a borda) e no
+  "⋯" abaixo de `lg`. A borda do `variant="destructive"` passou de red-200 (rosa) para `border-destructive`
+  (red-600), via token, no botão do DS. "Parar" continua vermelho preenchido (`stop`).
+- ✅ Origem/Criada em/Ativada em com ícone (lápis/calendário) de mesmo tamanho e espaçamento (`gap-2`);
+  campo "Descrição da versão" com gap rótulo→campo de 8px (padrão do DS).
+
+## D. Ajustes transversais (sessão 02/12) - ✅ FEITO
+
+- ✅ Tooltip no bloco da empresa da sidebar quando recolhida (nome à direita, igual aos itens do menu).
+- ✅ `AppearanceView`: "Azul PADRÃO" não quebra mais (nome trunca, a pílula fica inteira).
+
 ## C. Identidade visual (`AppearanceView`) + empresa - ✅ FEITO
 
 - ✅ Editor funciona no **demo** (porta de aparência em memória; "Aplicar" repinta tudo).

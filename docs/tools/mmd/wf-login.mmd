@@ -1,0 +1,15 @@
+sequenceDiagram
+    actor U as Pessoa
+    participant App
+    participant API
+    participant LDAP as LDAP/AD
+    participant DB as PostgreSQL
+    U->>App: login + senha
+    App->>API: POST /session/login
+    API->>DB: login_reserve (limite de tentativas, se ligado)
+    API->>LDAP: busca + bind com a senha (TLS verificado)
+    LDAP-->>API: identidade (objectGUID/entryUUID) e grupos
+    API->>DB: pessoa ativa, habilitada, conta no prazo, mesmo login
+    API->>DB: grants = grupos do diretório + perfis dos Grupos SGI
+    API->>DB: api_session (hash do cookie) + evento sessao.*
+    API-->>App: cookie de sessão + CSRF

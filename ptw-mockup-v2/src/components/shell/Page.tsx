@@ -3,7 +3,7 @@ import { ArrowLeftIcon, EllipsisIcon, SearchIcon, XIcon, type LucideIcon } from 
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { useT } from "./i18n"
 
@@ -59,10 +59,10 @@ export interface PageAction {
   /** Red text; never allowed as `primary`. */
   destructive?: boolean
   /**
-   * Menu items only: ask before running `onClick` (things with content, DESIGN.md). `what` is the name of the
-   * thing; `detail` says what goes with it.
+   * Ask before running `onClick` in a popover. Menu items (destructive) show "`label` “`what`”?" + `detail`;
+   * a primary/secondary button shows just `detail` + a confirm button (e.g. activating a version).
    */
-  confirm?: { what: string; detail?: string }
+  confirm?: { what?: string; detail?: string }
 }
 
 export interface PageActions {
@@ -79,10 +79,22 @@ const short = (label: string) => label.trim().split(/\s+/).length <= 2
 
 function ActionButton({ a, variant, className }: { a: PageAction; variant: "default" | "secondary" | "outline"; className?: string }) {
   const Icon = a.icon
+  const [ask, setAsk] = useState(false)
   const body = <>{Icon && <Icon data-icon="inline-start" />}{a.label}</>
-  const cls = cn(a.destructive && "text-destructive-text", className)
-  if (a.href) return <Button asChild variant={variant} size="lg" className={cls}><a href={a.href} aria-disabled={a.disabled || undefined}>{body}</a></Button>
-  return <Button variant={variant} size="lg" className={cls} disabled={a.disabled} onClick={a.onClick}>{body}</Button>
+  // Destrutiva (ex.: Excluir rascunho): botão de contorno vermelho (só a borda), não preenchido.
+  const v = a.destructive ? "destructive" : variant
+  if (a.href) return <Button asChild variant={v} size="lg" className={className}><a href={a.href} aria-disabled={a.disabled || undefined}>{body}</a></Button>
+  // Botão com confirmação: um popover explica antes de executar (ex.: ativar versão).
+  if (a.confirm) return (
+    <Popover open={ask} onOpenChange={setAsk}>
+      <PopoverTrigger asChild><Button variant={v} size="lg" className={className} disabled={a.disabled}>{body}</Button></PopoverTrigger>
+      <PopoverContent align="end" collisionPadding={16} className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2">
+        {a.confirm.detail && <span className="type-body">{a.confirm.detail}</span>}
+        <Button variant={a.destructive ? "destructive" : "default"} className="min-h-11 md:min-h-9" onClick={() => { setAsk(false); a.onClick?.() }}>{a.label}</Button>
+      </PopoverContent>
+    </Popover>
+  )
+  return <Button variant={v} size="lg" className={className} disabled={a.disabled} onClick={a.onClick}>{body}</Button>
 }
 
 function MoreMenu({ secondary, menu }: { secondary: PageAction[]; menu: PageAction[] }) {
@@ -143,6 +155,9 @@ export interface PageHeaderProps {
   count?: number
   /** One muted line; a Estado/Situação badge goes here, not on its own line. */
   meta?: ReactNode
+  /** Um badge ao lado do título (mesma linha), com respiro de 24px. Use só quando o subtítulo seria
+   * apenas o badge de situação (ex.: página de versão); telas com texto no subtítulo mantêm o badge no `meta`. */
+  titleBadge?: ReactNode
   actions?: PageActions
   /** Monospaced title, for codes only (asset tag). */
   mono?: boolean
@@ -154,7 +169,7 @@ export interface PageHeaderProps {
  * and re-pads inside to the page frame, so the icon, title and actions line up with the content below.
  * Inside: a tinted icon square (optional), the h1 + count, the actions on the right, one meta line.
  */
-export function PageHeader({ back, icon: Icon, title, meta, actions, mono }: PageHeaderProps) {
+export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions, mono }: PageHeaderProps) {
   const primary = actions?.primary
   const secondary = (actions?.secondary ?? []).slice(0, 2)
   const menu = actions?.menu ?? []
@@ -180,8 +195,9 @@ export function PageHeader({ back, icon: Icon, title, meta, actions, mono }: Pag
               </span>
             )}
             <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:min-h-9">
+              <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-6 md:min-h-9">
                 <h1 className={cn(mono ? "type-data-title" : "type-page", "min-w-0 break-words")}>{title}</h1>
+                {titleBadge}
               </div>
               {meta && <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 type-body text-muted-foreground">{meta}</div>}
             </div>
@@ -220,12 +236,52 @@ export function PageSection({ title, action, children, className }: { title: str
   )
 }
 
-/** Label/value rows (DESIGN.md): 7rem muted 12/500 labels, 8 px between rows. */
-export function PropertyList({ items, className }: { items: { label: string; value: ReactNode }[]; className?: string }) {
-  return (
-    <dl className={cn("doc-block grid-cols-1 sm:grid-cols-2", className)}>
+/** Linha e coluna de cada item numa grade de 2 colunas (sm); um item `wide` ocupa a linha inteira.
+ * Função pura (fora do render) para a divisória ficar só entre linhas, nunca no topo/fundo nem nas colunas. */
+function placeProps(items: { wide?: boolean }[]): { row: number; right: boolean; solo: boolean }[] {
+  const out: { row: number; right: boolean; solo: boolean }[] = []
+  let col = 0
+  let row = 0
+  for (let i = 0; i < items.length; i++) {
+    const r = items[i]
+    if (r.wide && col !== 0) { row++; col = 0 }
+    const next = items[i + 1]
+    // Item à esquerda sem par à direita (último, ou seguido de um wide): ocupa a linha inteira,
+    // para a divisória cruzar as duas colunas em vez de parar no meio.
+    const solo = !r.wide && col === 0 && (!next || !!next.wide)
+    out.push({ row, right: !r.wide && col === 1, solo })
+    if (r.wide) { row++; col = 0 } else if (++col === 2) { col = 0; row++ }
+  }
+  return out
+}
+
+/** Label/value grid (DESIGN.md): 2 colunas a partir de sm, só divisórias horizontais entre linhas
+ * (sem caixa externa nem verticais). Um item `wide` ocupa a linha inteira.
+ * `flow`: variação que acompanha a largura do container (auto-fill) — 2 colunas no painel estreito e
+ * mais quando o card vai para o topo em tela cheia; sem divisórias entre campos, só abaixo do `wide`
+ * (ex.: a Descrição). Usada hoje só na página de versão; padronizar nas demais telas é decisão à parte. */
+export function PropertyList({ items, className, flow }: { items: { label: string; value: ReactNode; wide?: boolean }[]; className?: string; flow?: boolean }) {
+  if (flow) return (
+    <dl className={cn("grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-x-6 gap-y-5", className)}>
       {items.map((r) => (
-        <div key={r.label} className="doc-cell flex flex-col gap-1">
+        <div key={r.label} className={cn("flex min-w-0 flex-col gap-1", r.wide && "col-span-full border-b border-border pb-4")}>
+          <dt className="type-label">{r.label}</dt>
+          <dd className="min-w-0 break-words type-body">{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+  const place = placeProps(items)
+  return (
+    <dl className={cn("grid grid-cols-1 sm:grid-cols-2", className)}>
+      {items.map((r, i) => (
+        <div key={r.label} className={cn(
+          "flex min-w-0 flex-col gap-1 py-2.5",
+          (r.wide || place[i].solo) && "sm:col-span-2",
+          place[i].right && "sm:ps-6",
+          i > 0 && "border-t border-border",
+          place[i].row === 0 && i > 0 && "sm:border-t-0",
+        )}>
           <dt className="type-label">{r.label}</dt>
           <dd className="min-w-0 break-words type-body">{r.value}</dd>
         </div>
@@ -238,24 +294,26 @@ export function PropertyList({ items, className }: { items: { label: string; val
 
 /**
  * Model C body: `children` (tabs) on the left, a 20rem panel on the right from xl, sticky.
- * Below xl the `actions` block comes first, above the content; `properties` show only from xl, so
- * the caller also renders the same facts in the content (e.g. the Resumo tab) with `className="xl:hidden"`.
+ * Below xl the whole aside (actions, then properties) stacks above the content; the caller renders
+ * the facts only here, never duplicated in the content.
  */
-export function SidePanel({ label, actions, properties, children }: {
+export function SidePanel({ label, actions, properties, children, panelWidth = "20rem" }: {
   /** Accessible name of the panel, e.g. "Estado e ações da PT". */
   label: string
   /** Order: state → next person → primary → secondaries (DESIGN.md). */
   actions?: ReactNode
-  /** Usually a PropertyList; hidden below xl. */
+  /** Usually a PropertyList; shown in the aside at every width. */
   properties?: ReactNode
   children: ReactNode
+  /** Right column width from xl (default 20rem). Pages with a short form use a wider panel in a narrower frame. */
+  panelWidth?: string
 }) {
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-6">
+    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_var(--sp-aside)] xl:items-start xl:gap-6" style={{ "--sp-aside": panelWidth } as CSSProperties}>
       {(actions || properties) && (
-        <aside aria-label={label} className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-4 shadow-elev-2 xl:sticky xl:top-20 xl:col-start-2 xl:row-start-1">
+        <aside aria-label={label} className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2 xl:sticky xl:top-20 xl:col-start-2 xl:row-start-1">
           {actions}
-          {properties && <div className={cn("hidden xl:block", actions && "border-t pt-4")}>{properties}</div>}
+          {properties && <div className={cn(actions && "border-t pt-4")}>{properties}</div>}
         </aside>
       )}
       <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">{children}</div>
@@ -315,10 +373,9 @@ export function ListToolbar({ search, filters, filtering, onClear, count, childr
               {filters && <div className="flex min-w-0 flex-wrap items-end gap-3">{filters}</div>}
               {clear}
             </div>
-            {/* Contagem: no tablet/celular fica à esquerda, em linha própria abaixo dos filtros, com um respiro maior
-                (24: a soma do gap 16 do bloco + mt-2) para separá-la dos filtros; de @3xl pra cima volta ao fim da
-                linha, à direita (ml-auto), sem a margem. */}
-            <p role="status" aria-live="polite" className={cn("type-meta whitespace-nowrap @max-3xl:mt-2 @3xl:ml-auto @3xl:pb-2", !showCount && "sr-only")}>
+            {/* Contagem: sempre à esquerda, em linha própria abaixo dos filtros (combinado), com respiro acima; de
+                @3xl pra cima ocupa a linha inteira (w-full) para não grudar no fim da linha dos filtros. */}
+            <p role="status" aria-live="polite" className={cn("type-meta whitespace-nowrap mt-2 @3xl:w-full @3xl:pb-1", !showCount && "sr-only")}>
               {/* A default filter (Quadro opens on "Em andamento") also hides rows: say so. */}
               {filtering || shown !== total ? `${shown} ${t("common.of")} ${total} ${word}` : `${total} ${word}`}
             </p>

@@ -25,7 +25,7 @@ const buttonVariants = cva(
         stop: "bg-destructive text-white hover:bg-destructive-text disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 dark:bg-[oklch(0.52_0.2_25)] dark:hover:bg-[oklch(0.46_0.2_25)] dark:disabled:bg-muted dark:disabled:text-muted-foreground",
         // Destrutivo discreto — contorno vermelho sobre branco.
         destructive:
-          "border-st-stop-border bg-background text-destructive-text hover:bg-st-stop-surface disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 dark:bg-[oklch(0.26_0.08_25)] dark:text-[oklch(0.85_0.12_25)] dark:hover:bg-[oklch(0.3_0.09_25)] dark:disabled:bg-muted dark:disabled:text-muted-foreground",
+          "border-destructive bg-background text-destructive-text hover:bg-st-stop-surface disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 dark:bg-[oklch(0.26_0.08_25)] dark:text-[oklch(0.85_0.12_25)] dark:hover:bg-[oklch(0.3_0.09_25)] dark:disabled:bg-muted dark:disabled:text-muted-foreground",
       },
       // Tamanhos (altura fixa): large 44 · padrão 40 · pequeno 36 · xs 32 (denso). Ícone acompanha a altura.
       size: {

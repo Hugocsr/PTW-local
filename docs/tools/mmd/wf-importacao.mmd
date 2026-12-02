@@ -1,0 +1,7 @@
+flowchart LR
+    D["Formulário da planta<br/>(PDF/papel)"] --> SK["Skill ptw-modelo-de-formulario<br/><small>gera ptw.modelo/1 com página e trecho</small>"]
+    SK --> J["Pacote JSON"]
+    J --> I["App › Importar modelo<br/><small>casa cargos, tipos, listas e status</small>"]
+    I --> Rv["Revisão humana<br/><small>pendências e totais</small>"]
+    Rv --> RS["Versão 'Sugerida pela importação'<br/>(rascunho)"]
+    RS --> At["Ativar após revisão"]

@@ -14,8 +14,8 @@ const SANS = [
   { cls: "type-body", role: "corpo (âncora)", spec: "14 / 400", use: "Texto base" },
   { cls: "type-field", role: "campo", spec: "14 / 500", use: "Label de campo, legenda de controle" },
   { cls: "type-meta", role: "legenda", spec: "12 / 400", use: "Nota auxiliar (muted)" },
-  { cls: "type-label", role: "etiqueta", spec: "11 / 600", use: "Eyebrow em caixa alta (muted)" },
-  { cls: "type-th", role: "coluna", spec: "11 / 600", use: "Cabeçalho de tabela (muted)" },
+  { cls: "type-label", role: "rótulo", spec: "12 / 600", use: "Rótulo de propriedade / metadados (tinta)" },
+  { cls: "type-th", role: "coluna", spec: "12 / 600", use: "Cabeçalho de tabela (tinta, caixa alta)" },
 ]
 const MONO = [
   { cls: "type-timer", role: "timer", spec: "20 / 600 · tabular", use: "Tempo restante da janela" },

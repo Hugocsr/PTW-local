@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils"
 /**
  * Status colour roles (DESIGN.md · Cor de estado). One hue per meaning, always with an icon or word:
  * - ok:        concluído, assinado, liberado, em uso
- * - pending:   a ação está com você / em andamento (sua vez, em análise, emitida, entregue)
- * - attention: precisa de revisão ou vence em breve (devolvida, expirada, revisar, rascunho de versão)
+ * - pending:   a ação está com você / em andamento (sua vez, em análise, emitida, entregue, rascunho de versão a ativar)
+ * - attention: precisa de revisão ou vence em breve (devolvida, expirada, revisar, modelo sem versão ativa)
  * - stop:      falhou, bloqueado, parado (suspensa, fora da faixa, equipamento com outra PT aberta, erro)
  * - neutral:   aguardando outra pessoa, rascunho de PT, finalizado sem destaque
  */
@@ -41,7 +41,7 @@ export const TONE_SOLID: Record<StatusTone, string> = {
 /** Icon + word, coloured by tone. Never colour alone. */
 export function StatusBadge({ tone, icon: Icon, children, className }: { tone: StatusTone; icon?: LucideIcon; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 type-meta font-semibold whitespace-nowrap", TONE_BADGE[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 type-meta font-semibold whitespace-nowrap", TONE_BADGE[tone], className)}>
       {Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}
       {children}
     </span>

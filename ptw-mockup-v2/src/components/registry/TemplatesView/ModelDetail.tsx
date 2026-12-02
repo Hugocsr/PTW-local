@@ -1,13 +1,12 @@
 /** Screens 2-3: a model (its versions) and a version (tabs + side panel). */
 import { useState } from "react"
-import { CheckCircle2Icon, CircleCheckIcon, BracesIcon, FileInputIcon, FlaskConicalIcon, MapPinIcon, OctagonXIcon, PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react"
+import { CheckCircle2Icon, ArrowDownUpIcon, EyeIcon, FileInputIcon, MapPinIcon, OctagonXIcon, PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { JsonView } from "../JsonView"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Narrow, Page, PageHeader, PageSection, PropertyList, SidePanel } from "@/components/shell/Page"
+import { Narrow, Page, PageHeader, PropertyList, SidePanel } from "@/components/shell/Page"
 import { useT } from "@/components/shell/i18n"
 import { cn } from "@/lib/utils"
 import { useSim } from "@/sim/SimProvider"
@@ -26,15 +25,15 @@ import { TONE_BLOCK, TONE_TEXT } from "@/components/shell/Status"
 import { HoldsEquipment, Scope, WindowLimit } from "./ModelSettings"
 import { TryPanel } from "./TryPanel"
 import { NameDialog } from "./list"
-import { VERSION_ORIGIN, VERSION_STATUS, VersionBadge, OriginLabel, activeOf, latestOf, plural, problems, shortDate } from "./shared"
+import { VERSION_ORIGIN, VERSION_STATUS, VersionBadge, OriginLabel, DateLabel, activeOf, latestOf, plural, problems, shortDate } from "./shared"
 
-/** Escopo: where and on what. Fluxo: per stage, what is filled in and who signs. Testar: all of it together. */
+/** Escopo: where and on what. Fluxo: per stage, what is filled in and who signs. Pré-visualização: all of it together, last. */
 export type Tab = "escopo" | "fluxo" | "test" | "json"
 const TABS: Record<Tab, { titleKey: string; icon: typeof WorkflowIcon }> = {
   escopo: { titleKey: "md.tab.escopo", icon: MapPinIcon },
   fluxo: { titleKey: "md.tab.fluxo", icon: WorkflowIcon },
-  test: { titleKey: "md.tab.test", icon: FlaskConicalIcon },
-  json: { titleKey: "md.tab.json", icon: BracesIcon },
+  json: { titleKey: "md.tab.json", icon: ArrowDownUpIcon },
+  test: { titleKey: "md.tab.test", icon: EyeIcon },
 }
 
 export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { tpl: PermitTemplate; onBack: () => void; onImport: () => void; initialVersion?: string | null }) {
@@ -58,7 +57,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     if (cur.versions.some((v) => v.id === id)) upsert("templates", { ...cur, versions: cur.versions.map((v) => (v.id === id ? { ...v, ...fn(v) } : v)) })
   }
   // Abrir/fechar a versão é navegar: "#modelos/<id>/<versão>" ou "#modelos/<id>". O breadcrumb acompanha a rota.
-  const openVersion = (id: string | null) => { window.location.hash = id ? `modelos/${tpl.id}/${id}` : `modelos/${tpl.id}` }
+  const openVersion = (id: string | null) => { window.location.assign(id ? `#modelos/${tpl.id}/${id}` : `#modelos/${tpl.id}`) }
 
   /** Active and archived versions are history: never edited, only copied into a new draft. */
   /** New stage and signature ids (unique in the unit); item ids stay, so answers keep their meaning. */
@@ -90,29 +89,39 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     // Without the server nothing is saved: the draft reads like history until it is back.
     const editable = draft && canEditModels && !serverDown
     const properties = (
-      <PropertyList items={[
-        { label: t("md.colDesc"), value: ver.note || "—" },
+      <PropertyList flow items={[
+        ...(draft ? [] : [{ label: t("md.colDesc"), value: ver.note || "—", wide: true }]),
         { label: t("md.colOrigin"), value: <OriginLabel origin={ver.origin} /> },
-        { label: t("md.createdAt"), value: shortDate(ver.createdAt) },
-        ...(ver.activatedAt ? [{ label: t("md.activatedAt"), value: shortDate(ver.activatedAt) }] : []),
+        { label: t("md.createdAt"), value: <DateLabel>{shortDate(ver.createdAt)}</DateLabel> },
+        ...(ver.activatedAt ? [{ label: t("md.activatedAt"), value: <DateLabel>{shortDate(ver.activatedAt)}</DateLabel> }] : []),
         { label: t("md.stages"), value: ver.stages.length },
         { label: t("md.signatures"), value: ver.stages.flatMap((x) => x.slots).length },
         { label: t("md.form"), value: `${plural(ver.form?.sections.length ?? 0, t("md.sectionOne"), t("md.sectionMany"))} · ${plural(countItems(ver.form), t("md.itemOne"), t("md.itemMany"))}` },
       ]} />
     )
-    /* Situação → pendências → the one primary (DESIGN.md: state, then action). */
-    const panel = (
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="type-label">{t("md.situacao")}</span>
-          <span className="flex flex-wrap items-center gap-2 type-body">
+    // Só o badge de situação no subtítulo (mesmo padrão de Pessoas/Ativos/Locais). A data e o "somente
+    // leitura" não se repetem aqui: a data já está no card de metadados; as pendências, no aviso abaixo.
+    return (
+      <Page frame="76rem">
+        <PageHeader back={{ label: tpl.name, onClick: () => openVersion(null) }} title={t("templates.versionN", { n: ver.number })}
+          titleBadge={<>
             <VersionBadge status={ver.status} />
-            {draft ? (issues.length
-              ? <span className={cn("inline-flex items-center gap-1", TONE_TEXT.stop)}><OctagonXIcon className="size-4 shrink-0" aria-hidden />{plural(issues.length, t("md.issueOne"), t("md.issueMany"))} {t("md.toActivate")}</span>
-              : <span className={cn("inline-flex items-center gap-1", TONE_TEXT.ok)}><CircleCheckIcon className="size-4 shrink-0" aria-hidden />{t("md.readyToActivate")}</span>)
-              : ver.status === "ativa" ? t("md.since", { date: shortDate(ver.activatedAt ?? ver.createdAt) }) : t("md.readOnly")}
-          </span>
-        </div>
+            {suggested && <SuggestedBadge />}
+          </>}
+          actions={canEditModels ? (draft ? {
+            primary: {
+              label: t("md.activateVersion"), icon: CheckCircle2Icon, disabled: issues.length > 0 || serverDown,
+              confirm: { detail: `${active ? t("md.activateExplainActive", { active: active.number, n: ver.number }) : t("md.activateExplainFirst", { n: ver.number })} ${t("md.thenReadOnly")}` },
+              onClick: () => activate(ver),
+            },
+            ...(tpl.versions.length > 1 ? { secondary: [{
+              label: t("md.removeDraft"), icon: Trash2Icon, destructive: true, disabled: serverDown,
+              confirm: { what: t("templates.versionN", { n: ver.number }), detail: t("md.removeDraftDetail") }, onClick: () => removeDraft(ver),
+            }] } : {}),
+          } : {
+            primary: { label: t("md.newVersionFromThis"), icon: PlusIcon, disabled: serverDown, onClick: () => newVersion(ver) },
+          }) : undefined} />
+        {serverDown && <DownBanner now={simNow} />}
         {canEditModels && draft && issues.length > 0 && (
           <div className={cn("flex flex-col gap-2 rounded-lg border p-3", TONE_BLOCK.stop)} role="status">
             <ul className={cn("flex flex-col gap-1 type-meta", TONE_TEXT.stop)}>{issues.map((i) => <li key={i.text} className="flex items-start gap-1.5"><OctagonXIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />{i.text}</li>)}</ul>
@@ -123,54 +132,29 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             </div>
           </div>
         )}
-        {canEditModels && draft && (
-          <Popover>
-            <PopoverTrigger asChild><Button className="h-11 w-full md:h-9" disabled={issues.length > 0 || serverDown}><CheckCircle2Icon data-icon="inline-start" />{t("md.activateVersion")}</Button></PopoverTrigger>
-            <PopoverContent collisionPadding={16} className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2">
-              <span className="type-body">{active ? t("md.activateExplainActive", { active: active.number, n: ver.number }) : t("md.activateExplainFirst", { n: ver.number })} {t("md.thenReadOnly")}</span>
-              <Button className="min-h-11 md:min-h-9" onClick={() => activate(ver)}>{t("md.confirmActivation")}</Button>
-            </PopoverContent>
-          </Popover>
-        )}
-      </div>
-    )
-    return (
-      <Page>
-        <PageHeader back={{ label: tpl.name, onClick: () => openVersion(null) }} title={t("templates.versionN", { n: ver.number })}
-          meta={<>
-            <VersionBadge status={ver.status} />
-            {suggested && <SuggestedBadge />}
-            <span>{draft && canEditModels ? (serverDown ? t("md.noServerNote") : t("md.savedOnEdit")) : ver.status === "ativa" ? t("md.activeReadOnly", { date: shortDate(ver.activatedAt ?? ver.createdAt) }) : t("md.readOnly")}</span>
-          </>}
-          actions={canEditModels ? (!draft ? {
-            primary: { label: t("md.newVersionFromThis"), icon: PlusIcon, disabled: serverDown, onClick: () => newVersion(ver) },
-          } : tpl.versions.length > 1 ? {
-            menu: [{
-              label: t("md.removeDraft"), icon: Trash2Icon, destructive: true, disabled: serverDown,
-              confirm: { what: t("templates.versionN", { n: ver.number }), detail: t("md.removeDraftDetail") }, onClick: () => removeDraft(ver),
-            }],
-          } : undefined) : undefined} />
-        {serverDown && <DownBanner now={simNow} />}
 
-        <SidePanel label={t("md.versionPanelAria")} actions={panel} properties={properties}>
-          <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-elev-2 md:p-6">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0 gap-4">
-            <TabsList className="w-full sm:w-fit">
-              {(Object.keys(TABS) as Tab[]).map((k) => {
-                const Icon = TABS[k].icon
-                return (
-                  <TabsTrigger key={k} value={k}>
-                    <Icon aria-hidden className="hidden sm:block" />
-                    {t(TABS[k].titleKey)}
-                  </TabsTrigger>
-                )
-              })}
-            </TabsList>
-
+        <SidePanel label={t("md.versionPanelAria")} properties={properties} panelWidth="24rem">
+          <div className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-elev-2">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0 gap-0">
+            {/* Faixa de abas: de ponta a ponta no card (aproveita a borda), tom cinza leve, abas alinhadas ao conteúdo. */}
+            <div className="border-b border-border bg-muted/30 px-4 md:px-6">
+              <TabsList className="w-full sm:w-fit group-data-horizontal/tabs:border-b-0">
+                {(Object.keys(TABS) as Tab[]).map((k) => {
+                  const Icon = TABS[k].icon
+                  return (
+                    <TabsTrigger key={k} value={k}>
+                      <Icon aria-hidden className="hidden sm:block" />
+                      {t(TABS[k].titleKey)}
+                    </TabsTrigger>
+                  )
+                })}
+              </TabsList>
+            </div>
+            <div className="p-4 md:p-6">
             <TabsContent value="escopo">
               <Narrow size="list">
                 {editable && (
-                  <div className="flex flex-col gap-1.5 pb-4">
+                  <div className="flex flex-col gap-2 pb-4">
                     <Label htmlFor="ver-note">{t("md.versionDescLabel")}</Label>
                     <DeferredText id="ver-note" value={ver.note} maxLength={2000} onCommit={(note) => patchVersion(ver.id, { note })} placeholder={t("md.versionDescPlaceholder")} className="min-h-11 md:min-h-9" />
                   </div>
@@ -178,8 +162,6 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
                 <Scope tpl={ver} set={set} disabled={!editable} />
                 <WindowLimit key={ver.id} hours={ver.maxWindowHours} disabled={!editable} onChange={(maxWindowHours) => patchVersion(ver.id, { maxWindowHours })} />
                 <HoldsEquipment holds={ver.holdsEquipment} disabled={!editable} onChange={(holdsEquipment) => patchVersion(ver.id, { holdsEquipment })} />
-                {/* The panel's properties show only from xl; below it they close the first tab. */}
-                <PageSection title={t("md.versionSummary")} className="xl:hidden">{properties}</PageSection>
               </Narrow>
             </TabsContent>
 
@@ -196,6 +178,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             </TabsContent>
             <TabsContent value="json"><JsonView tpl={tpl} ver={ver} onImport={onImport} /></TabsContent>
             <TabsContent value="test"><TryPanel tpl={ver} head={{ templateId: tpl.id, name: tpl.name, version: ver.number, versionId: ver.id }} /></TabsContent>
+            </div>
           </Tabs>
           </div>
         </SidePanel>

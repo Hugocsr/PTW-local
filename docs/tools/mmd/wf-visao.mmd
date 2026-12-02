@@ -1,0 +1,8 @@
+flowchart LR
+    F["Item 'verificação visual'<br/>no formulário"] --> Ft["Foto(s) do painel<br/>(1 a 5)"]
+    Ft --> API["API envia ao provedor<br/>(token só no servidor)"]
+    API --> R{"Resultado"}
+    R -- sem alerta --> Ok["Segue"]
+    R -- conferir --> Cf["Pessoa confirma ou refaz"]
+    R -- bloquear --> Bl["Etapa bloqueada até corrigir"]
+    F -.-> Sk["Seguir sem análise<br/>(justificativa ≥ 10 caracteres)"]

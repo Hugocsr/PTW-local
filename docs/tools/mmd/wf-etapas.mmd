@@ -1,0 +1,12 @@
+flowchart TB
+    S["Solicitação<br/><small>solicitante preenche e envia</small>"] --> L0["Etapas livres<br/><small>PT em análise</small>"]
+    L0 --> E["Emissão<br/><small>autoriza: riscos, controles, janela</small>"]
+    E --> L1["Etapas livres<br/><small>PT Emitida · ex.: Preparação, Isolamento</small>"]
+    L1 --> A["Aceite no campo<br/><small>no local, dentro da janela</small>"]
+    A --> L2["Etapas livres<br/><small>PT Ativa · ex.: Execução, Teste, Liberação</small>"]
+    L2 --> En["Entrega<br/><small>quem executou devolve a área</small>"]
+    En --> AA["Aceite da área<br/><small>área confirma; PT encerrada</small>"]
+    classDef ob fill:#e8f0fe,stroke:#1a56db,color:#0b2a6b;
+    classDef li fill:#f8fafc,stroke:#94a3b8,stroke-dasharray:4 3,color:#334155;
+    class S,E,A,En,AA ob;
+    class L0,L1,L2 li;
