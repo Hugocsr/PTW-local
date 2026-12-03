@@ -49,7 +49,7 @@ function BreadcrumbLink({
   return (
     <Comp
       data-slot="breadcrumb-link"
-      className={cn("font-medium text-primary underline-offset-4 transition-colors hover:underline", className)}
+      className={cn("cursor-pointer font-medium text-primary underline-offset-4 transition-colors hover:underline", className)}
       {...props}
     />
   )

@@ -16,7 +16,7 @@ import { PickList } from "../PickList"
 /*  Escopo: where and on what a permit of this model may be issued */
 /* =============================================================== */
 
-export function Scope({ tpl, set, disabled }: { tpl: TemplateContent; set: (patch: Partial<TemplateContent>) => void; disabled: boolean }) {
+export function Scope({ tpl, set, disabled, showErrors }: { tpl: TemplateContent; set: (patch: Partial<TemplateContent>) => void; disabled: boolean; showErrors?: boolean }) {
   const { state } = useRegistry()
   const { t } = useT()
   const { locationTypes, assetTypes, workTypes } = state
@@ -27,7 +27,7 @@ export function Scope({ tpl, set, disabled }: { tpl: TemplateContent; set: (patc
       {disabled ? (
         <ReadField label={t("ms.locationTypes")}><ReadList items={locationTypes.filter((lt) => tpl.locationTypeIds.includes(lt.id)).map((lt) => ({ id: lt.id, label: lt.label, icon: locationIcon(lt) }))} /></ReadField>
       ) : (
-        <PickList required label={t("ms.locationTypes")} ariaLabel={t("ms.locationTypesAria")} addLabel={t("ms.addLocationType")} empty={t("ms.pickLocationType")}
+        <PickList required invalid={showErrors && tpl.locationTypeIds.length === 0} label={t("ms.locationTypes")} ariaLabel={t("ms.locationTypesAria")} addLabel={t("ms.addLocationType")} empty={t("ms.pickLocationType")}
           options={locationTypes.map((lt) => ({ id: lt.id, label: lt.label, icon: locationIcon(lt) }))}
           value={tpl.locationTypeIds} onChange={(v) => set({ locationTypeIds: v })}
         />
@@ -35,7 +35,7 @@ export function Scope({ tpl, set, disabled }: { tpl: TemplateContent; set: (patc
       {disabled ? (
         <ReadField label={t("ms.assetTypes")}><ReadList items={assetTypes.filter((at) => tpl.assetTypeIds.includes(at.id)).map((at) => ({ id: at.id, label: at.label, icon: assetIcon(at) }))} /></ReadField>
       ) : (
-        <PickList required label={t("ms.assetTypes")} ariaLabel={t("ms.assetTypesAria")} addLabel={t("ms.addAssetType")} empty={t("ms.pickAssetType")}
+        <PickList required invalid={showErrors && tpl.assetTypeIds.length === 0} label={t("ms.assetTypes")} ariaLabel={t("ms.assetTypesAria")} addLabel={t("ms.addAssetType")} empty={t("ms.pickAssetType")}
           options={assetTypes.map((at) => ({ id: at.id, label: at.label, icon: assetIcon(at) }))}
           value={tpl.assetTypeIds} onChange={(v) => set({ assetTypeIds: v })}
         />
@@ -43,7 +43,7 @@ export function Scope({ tpl, set, disabled }: { tpl: TemplateContent; set: (patc
       {disabled ? (
         <ReadField label={t("ms.workTypes")}><ReadList items={workTypes.filter((wt) => tpl.workTypeIds.includes(wt.id)).map((wt) => ({ id: wt.id, label: wt.label }))} /></ReadField>
       ) : (
-        <PickList required label={t("ms.workTypes")} ariaLabel={t("ms.workTypesAria")} addLabel={t("ms.addWorkType")} empty={t("ms.pickWorkType")} help={t("ms.workTypesHelp")}
+        <PickList required invalid={showErrors && tpl.workTypeIds.length === 0} label={t("ms.workTypes")} ariaLabel={t("ms.workTypesAria")} addLabel={t("ms.addWorkType")} empty={t("ms.pickWorkType")} help={t("ms.workTypesHelp")}
           options={workTypes.filter((wt) => wt.active || tpl.workTypeIds.includes(wt.id)).map((wt) => ({ id: wt.id, label: wt.label }))}
           value={tpl.workTypeIds} onChange={(v) => set({ workTypeIds: v })}
         />

@@ -1,10 +1,10 @@
-import { Fragment, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import { StageStatusArea } from "./StageStatusArea"
 import { FreeStage, MandatoryStage } from "./MandatoryStage"
 import { canInsertStageAt, stagePhase } from "@/core/flowRules"
-import { ArrowDownIcon, ArrowUpIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, Trash2Icon, UsersIcon, XIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, Trash2Icon, UsersIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Segmented } from "@/components/ui/segmented"
 import { SearchSelect } from "./SearchSelect"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { InfoTip } from "@/components/shell/InfoTip"
@@ -18,7 +18,7 @@ import type { Condition, TemplateContent, Person, RegistryState, SignSlot, Stage
 import { checkRoleAt, checkSlotAt, rolesText, slotKind, type RoleCheck, type RoleReq, type SlotRef } from "@/core/eligibility"
 import { checksForSlot as coreChecksForSlot, checksForTemplate as coreChecksForTemplate, signatureProblems as coreSignatureProblems } from "@/core/templateChecks"
 import { ConditionEditor, conditionText, InlineName, insertAt as putBack, removedToast, StageSections, type SetTpl } from "./FormEditor"
-import { ConfirmDialog, StageGroupHeading, Stepper, ToggleField, TOGGLE_ON } from "./common"
+import { ConfirmDialog, StageGroupHeading, Stepper, ToggleField } from "./common"
 import { PickList } from "./PickList"
 import { SourceDisclosure } from "./origem"
 import { TONE_TEXT } from "@/components/shell/Status"
@@ -57,7 +57,7 @@ export const signatureProblems = (t: TemplateContent, state: RegistryState, toda
 /*  Fluxo: per stage, what is filled in and who signs it                   */
 /* ====================================================================== */
 
-export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) {
+export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set: SetTpl; showErrors?: boolean }) {
   const { t } = useT()
   const { state } = useRegistry()
   const { today } = useSim()
@@ -74,16 +74,32 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
   const protectedSlots = new Set(tpl.separation.filter((r) => r.locked).flatMap((r) => [r.slotA, r.slotB]))
   /** "Pessoa" chosen but nobody picked yet: kept on screen only (the database needs the person with the kind). */
   const [pendingPerson, setPendingPerson] = useState<Set<string>>(new Set())
-  /**
-   * "Obrigatória só quando" while no answer is chosen yet: kept on screen only, since the database
-   * stores the condition with at least one value (required_when_values).
-   */
-  const [pendingCond, setPendingCond] = useState<Record<string, Condition>>({})
-  const setCondition = (stId: string, sl: SignSlot, c: Condition | undefined) => {
-    setPendingCond((cur) => { const n = { ...cur }; if (c && !c.anyOf.length) n[sl.id] = c; else delete n[sl.id]; return n })
-    const stored = c && c.anyOf.length ? c : undefined
-    if (stored || sl.requiredWhen) setSlot(stId, sl.id, { requiredWhen: stored })
-  }
+  // A condição é persistida assim que a pessoa a liga, mesmo sem resposta escolhida (anyOf vazio): aí ela
+  // entra nas pendências de "Para ativar, falta" e bloqueia a ativação até a pessoa escolher a resposta.
+  const setCondition = (stId: string, sl: SignSlot, c: Condition | undefined) => setSlot(stId, sl.id, { requiredWhen: c })
+  // Faixa de etapas: a roda do mouse (deltaY) rola de lado, já que a faixa só rola na horizontal. Listener
+  // nativo não-passivo, para poder usar preventDefault (o onWheel do React é passivo). `edges` diz se há
+  // mais etapas à esquerda/direita, para acender as setas (desktop) e as bordas que desvanecem o corte.
+  const railRef = useRef<HTMLElement>(null)
+  const [edges, setEdges] = useState({ left: false, right: false })
+  useEffect(() => {
+    const el = railRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (!e.deltaY || el.scrollWidth <= el.clientWidth) return
+      e.preventDefault()
+      el.scrollLeft += e.deltaY
+    }
+    const update = () => setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
+    update()
+    el.addEventListener("wheel", onWheel, { passive: false })
+    el.addEventListener("scroll", update, { passive: true })
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => { el.removeEventListener("wheel", onWheel); el.removeEventListener("scroll", update); ro.disconnect() }
+  }, [tpl.stages.length])
+  // Rola uma "página" do trilho (uma etapa + conector) para o lado, pela seta.
+  const scrollRail = (dir: 1 | -1) => railRef.current?.scrollBy({ left: dir * 200, behavior: "smooth" })
   const togglePending = (id: string, on: boolean) => setPendingPerson((cur) => { const n = new Set(cur); if (on) n.add(id); else n.delete(id); return n })
 
   const newSlot = (): SignSlot => ({ id: uuidv7(), meaning: null, kind: "cargo", roleIds: [], personId: null, min: 1, required: true })
@@ -139,10 +155,21 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
     <div className="flex max-w-4xl flex-col gap-4">
     {/* Faixa das etapas sem fundo: cada chip guarda uma largura mínima legível (nunca encolhe até o nome
         virar "S..."); quando não cabem, a faixa rola de lado (SPEC 030). O primeiro alinha com o card abaixo. */}
-    {/* Rótulo pequeno acima do trilho: quantas etapas o fluxo tem (pedido da usuária). */}
-    <span className="type-label text-muted-foreground">{t(tpl.stages.length === 1 ? "fe.stageCountOne" : "fe.stageCountMany", { n: tpl.stages.length })}</span>
-    {/* Barra fina VISÍVEL (não escondida): afina a altura do padrão global (10px → 6px) e deixa folga embaixo para não sobrepor os cartões (pedido da usuária). */}
-    <nav aria-label={t("fe.stepsNav")} className="overflow-x-auto pt-1 pb-4 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5">
+    {/* Rótulo pequeno acima do trilho (quantas etapas) e, à direita, as setas de rolagem agrupadas — fora do
+        trilho, para não cobrir os cartões (pedido da usuária). Só no desktop e só quando a faixa transborda. */}
+    <div className="flex items-center justify-between gap-2">
+      <span className="type-label text-muted-foreground">{t(tpl.stages.length === 1 ? "fe.stageCountOne" : "fe.stageCountMany", { n: tpl.stages.length })}</span>
+      {(edges.left || edges.right) && (
+        <div className="hidden items-center gap-1 lg:flex">
+          <Button variant="outline" size="icon" aria-label={t("fe.scrollPrev")} disabled={!edges.left} onClick={() => scrollRail(-1)} className="size-8 rounded-full [&_svg]:size-4"><ChevronLeftIcon /></Button>
+          <Button variant="outline" size="icon" aria-label={t("fe.scrollNext")} disabled={!edges.right} onClick={() => scrollRail(1)} className="size-8 rounded-full [&_svg]:size-4"><ChevronRightIcon /></Button>
+        </div>
+      )}
+    </div>
+    {/* Trilho rola de lado sem barra visível: no desktop, as setas conduzem; no toque (tablet/celular), o
+        arrasto. As bordas que desvanecem mostram que há mais etapas além do corte. */}
+    <div className="relative">
+    <nav ref={railRef} aria-label={t("fe.stepsNav")} className="no-scrollbar overflow-x-auto pt-1 pb-1">
       <ol className="flex min-w-max items-stretch">
         {tpl.stages.map((st, i) => {
           const on = st.id === open?.id
@@ -197,6 +224,10 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
         })}
       </ol>
     </nav>
+    {/* Bordas que desvanecem o corte (sem bloquear o clique); as setas ficam no topo, fora do trilho. */}
+    {edges.left && <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-card to-transparent" />}
+    {edges.right && <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-card to-transparent" />}
+    </div>
     <ol className="mt-5 flex flex-col">
       {tpl.stages.map((st, i) => {
         if (st.id !== open?.id) return null
@@ -268,12 +299,15 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                       }
                       /* "Assina: A, B ou C · 2 assinaturas · obrigatória só quando …": the slot read in one line. */
                       const who = kind === "pessoa" ? (named?.name ?? t("fe.personToChoose")) : sl.roleIds.length ? rolesText(sl.roleIds, roleLabel) : t("fe.roleToChoose")
-                      const cond = sl.requiredWhen ?? pendingCond[sl.id]
+                      const cond = sl.requiredWhen
                       const need = !sl.required ? t("fe.optional") : cond ? t("fe.requiredWhen", { cond: conditionText(cond, formItems, state.optionLists) }) : t("fe.required")
                       const summary = [t("fe.signsLabel", { who }), kind === "cargo" && sl.min > 1 ? t("jv.slotMany", { n: sl.min }) : "", need].filter(Boolean).join(" · ")
+                      // Assinatura ainda sem cargo/pessoa: entra em "Para ativar, falta" e, ao tentar ativar,
+                      // vira alvo da rolagem (data-field-error) e ganha a borda esquerda vermelha.
+                      const slotError = !!showErrors && !chosen
                       return (
-                        <div key={sl.id} onPointerDownCapture={() => setActiveSlot(sl.id)} onFocusCapture={() => setActiveSlot(sl.id)}
-                          className={cn("flex min-w-0 flex-col gap-3 rounded-lg border border-l-4 bg-card p-6 transition-colors", activeSlot === sl.id ? "border-l-primary" : "border-l-border")}>
+                        <div key={sl.id} data-field-error={slotError ? "" : undefined} onPointerDownCapture={() => setActiveSlot(sl.id)} onFocusCapture={() => setActiveSlot(sl.id)}
+                          className={cn("flex min-w-0 flex-col gap-3 rounded-lg border border-l-4 bg-card p-6 transition-colors", slotError ? "border-l-st-stop-fg" : activeSlot === sl.id ? "border-l-primary" : "border-l-border")}>
                           {/* Rótulo "Assinatura N" como o "Seção N" das seções: dá identidade ao card mesmo sem significado (pedido da usuária). */}
                           <span className="type-label tabular-nums">{t("fe.signature")} {si + 1}</span>
                           <div className="flex items-center gap-1">
@@ -286,23 +320,25 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                                   <InfoTip label={t("fe.sigProtectedAria")}>{t("fe.sigProtected")}</InfoTip>
                                 </>
                               ) : (
-                                <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.removeSig", { name: sl.meaning ?? "" })} onClick={() => removeSlot(st.id, sl.id)}><XIcon /></Button>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button variant="ghost-destructive" size="icon" className="size-11 md:size-9" aria-label={t("fe.removeSig", { name: sl.meaning ?? "" })} onClick={() => removeSlot(st.id, sl.id)}><Trash2Icon /></Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>{t("fe.removeSigAction")}</TooltipContent>
+                                </Tooltip>
                               )}
                             </span>
                           </div>
-                          {/* The editor below already shows who signs, how many and when: the one-line summary is for a named person only. */}
-                          {kind !== "cargo" && <p className="-mt-2 break-words type-meta">{summary}</p>}
                           <SourceDisclosure id={sl.id} className="-mt-2" />
 
                           <div className="flex flex-col gap-2 @md:flex-row @md:items-start">
-                            <ToggleGroup type="single" variant="outline" spacing={0} value={kind} className="w-full @md:w-fit" aria-label={t("fe.whoSigns", { name: sl.meaning ?? "" })}
+                            {/* Segmented do DS (mesma altura do campo ao lado, size sm): escolha única Cargo × Pessoa. */}
+                            <Segmented size="sm" value={kind} className="shrink-0" aria-label={t("fe.whoSigns", { name: sl.meaning ?? "" })}
+                              options={[{ value: "cargo", label: t("fe.role") }, { value: "pessoa", label: t("fe.person") }]}
                               onValueChange={(v) => {
                                 if (v === "pessoa" && sl.kind !== "pessoa") togglePending(sl.id, true)
                                 else if (v === "cargo") { togglePending(sl.id, false); if (sl.kind === "pessoa") setSlot(st.id, sl.id, { kind: "cargo", personId: null, delegable: false }) }
-                              }}>
-                              <ToggleGroupItem value="cargo" className={cn("min-h-11 flex-1 px-3 md:min-h-9", TOGGLE_ON)}>{t("fe.role")}</ToggleGroupItem>
-                              <ToggleGroupItem value="pessoa" className={cn("min-h-11 flex-1 px-3 md:min-h-9", TOGGLE_ON)}>{t("fe.person")}</ToggleGroupItem>
-                            </ToggleGroup>
+                              }} />
                             {kind === "cargo" ? (
                               // Any of the chosen cargos signs ("Gerente industrial, Gerente de manutenção ou Gerente da área").
                               <div className="min-w-0 @md:flex-1">
@@ -320,6 +356,9 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                             )}
                           </div>
 
+                          {/* Resumo em uma linha (só para pessoa nomeada), ABAIXO do campo: assim a troca Cargo/Pessoa não empurra o segmented/campo para cima ou para baixo. */}
+                          {kind !== "cargo" && <p className="break-words type-meta">{summary}</p>}
+
                           {/* Respiro maior aqui: separa o "quem assina" (cargo/pessoa) da linha "quantas / obrigatória" (pedido da usuária). */}
                           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                             {kind === "cargo" && <Stepper label={t("fe.signaturesLabel")} value={sl.min} onChange={(n) => setSlot(st.id, sl.id, { min: n })} />}
@@ -331,7 +370,7 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                           </div>}
                           {/* A signature the paper asks only in some cases (e.g. "Vigia, quando houver espaço confinado"). The fixed stages always need theirs. */}
                           {sl.required && !st.locked && (
-                            <ConditionEditor idBase={`${sl.id}-rw`} value={sl.requiredWhen ?? pendingCond[sl.id]} lists={state.optionLists}
+                            <ConditionEditor idBase={`${sl.id}-rw`} value={sl.requiredWhen} showError={showErrors} lists={state.optionLists}
                               sources={tpl.stages.slice(0, i + 1).flatMap((x) => (tpl.form?.sections ?? []).filter((s) => s.stageId === x.id || (s.stageId === undefined && x === tpl.stages[0]))).flatMap((s) => s.items).filter((x) => x.kind === "marcacao" || x.kind === "verificacao")}
                               legend={t("fe.requiredWhenLegend")} toggle={t("fe.requiredWhenToggle")}
                               onChange={(c) => setCondition(st.id, sl, c)} />

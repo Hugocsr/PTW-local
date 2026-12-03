@@ -22,7 +22,7 @@ export function ItemEditor({ item, sources, onChange, setTpl, column }: { item: 
   const { optionLists: lists, roleTypes } = useRegistry().state
   const id = (s: string) => `${item.id}-${s}`
   return (
-    <div className={cn("flex flex-col gap-4 border-t border-border/60 py-3", !column && "sm:pl-11")}>
+    <div className={cn("flex flex-col gap-4 py-3", column ? "border-t border-border/60" : "sm:pl-11")}>
       <SourceDisclosure id={item.id} />
       {item.kind === "aviso" ? (
         <div className="flex flex-col gap-1.5">

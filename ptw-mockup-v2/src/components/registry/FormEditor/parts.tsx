@@ -1,6 +1,6 @@
 /** Pieces of the item editor: group columns, option rows, show-when condition, number settings. */
 import { useState } from "react"
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon, XIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, CircleAlertIcon, PlusIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
@@ -11,7 +11,8 @@ import { DeferredText } from "../DeferredText"
 import { Stepper, ToggleField } from "../common"
 import { COLUMN_KINDS, formatMeasure, lineChoices, MAX_DECIMALS, optionsOf } from "@/core/form"
 import { NumberInput } from "../NumberInput"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Checkbox } from "@/components/ui/checkbox"
+import { RequiredMark } from "@/components/ui/required"
 import type { ColumnItem, Condition, FormItem, OptionList } from "@/registry/types"
 import { TONE_TEXT } from "@/components/shell/Status"
 import { ItemEditor } from "./ItemEditor"
@@ -114,8 +115,8 @@ export function ShowWhen({ item, sources, lists, onChange }: { item: FormItem; s
  * The one rule of the product: "when <question> has one of <answers>". Used by "Mostrar quando" on a
  * question and by "Obrigatória só quando" on a signature. `sources` = tick or checklist questions before.
  */
-export function ConditionEditor({ idBase, value, sources, lists, legend, toggle, onChange }: {
-  idBase: string; value: Condition | undefined; sources: FormItem[]; lists: OptionList[]; legend: string; toggle: string; onChange: (c: Condition | undefined) => void
+export function ConditionEditor({ idBase, value, sources, lists, legend, toggle, onChange, showError }: {
+  idBase: string; value: Condition | undefined; sources: FormItem[]; lists: OptionList[]; legend: string; toggle: string; onChange: (c: Condition | undefined) => void; showError?: boolean
 }) {
   const c = value
   const src = sources.find((x) => x.id === c?.itemId)
@@ -132,13 +133,13 @@ export function ConditionEditor({ idBase, value, sources, lists, legend, toggle,
     : []
   const id = (x: string) => `${idBase}-${x}`
   return (
-    <fieldset className="flex flex-col gap-3 border-t pt-3">
+    <fieldset className="flex flex-col gap-4 border-t pt-4">
       <legend className="sr-only">{legend}</legend>
       <ToggleField label={toggle} checked={on} disabled={!on && sources.length === 0} onChange={(v) => (v ? start() : set(undefined))} />
       {!on && sources.length === 0 && <p className="type-meta">Precisa de uma pergunta de marcação ou verificação antes desta.</p>}
       {on && c && (
         <>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={id("src")}>Pergunta</Label>
             <Select value={c.itemId} onValueChange={(v) => { const s = sources.find((x) => x.id === v); set({ itemId: v, lineId: s?.kind === "verificacao" ? s.lines[0]?.id : undefined, anyOf: [] }) }}>
               <SelectTrigger id={id("src")} className="min-h-11 w-full min-w-0 bg-surface-row md:min-h-9"><SelectValue placeholder="Pergunta anterior" /></SelectTrigger>
@@ -146,7 +147,7 @@ export function ConditionEditor({ idBase, value, sources, lists, legend, toggle,
             </Select>
           </div>
           {src?.kind === "verificacao" && (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label htmlFor={id("line")}>Linha</Label>
               <Select value={c.lineId ?? ""} onValueChange={(v) => set({ ...c, lineId: v, anyOf: [] })}>
                 <SelectTrigger id={id("line")} className="min-h-11 w-full min-w-0 bg-surface-row md:min-h-9"><SelectValue placeholder="Linha" /></SelectTrigger>
@@ -154,13 +155,29 @@ export function ConditionEditor({ idBase, value, sources, lists, legend, toggle,
               </Select>
             </div>
           )}
-          <div className="flex flex-col gap-1.5">
-            <span className="type-field" id={id("val")}>Quando a resposta for</span>
-            <ToggleGroup type="multiple" variant="outline" spacing={2} value={c.anyOf} aria-labelledby={id("val")} className="flex flex-wrap justify-start"
-              onValueChange={(v) => set({ ...c, anyOf: v })}>
-              {values.map((o) => <ToggleGroupItem key={o.id} value={o.id} className="min-h-11 bg-surface-row data-[state=on]:border-primary data-[state=on]:bg-primary-soft data-[state=on]:text-primary-hover data-[state=on]:font-semibold md:min-h-9">{o.label}</ToggleGroupItem>)}
-            </ToggleGroup>
-            {c.anyOf.length === 0 && <p className={cn("type-meta", TONE_TEXT.attention)}>Escolha ao menos uma resposta.</p>}
+          <div className="flex flex-col gap-2">
+            {/* Asterisco de obrigatório (RequiredMark) no lugar do aviso sempre visível: marca que é preciso escolher
+                sem gritar erro enquanto a pessoa ainda edita. O bloqueio de ativação é tratado em "Para ativar, falta". */}
+            <span className="flex items-center gap-2 type-field" id={id("val")}>Quando a resposta for<RequiredMark /></span>
+            {/* Cada resposta é uma caixinha com o Checkbox do DS: multi-seleção, check preenchido ao marcar, e o
+                quadrado do check fica sempre reservado e o peso do texto não muda, então o espaço nunca pula. */}
+            <div role="group" aria-labelledby={id("val")} className="flex flex-wrap gap-2">
+              {values.map((o) => {
+                const on = c.anyOf.includes(o.id)
+                return (
+                  <label key={o.id} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 transition-colors md:min-h-9", on ? "border-primary bg-primary-soft" : "border-input bg-surface-row hover:bg-surface-well")}>
+                    <Checkbox checked={on} onCheckedChange={(v) => set({ ...c, anyOf: v ? [...c.anyOf, o.id] : c.anyOf.filter((x) => x !== o.id) })} />
+                    <span className="type-body">{o.label}</span>
+                  </label>
+                )
+              })}
+            </div>
+            {/* Erro só quando a pessoa tenta ativar (showError): em repouso fica só o asterisco. */}
+            {showError && c.anyOf.length === 0 && (
+              <p className="flex items-start gap-1.5 type-meta text-st-stop-fg">
+                <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />Escolha ao menos uma resposta.
+              </p>
+            )}
           </div>
         </>
       )}

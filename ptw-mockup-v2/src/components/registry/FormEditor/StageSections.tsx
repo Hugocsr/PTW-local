@@ -200,8 +200,9 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
                         {flags.map((f) => <span key={f.text} className="flex min-w-0 max-w-full items-center gap-1 type-meta"><f.icon className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{f.text}</span></span>)}
                       </span>
                     )}
-                    {/* Afordância de abrir/fechar: um "Ver mais/menos" pequeno, azul e discreto abaixo da meta, fora da fileira de ações, para liberar espaço horizontal (pedido da usuária). Hover do link do DS (sublinha). */}
-                    <span className="mt-2 w-fit type-meta font-medium text-primary underline-offset-4 hover:underline">{expanded ? "Ver menos" : "Ver mais"}</span>
+                    {/* Afordância de abrir: "Ver mais" pequeno, azul e discreto abaixo da meta, só quando fechado.
+                        Ao abrir, o "Ver menos" vai para o fim do editor (pedido da usuária), sem linha divisória. */}
+                    {!expanded && <span className="mt-2 w-fit type-meta font-medium text-primary underline-offset-4 hover:underline">Ver mais</span>}
                   </span>
                 </button>
                 {/* On a phone the row keeps its width for the text; move, duplicate and remove sit in the open item. */}
@@ -227,6 +228,10 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
                   onChange={(next) => setItems(section.items.map((x) => (x.id === item.id ? next : x)))}
                   setTpl={setTpl}
                 />
+              )}
+              {/* "Ver menos" ao fim do editor aberto, alinhado ao conteúdo (sm:ml-11), sem linha acima. */}
+              {expanded && (
+                <button type="button" onClick={() => setOpen(null)} className="mt-3 ml-2 w-fit type-meta font-medium text-primary underline-offset-4 hover:underline sm:ml-11">Ver menos</button>
               )}
             </li>
           )

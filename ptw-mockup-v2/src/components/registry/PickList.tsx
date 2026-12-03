@@ -81,7 +81,7 @@ export function PickList({
   )
 
   return (
-    <div className="@container flex flex-col gap-2 md:max-w-sm" role="group" aria-label={ariaLabel}>
+    <div className="@container flex flex-col gap-2 md:max-w-sm" role="group" aria-label={ariaLabel} data-field-error={invalid ? "" : undefined}>
       {/* Rótulo do campo colado ao gatilho (mesmo padrão de "Descrição da versão"). */}
       {/* Label flex com gap-2 (como FieldLabel do DS): o RequiredMark usa -ml-1 e precisa desse gap pra não colar no texto. */}
       {label && <Label htmlFor={triggerId} className="contents"><span className="type-field flex w-fit items-center gap-2 text-foreground">{label}{required && <RequiredMark />}</span></Label>}
