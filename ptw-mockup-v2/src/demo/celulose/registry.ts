@@ -9,6 +9,7 @@ import { C, type PersonKey } from "./ids"
 import { celuloseLists, LIST_LABELS, workTypeId } from "./lists"
 import { celuloseTemplates } from "./modelos"
 import { demoTemplates } from "./modelosDemo"
+import { scenarioTemplates } from "./cenarios"
 
 const U = C.unit
 const T = "2026-11-02T08:00:00-03:00"
@@ -194,7 +195,7 @@ export const celuloseRegistry: RegistryState = {
   relations: RELS.map(([from, to, kindId], i) => ({ id: C.rel(i + 1), fromId: C.asset(from), toId: C.asset(to), kindId })),
   people,
   optionLists: celuloseLists(T),
-  templates: [...celuloseTemplates, ...demoTemplates],
+  templates: [...celuloseTemplates, ...demoTemplates, ...scenarioTemplates],
 }
 
 export const AREAS = { FIBRAS, RECUPERACAO }

@@ -103,7 +103,7 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
       {/* On a phone the title takes the whole row and its actions sit below, so the name stays readable. */}
       <div className="flex flex-wrap items-center justify-end gap-1">
         <InlineName value={section.title} onCommit={(t) => onChange({ ...section, title: t })} placeholder="Título da seção" aria-label="Título da seção" aria-invalid={!section.title.trim()}
-          className="basis-full sm:basis-0 sm:flex-1" inputClassName="text-[0.9375rem] leading-[1.375rem] font-semibold md:text-[0.9375rem]" />
+          className="basis-full sm:basis-0 sm:flex-1" inputClassName="text-[1rem] leading-[1.5rem] font-semibold md:text-[1rem]" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="min-h-11 md:min-h-9" aria-label={`Adicionar item em ${title}`}><PlusIcon data-icon="inline-start" />Item</Button>

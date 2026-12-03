@@ -1,6 +1,8 @@
 import { useId, useState } from "react"
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { formatNumberField, parseNumberText } from "@/core/form"
 import { cn } from "@/lib/utils"
 import { TONE_TEXT } from "@/components/shell/Status"
@@ -13,10 +15,17 @@ import { useT } from "@/components/shell/i18n"
  * `negative`): the reason is said under the field. On leaving, the field shows the saved number
  * with thousands separators and fixed decimals. Empty means no answer. With `negative`, a ± button
  * flips the sign (phone keypads have no minus). No placeholder: a grey "0,0" reads as an answer.
+ *
+ * With `step`, it becomes the number field documented in the DS: the stepper arrows (↑/↓ on the
+ * keyboard too) sit in the field at full height, typing still works and the number is centered. A
+ * altura é a do próprio InputGroup do DS (40px, o Input padrão), para casar com os demais campos.
  */
-export function NumberInput({ id, value, onChange, decimals, unit, negative, invalid, label, describedBy, className }: {
+export function NumberInput({ id, value, onChange, decimals, unit, negative, step, invalid, label, describedBy, className }: {
   id?: string; value: number | undefined; onChange: (v: number | undefined) => void
-  decimals: number; unit?: string; negative?: boolean; invalid?: boolean; label?: string
+  decimals: number; unit?: string; negative?: boolean
+  /** Passo das setas. Presente, o campo ganha os incrementadores do DS (e ↑/↓ no teclado). */
+  step?: number
+  invalid?: boolean; label?: string
   /** Ids of the lines that explain the field (allowed range, out-of-range message). */
   describedBy?: string; className?: string
 }) {
@@ -28,6 +37,51 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, inv
   const [problem, setProblem] = useState<string | null>(null)
   const u = unit?.trim()
   const saved = value === undefined ? "" : formatNumberField(value, decimals)
+  const describedByAll = [u ? unitId : "", describedBy ?? "", problem ? noteId : ""].filter(Boolean).join(" ") || undefined
+  // Digitação: o texto é rascunho; salva quando vira número válido, deixa quando é recusado.
+  const onType = (raw: string) => {
+    setDraft(raw)
+    const r = parseNumberText(raw, decimals, !!negative)
+    if (!r.ok) { setProblem(r.message); return }
+    setProblem(null)
+    onChange(r.value)
+  }
+  const note = problem && <p id={noteId} className={cn("type-meta", TONE_TEXT.stop)} role="status">{problem}</p>
+
+  // Variante com setas: o número documentado do DS (InputGroup + incrementadores de altura cheia).
+  if (step !== undefined) {
+    const bump = (dir: 1 | -1) => {
+      const next = Number(((value ?? 0) + dir * step).toFixed(decimals))
+      setDraft(null); setProblem(null)
+      onChange(!negative && next < 0 ? 0 : next)
+    }
+    const arrow = "flex w-9 flex-1 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 md:w-7"
+    return (
+      <div className={cn("flex min-w-0 flex-col gap-1", className)}>
+        <InputGroup className="min-w-0 bg-surface-row">
+          <InputGroupInput
+            id={id} value={draft ?? saved} inputMode="decimal" autoComplete="off" aria-label={label}
+            aria-invalid={invalid || !!problem} aria-describedby={describedByAll}
+            className="h-full text-center tabular-nums"
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={() => { if (!problem) setDraft(null) }}
+            onChange={(e) => onType(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowUp") { e.preventDefault(); bump(1) }
+              else if (e.key === "ArrowDown") { e.preventDefault(); bump(-1) }
+            }} />
+          {u && <InputGroupAddon align="inline-end" className="mr-0"><span className="type-body text-muted-foreground">{u}</span></InputGroupAddon>}
+          {/* Faixa de altura cheia, separada por borda e recortada no raio do campo (padrão do DS). */}
+          <InputGroupAddon align="inline-end" className="mr-0 h-full flex-col items-stretch gap-0 self-stretch overflow-hidden rounded-r-md border-l p-0 has-[>button]:mr-0">
+            <button type="button" aria-label={t("ni.increase")} onClick={() => bump(1)} className={cn(arrow, "border-b")}><ChevronUpIcon className="size-3.5" /></button>
+            <button type="button" aria-label={t("ni.decrease")} onClick={() => bump(-1)} className={arrow}><ChevronDownIcon className="size-3.5" /></button>
+          </InputGroupAddon>
+        </InputGroup>
+        {note}
+      </div>
+    )
+  }
+
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
       <div className="flex min-w-0 items-center gap-2">
@@ -36,21 +90,14 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, inv
             disabled={value === undefined || value === 0} onClick={() => { if (value !== undefined) { setDraft(null); setProblem(null); onChange(-value) } }}>±</Button>
         )}
         <Input id={id} value={draft ?? saved} inputMode="decimal" autoComplete="off" aria-label={label} aria-invalid={invalid || !!problem}
-            aria-describedby={[u ? unitId : "", describedBy ?? "", problem ? noteId : ""].filter(Boolean).join(" ") || undefined}
+            aria-describedby={describedByAll}
             className="min-h-11 min-w-0 flex-1 bg-surface-row text-right tabular-nums md:min-h-9"
             onFocus={(e) => e.currentTarget.select()}
             onBlur={() => { if (!problem) setDraft(null) }}
-            onChange={(e) => {
-              const raw = e.target.value
-              setDraft(raw)
-              const r = parseNumberText(raw, decimals, !!negative)
-              if (!r.ok) { setProblem(r.message); return }
-              setProblem(null)
-              onChange(r.value)
-            }} />
+            onChange={(e) => onType(e.target.value)} />
         {u && <span id={unitId} className="shrink-0 type-body text-muted-foreground">{u}</span>}
       </div>
-      {problem && <p id={noteId} className={cn("type-meta", TONE_TEXT.stop)} role="status">{problem}</p>}
+      {note}
     </div>
   )
 }

@@ -1,14 +1,13 @@
 /** Screens 2-3: a model (its versions) and a version (tabs + side panel). */
 import { useState } from "react"
-import { CheckCircle2Icon, ArrowDownUpIcon, EyeIcon, FileInputIcon, MapPinIcon, OctagonXIcon, PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react"
+import { CheckCircle2Icon, ArrowDownUpIcon, CircleAlertIcon, EyeIcon, FileInputIcon, ListChecksIcon, MapPinIcon, PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { RequiredLegend } from "@/components/ui/required"
 import { JsonView } from "../JsonView"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Narrow, Page, PageHeader, PropertyList, SidePanel } from "@/components/shell/Page"
 import { useT } from "@/components/shell/i18n"
-import { cn } from "@/lib/utils"
 import { useSim } from "@/sim/SimProvider"
 import { useRegistry } from "@/registry/store"
 import type { PermitTemplate, TemplateVersion } from "@/registry/types"
@@ -21,7 +20,6 @@ import { FlowReadOnly } from "../FlowReadOnly"
 import { useLatest, type SetTpl } from "../FormEditor"
 import { SourceContext, SuggestedBadge } from "../origem"
 import { countItems } from "@/core/form"
-import { TONE_BLOCK, TONE_TEXT } from "@/components/shell/Status"
 import { HoldsEquipment, Scope, WindowLimit } from "./ModelSettings"
 import { TryPanel } from "./TryPanel"
 import { NameDialog } from "./list"
@@ -119,24 +117,43 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             primary: { label: t("md.newVersionFromThis"), icon: PlusIcon, disabled: serverDown, onClick: () => newVersion(ver) },
           }) : undefined} />
         {serverDown && <DownBanner now={simNow} />}
-        {canEditModels && draft && issues.length > 0 && (
-          <div className={cn("flex flex-col gap-2 rounded-lg border p-3", TONE_BLOCK.stop)} role="status">
-            <ul className={cn("flex flex-col gap-1 type-meta", TONE_TEXT.stop)}>{issues.map((i) => <li key={i.text} className="flex items-start gap-1.5"><OctagonXIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />{i.text}</li>)}</ul>
-            <div className="flex flex-wrap gap-2">
-              {(["escopo", "fluxo"] as const).filter((k) => k !== tab && issues.some((i) => i.tab === k)).map((k) => (
-                <Button key={k} variant="outline" className="h-11 w-fit bg-surface-row md:h-9" onClick={() => setTab(k)}>{t("md.fixIn", { tab: t(TABS[k].titleKey) })}</Button>
-              ))}
+        <SidePanel label={t("md.versionPanelAria")} properties={properties} panelWidth="24rem"
+          below={canEditModels && draft && issues.length > 0 ? (
+            // Pendências como um card irmão do de Origem (mesmo fundo, borda, raio e padding): orientação, não
+            // alarme. Cada item leva um alerta âmbar + texto normal; agrupado por aba para dizer onde se corrige.
+            // A guarda de ativação não muda; isto só orienta.
+            <div className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2" role="status">
+              <p className="flex items-center gap-2 type-heading">
+                <ListChecksIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{t("md.readinessTitle")}
+              </p>
+              {(["escopo", "fluxo"] as const).filter((k) => issues.some((i) => i.tab === k)).map((k) => {
+                const GroupIcon = TABS[k].icon
+                return (
+                  <div key={k} className="flex flex-col gap-2">
+                    <p className="flex items-center gap-1.5 type-meta font-semibold text-muted-foreground">
+                      <GroupIcon className="size-3.5 shrink-0" aria-hidden />{t(TABS[k].titleKey)}
+                    </p>
+                    <ul className="flex flex-col gap-2">
+                      {issues.filter((i) => i.tab === k).map((i) => (
+                        <li key={i.text} className="flex items-start gap-2 type-body">
+                          <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-st-attention-fg" aria-hidden />
+                          <span className="min-w-0">{i.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
             </div>
-          </div>
-        )}
-
-        <SidePanel label={t("md.versionPanelAria")} properties={properties} panelWidth="24rem">
+          ) : undefined}>
           {/* Card recorta nos cantos (overflow-hidden rounded): a faixa de abas fica fixa no topo e o conteúdo rola DENTRO do card
               (não passa por baixo), então a borda, os cantos redondos e a linha ficam sempre. O card gruda na viewport (sticky). */}
           <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-elev-2 sticky top-20 max-h-[calc(100dvh-7rem)]">
           <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
-            <div className="border-b border-border bg-muted/30 px-4 md:px-6">
-              <TabsList className="w-full sm:w-fit group-data-horizontal/tabs:border-b-0">
+            {/* A faixa de abas rola na horizontal quando não cabe (celular): o container rola e a lista
+                toma a largura do conteúdo (w-max). Barra escondida; o scroll é por toque/arraste. */}
+            <div className="shrink-0 overflow-x-auto border-b border-border bg-muted/30 px-4 md:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <TabsList className="w-max group-data-horizontal/tabs:border-b-0">
                 {(Object.keys(TABS) as Tab[]).map((k) => {
                   const Icon = TABS[k].icon
                   return (
@@ -148,18 +165,23 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
                 })}
               </TabsList>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
+            {/* overflow-anchor:none: ao marcar/limpar, a lista de chips muda de altura; sem isso o
+                navegador reancora o scroll e a página "pula" sozinha. */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-6 [overflow-anchor:none] md:px-6 md:pb-6 md:pt-8">
             <TabsContent value="escopo">
-              <Narrow size="list">
+              {/* gap-8: respiro entre campos (fim dos chips → label do próximo), maior que os 16px padrão. */}
+              <Narrow size="list" className="gap-8">
                 {editable && (
-                  <div className="flex flex-col gap-2 pb-4">
-                    <Label htmlFor="ver-note">{t("md.versionDescLabel")}</Label>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="ver-note" className="contents"><span className="type-field text-foreground">{t("md.versionDescLabel")}</span></Label>
                     <DeferredText id="ver-note" value={ver.note} maxLength={2000} onCommit={(note) => patchVersion(ver.id, { note })} placeholder={t("md.versionDescPlaceholder")} className="min-h-11 md:min-h-9" />
                   </div>
                 )}
                 <Scope tpl={ver} set={set} disabled={!editable} />
                 <WindowLimit key={ver.id} hours={ver.maxWindowHours} disabled={!editable} onChange={(maxWindowHours) => patchVersion(ver.id, { maxWindowHours })} />
                 <HoldsEquipment holds={ver.holdsEquipment} disabled={!editable} onChange={(holdsEquipment) => patchVersion(ver.id, { holdsEquipment })} />
+                {/* Legenda do asterisco, no rodapé (só quando há campos obrigatórios editáveis). */}
+                {editable && <RequiredLegend />}
               </Narrow>
             </TabsContent>
 
@@ -233,8 +255,9 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
           { id: "status", header: t("md.colStatus"), sort: (a, b) => a.status.localeCompare(b.status), cell: (v) => <VersionBadge status={v.status} /> },
           { id: "origin", header: t("md.colOrigin"), className: "hidden sm:table-cell", sort: (a, b) => a.origin.localeCompare(b.origin), cell: (v) => <OriginLabel origin={v.origin} /> },
           {
-            id: "date", header: t("md.colDate"), className: "hidden tabular-nums lg:table-cell", sort: (a, b) => (a.activatedAt ?? a.createdAt).localeCompare(b.activatedAt ?? b.createdAt),
-            cell: (v) => shortDate(v.status === "ativa" ? v.activatedAt ?? v.createdAt : v.createdAt),
+            // "Ativada em" (igual ao detalhe): data de ativação; rascunho nunca ativado mostra "—".
+            id: "date", header: t("md.activatedAt"), className: "hidden tabular-nums lg:table-cell", sort: (a, b) => (a.activatedAt ?? "").localeCompare(b.activatedAt ?? ""),
+            cell: (v) => (v.activatedAt ? shortDate(v.activatedAt) : "—"),
           },
           { id: "note", header: t("md.colDesc"), className: "hidden max-w-32 truncate sm:table-cell lg:max-w-48", cell: (v) => v.note },
         ]}

@@ -56,7 +56,31 @@ export const Tokens: Story = {
   render: () => (
     <div className="flex flex-col gap-8 p-6">
       <Group title="Marca" note="Trocável pelo tema da planta (tema.json)." tokens={["--primary", "--primary-hover", "--primary-soft", "--primary-foreground"]} />
-      <Group title="Superfícies" tokens={["--background", "--foreground", "--card", "--muted", "--muted-foreground", "--surface-canvas", "--surface-fixed", "--surface-row", "--surface-well", "--border", "--border-strong"]} />
+      <Group title="Superfícies" tokens={["--background", "--foreground", "--card", "--muted", "--muted-foreground", "--surface-canvas", "--surface-fixed", "--surface-row", "--surface-well", "--border", "--border-strong", "--border-hover"]} />
+      {/* As três forças de borda como borda de verdade (não preenchimento), com o hover de campo ao vivo. */}
+      <section className="flex flex-col gap-3">
+        <div>
+          <h3 className="type-heading">Bordas · três forças</h3>
+          <p className="type-meta">Divisória (<code className="type-data">--border</code>) · campo (<code className="type-data">--border-strong</code>, = <code className="type-data">--input</code>) · hover de campo (<code className="type-data">--border-hover</code>, um passo mais escuro). Passe o mouse no campo abaixo.</p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="flex flex-col items-start gap-1.5">
+            <span className="h-10 w-full rounded-md border border-border" />
+            <code className="type-data text-muted-foreground">border-border · divisória</code>
+          </div>
+          <div className="flex flex-col items-start gap-1.5">
+            <span className="h-10 w-full rounded-md border border-input" />
+            <code className="type-data text-muted-foreground">border-input · campo parado</code>
+          </div>
+          <div className="flex flex-col items-start gap-1.5">
+            <input readOnly value="Passe o mouse" className="h-10 w-full rounded-md border border-input bg-surface-row px-3 text-sm transition-colors outline-none hover:border-border-hover" />
+            <code className="type-data text-muted-foreground">hover:border-border-hover</code>
+          </div>
+        </div>
+        <p className="type-meta max-w-prose leading-relaxed">
+          O hover do DS mora nos campos (<code className="type-data">Input</code>, <code className="type-data">Select</code>, <code className="type-data">InputGroup</code>): a borda vai de <code className="type-data">--border-strong</code> para <code className="type-data">--border-hover</code>. Antes os dois eram a mesma cor, então o hover era invisível; agora é um passo real.
+        </p>
+      </section>
       <Group title="Menu lateral" tokens={["--sidebar", "--sidebar-foreground", "--sidebar-primary", "--sidebar-primary-foreground", "--sidebar-accent", "--sidebar-accent-foreground", "--sidebar-border"]} />
       <section className="flex flex-col gap-3">
         <div>

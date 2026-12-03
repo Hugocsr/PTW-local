@@ -8,7 +8,10 @@ import { cn } from "cn"
  * `rounded-xl`) embutida, com sombra leve. Um único formato, usado tanto para **alternar modos de exibição**
  * (ex.: "Lista de documentos" × "Linha do tempo") quanto para uma **escolha única em formulário** (ex.: "Quem
  * assina": Cargo × Pessoa). Difere das Abas (trocam painéis de conteúdo) e do ToggleGroup com borda (filtros).
- * Alvo de 44px no celular; fonte e tamanho do DS.
+ *
+ * Dois tamanhos, iguais à escala do Input do DS (o trilho tem a altura do campo e os botões a preenchem,
+ * então encaixam exatamente com um input ao lado): `sm` = `h-9` (36px, como o Input `sm`) e `md` (padrão)
+ * = `h-10` (40px, como o Input padrão). No "Prazo máximo da janela" usamos `md`, ao lado do número.
  */
 export interface SegmentedOption {
   value: string
@@ -16,10 +19,19 @@ export interface SegmentedOption {
   icon?: LucideIcon
 }
 
+export type SegmentedSize = "sm" | "md"
+
+/** Altura do trilho; os botões preenchem (o pai é `items-stretch`). */
+const SEGMENTED_RAIL: Record<SegmentedSize, string> = {
+  sm: "h-10", // 40px, igual ao Input padrão (casa com um campo ao lado)
+  md: "h-11", // 44px, alvo de toque maior
+}
+
 function Segmented({
   options,
   value,
   onValueChange,
+  size = "md",
   className,
   "aria-label": ariaLabel,
   ...props
@@ -27,6 +39,7 @@ function Segmented({
   options: SegmentedOption[]
   value: string
   onValueChange?: (value: string) => void
+  size?: SegmentedSize
   "aria-label"?: string
 }) {
   return (
@@ -36,7 +49,9 @@ function Segmented({
       aria-label={ariaLabel}
       className={cn(
         // Trilho cinza puxado pela cor da marca (identidade): segue --primary (azul, lilás, o que for).
-        "inline-flex items-center rounded-2xl bg-[color-mix(in_srgb,var(--muted)_92%,var(--primary)_8%)] p-1",
+        // `items-stretch`: os botões preenchem a altura do trilho, para encaixar com o campo ao lado.
+        "inline-flex items-stretch rounded-2xl bg-[color-mix(in_srgb,var(--muted)_92%,var(--primary)_8%)] p-1",
+        SEGMENTED_RAIL[size],
         className
       )}
       {...props}
@@ -52,7 +67,7 @@ function Segmented({
             aria-checked={isActive}
             onClick={() => onValueChange?.(opt.value)}
             className={cn(
-              "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none md:min-h-9 [&_svg]:size-4 [&_svg]:shrink-0",
+              "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none [&_svg]:size-4 [&_svg]:shrink-0",
               isActive ? "bg-background text-foreground shadow-sm" : "text-foreground/70 hover:text-foreground"
             )}
           >
