@@ -47,6 +47,9 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
   // Cada aba começa do topo: ao trocar, zera o scroll do container de conteúdo (pedido da usuária).
   const tabScroll = useRef<HTMLDivElement>(null)
   const [renaming, setRenaming] = useState(false)
+  // "Tentou ativar": com pendências, o botão Ativar não dispara a ativação; só revela os erros (painel em
+  // vermelho + marcações vermelhas no editor). Zera ao trocar de versão (a tela é remontada por chave).
+  const [triedActivate, setTriedActivate] = useState(false)
   const ver = tpl.versions.find((v) => v.id === verId) ?? null
   const hasHistory = tpl.versions.some((v) => v.status !== "rascunho")
   const base = activeOf(tpl) ?? latestOf(tpl)
@@ -84,6 +87,19 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     const draft = ver.status === "rascunho"
     const issues = problems(ver, state, today)
     const active = activeOf(tpl)
+    // Tentar ativar com pendências: acende os erros (vermelho) e leva ao primeiro — troca para a aba dele e
+    // rola até o primeiro campo marcado (data-field-error); sem marcador, ao topo da aba, onde ficam os do Escopo.
+    const attemptActivate = () => {
+      setTriedActivate(true)
+      const firstTab = issues[0]?.tab
+      if (firstTab && firstTab !== tab) setTab(firstTab)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const scope = tabScroll.current
+        const target = scope?.querySelector<HTMLElement>("[data-field-error]")
+        if (target) target.scrollIntoView({ block: "center", behavior: "smooth" })
+        else scope?.scrollTo({ top: 0, behavior: "smooth" })
+      }))
+    }
     const set: SetTpl = (patch) => (typeof patch === "function" ? patchLive(ver.id, patch) : patchVersion(ver.id, patch))
     // Without the server nothing is saved: the draft reads like history until it is back.
     const editable = draft && canEditModels && !serverDown
@@ -114,8 +130,13 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
         <PageHeader back={{ label: tpl.name, onClick: () => openVersion(null) }} title={t("templates.versionN", { n: ver.number })}
           titleBadge={<VersionBadge status={ver.status} />}
           actions={canEditModels ? (draft ? {
-            primary: {
-              label: t("md.activateVersion"), icon: CheckCircle2Icon, disabled: issues.length > 0 || serverDown,
+            // Com pendências, o botão fica clicável mas não ativa: só acende os erros (todo campo obrigatório
+            // bloqueia). Sem pendências, confirma e ativa.
+            primary: issues.length > 0 ? {
+              label: t("md.activateVersion"), icon: CheckCircle2Icon, disabled: serverDown,
+              onClick: attemptActivate,
+            } : {
+              label: t("md.activateVersion"), icon: CheckCircle2Icon, disabled: serverDown,
               confirm: { detail: `${active ? t("md.activateExplainActive", { active: active.number, n: ver.number }) : t("md.activateExplainFirst", { n: ver.number })} ${t("md.thenReadOnly")}` },
               onClick: () => activate(ver),
             },
@@ -131,9 +152,10 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
           below={canEditModels && draft ? (
             issues.length > 0 ? (
               // Card de pendências irmão do de Origem (mesmo fundo, borda, raio, padding); cada item é um
-              // alerta âmbar + texto, agrupado por aba. Display-only: não altera a guarda de ativação.
-              <div className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2" role="status">
-                <p className="flex items-center gap-2 type-heading">
+              // alerta âmbar + texto, agrupado por aba. Em repouso é informativo; depois de tentar ativar vira
+              // erro vermelho (triedActivate). O bloqueio em si está no botão Ativar (não dispara com pendências).
+              <div className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2" role={triedActivate ? "alert" : "status"}>
+                <p className="flex items-center gap-2 type-section">
                   <ListChecksIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{t("md.readinessTitle")}
                 </p>
                 {(["escopo", "fluxo"] as const).filter((k) => issues.some((i) => i.tab === k)).map((k) => {
@@ -146,7 +168,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
                       <ul className="flex flex-col gap-2">
                         {issues.filter((i) => i.tab === k).map((i) => (
                           <li key={i.text} className="flex items-start gap-2 type-meta">
-                            <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-st-attention-fg" aria-hidden />
+                            <CircleAlertIcon className={`mt-0.5 size-3.5 shrink-0 ${triedActivate ? "text-st-stop-fg" : "text-st-attention-fg"}`} aria-hidden />
                             <span className="min-w-0">{i.text}</span>
                           </li>
                         ))}
@@ -185,7 +207,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             </div>
             {/* overflow-anchor:none: ao marcar/limpar, a lista de chips muda de altura; sem isso o
                 navegador reancora o scroll e a página "pula" sozinha. */}
-            <div ref={tabScroll} className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-6 [overflow-anchor:none] md:px-6 md:pb-6 md:pt-8">
+            <div ref={tabScroll} className="scroll-auto-hide min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-6 [overflow-anchor:none] md:px-6 md:pb-6 md:pt-8">
             <TabsContent value="escopo">
               {/* gap-8: respiro entre campos (fim dos chips → label do próximo), maior que os 16px padrão. */}
               <Narrow size="list" className="gap-8">
@@ -195,7 +217,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
                     <DeferredText id="ver-note" value={ver.note} maxLength={2000} onCommit={(note) => patchVersion(ver.id, { note })} placeholder={t("md.versionDescPlaceholder")} className="min-h-11 md:min-h-9" />
                   </div>
                 )}
-                <Scope tpl={ver} set={set} disabled={!editable} />
+                <Scope tpl={ver} set={set} disabled={!editable} showErrors={triedActivate} />
                 <WindowLimit key={ver.id} hours={ver.maxWindowHours} disabled={!editable} onChange={(maxWindowHours) => patchVersion(ver.id, { maxWindowHours })} />
                 <HoldsEquipment holds={ver.holdsEquipment} disabled={!editable} onChange={(holdsEquipment) => patchVersion(ver.id, { holdsEquipment })} />
                 {/* Legenda do asterisco, no rodapé (só quando há campos obrigatórios editáveis). */}
@@ -206,7 +228,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             {/* A version no one can change is shown as text (FlowReadOnly), never as a disabled editor. */}
             <TabsContent value="fluxo" className="flex flex-col gap-4">
               <SourceContext.Provider value={ver.importSource ?? null}>
-                {editable ? <FlowEditor tpl={ver} set={set} /> : <FlowReadOnly tpl={ver} />}
+                {editable ? <FlowEditor tpl={ver} set={set} showErrors={triedActivate} /> : <FlowReadOnly tpl={ver} />}
               </SourceContext.Provider>
             </TabsContent>
             <TabsContent value="json"><JsonView tpl={tpl} ver={ver} onImport={onImport} /></TabsContent>

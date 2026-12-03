@@ -143,7 +143,7 @@ export function QuadroView({ segment }: { segment?: string } = {}) {
   return (
     // Model A (Lista): header with the collection total, then the toolbar and the table, full frame width.
     <Page>
-      <PageHeader icon={NAV.solicitacoes.icon} title="Solicitações de PT" count={board.all} actions={{ primary: { label: "Nova PT", icon: PlusIcon, onClick: () => navigate("nova-pt"), disabled: sim.serverDown } }} />
+      <PageHeader icon={NAV.solicitacoes.icon} title="Solicitações de PT" meta="Abra, acompanhe e filtre as permissões de trabalho da planta." count={board.all} actions={{ primary: { label: "Nova PT", icon: PlusIcon, onClick: () => navigate("nova-pt"), disabled: sim.serverDown } }} />
       {sim.serverDown && <DownBanner now={sim.now} />}
       {/* Every prop stable (module constants, memos): the table skips the clock's tick. */}
       <PagedTable<Row>

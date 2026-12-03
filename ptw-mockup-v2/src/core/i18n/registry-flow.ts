@@ -8,6 +8,8 @@ import type { Dict } from "./types"
 export const flowDict: Dict = {
   pt: {
     "fe.stepsNav": "Etapas do modelo",
+    "fe.scrollPrev": "Etapas anteriores",
+    "fe.scrollNext": "Próximas etapas",
     "fe.stageCountOne": "{n} etapa",
     "fe.stageCountMany": "{n} etapas",
     "fe.newStageBefore": "Nova etapa antes de {name}",
@@ -65,6 +67,7 @@ export const flowDict: Dict = {
     "fe.sigProtectedAria": "Assinatura protegida, não pode ser removida",
     "fe.sigProtected": "Obrigatória nesta etapa: toda PT precisa desta assinatura.",
     "fe.removeSig": "Remover assinatura {name}",
+    "fe.removeSigAction": "Remover assinatura",
     "fe.whoSigns": "Quem assina: {name}",
     "fe.role": "Cargo",
     "fe.person": "Pessoa",
@@ -111,6 +114,8 @@ export const flowDict: Dict = {
   },
   en: {
     "fe.stepsNav": "Model stages",
+    "fe.scrollPrev": "Previous stages",
+    "fe.scrollNext": "Next stages",
     "fe.stageCountOne": "{n} stage",
     "fe.stageCountMany": "{n} stages",
     "fe.newStageBefore": "New stage before {name}",
@@ -168,6 +173,7 @@ export const flowDict: Dict = {
     "fe.sigProtectedAria": "Protected signature, cannot be removed",
     "fe.sigProtected": "Mandatory in this stage: every permit needs this signature.",
     "fe.removeSig": "Remove signature {name}",
+    "fe.removeSigAction": "Remove signature",
     "fe.whoSigns": "Who signs: {name}",
     "fe.role": "Role",
     "fe.person": "Person",

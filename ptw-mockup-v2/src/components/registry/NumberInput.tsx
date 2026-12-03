@@ -56,7 +56,7 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, ste
       onChange(!negative && next < 0 ? 0 : next)
     }
     // Botão lateral de altura cheia (menos/mais); desabilita o menos quando já está no zero sem negativo.
-    const sideBtn = "flex h-full w-10 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 md:w-9"
+    const sideBtn = "flex h-full w-10 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 md:w-9"
     const atFloor = !negative && (value ?? 0) <= 0
     return (
       <div className={cn("flex min-w-0 flex-col gap-1", className)}>
