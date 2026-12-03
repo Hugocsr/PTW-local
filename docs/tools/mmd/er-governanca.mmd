@@ -1,0 +1,83 @@
+erDiagram
+    person_group {
+        uuid id PK
+        text name
+        text description
+        boolean active
+        integer revision
+        timestamptz updated_at
+    }
+    person_group_member {
+        uuid group_id PK,FK
+        uuid person_id PK,FK
+    }
+    access_profile {
+        uuid id PK
+        text name
+        text description
+        text permissions
+        boolean active
+        integer revision
+        timestamptz updated_at
+    }
+    person_group_profile {
+        uuid group_id PK,FK
+        uuid profile_id PK,FK
+    }
+    person_group_scope {
+        uuid group_id PK,FK
+        uuid location_id PK,FK
+    }
+    delegation {
+        uuid id PK
+        uuid slot_id FK
+        uuid delegator_id FK
+        uuid delegate_id FK
+        uuid scope_location_id FK
+        timestamptz starts_at
+        timestamptz ends_at
+        text reason
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz revoked_at
+        uuid revoked_by FK
+        text revoked_reason
+        integer revision
+    }
+    appearance {
+        jsonb brand
+        integer revision
+        uuid updated_by FK
+        timestamptz updated_at
+    }
+    appearance_asset {
+        uuid id PK
+        text hash
+        bytea content
+        integer size
+        uuid created_by FK
+        timestamptz created_at
+    }
+    location {
+        ref outro_dominio
+    }
+    person {
+        ref outro_dominio
+    }
+    sign_slot {
+        ref outro_dominio
+    }
+    access_profile ||--o{ person_group_profile : "profile_id"
+    location ||--o{ delegation : "scope_location_id"
+    location ||--o{ person_group_scope : "location_id"
+    person ||--o{ appearance : "updated_by"
+    person ||--o{ appearance_asset : "created_by"
+    person ||--o{ delegation : "created_by"
+    person ||--o{ delegation : "delegate_id"
+    person ||--o{ delegation : "delegator_id"
+    person ||--o{ delegation : "revoked_by"
+    person ||--o{ person_group_member : "person_id"
+    person_group ||--o{ person_group_member : "group_id"
+    person_group ||--o{ person_group_profile : "group_id"
+    person_group ||--o{ person_group_scope : "group_id"
+    sign_slot ||--o{ delegation : "slot_id"

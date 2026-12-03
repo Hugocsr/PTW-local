@@ -1,0 +1,34 @@
+stateDiagram-v2
+    direction TB
+    state "Rascunho" as rascunho
+    state "Em análise" as em_analise
+    state "Devolvida" as devolvida
+    state "Emitida" as emitida
+    state "Ativa" as ativa
+    state "Suspensa" as suspensa
+    state "Entregue" as entregue
+    state "Encerrada" as encerrada
+    state "Cancelada" as cancelada
+    state "Expirada" as expirada
+    [*] --> rascunho: Nova PT
+    rascunho --> em_analise: Enviar (assina a Solicitação)
+    rascunho --> cancelada: Excluir rascunho
+    em_analise --> devolvida: Devolver com motivo
+    devolvida --> em_analise: Reenviar (nova revisão)
+    devolvida --> cancelada
+    em_analise --> emitida: Emissão concluída
+    em_analise --> cancelada
+    emitida --> ativa: Aceite no campo concluído
+    emitida --> em_analise
+    emitida --> cancelada
+    emitida --> expirada: Janela vencida
+    ativa --> suspensa: Parar
+    ativa --> entregue: Entrega concluída
+    ativa --> expirada: Janela vencida
+    suspensa --> ativa: Retomar + novo Aceite no campo
+    suspensa --> entregue: Entrega (sem retomada)
+    suspensa --> expirada
+    expirada --> entregue: Entrega da área
+    entregue --> encerrada: Aceite da área concluído
+    encerrada --> [*]
+    cancelada --> [*]

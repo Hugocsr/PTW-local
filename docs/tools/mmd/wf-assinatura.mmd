@@ -1,0 +1,16 @@
+sequenceDiagram
+    autonumber
+    actor P as Pessoa (sessão)
+    participant App as App (React)
+    participant API as API Fastify
+    participant DB as PostgreSQL (ptw)
+    P->>App: Assinar etapa em curso
+    App->>App: Pré-checagem no núcleo (elegível, faltas, bloqueios)
+    App->>API: POST /permits/{id}/signatures (Idempotency-Key, rev)
+    API->>DB: set_context(unidade, pessoa, sessão)
+    API->>DB: permit_sign(unidade, pt, assinatura, rev)
+    DB->>DB: Regras PTW07–PTW30 (etapa, janela, cargo, separação, completude)
+    DB->>DB: Estado após assinatura + evento na trilha (SHA-256)
+    DB-->>API: novo estado
+    API-->>App: PermitDetail atualizado
+    DB--)App: NOTIFY ptw → SSE: outras abas e aparelhos atualizam

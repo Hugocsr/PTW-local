@@ -1,0 +1,103 @@
+erDiagram
+    audit_event {
+        bigint seq PK
+        timestamptz at PK
+        uuid actor_id
+        uuid role_id
+        auth_method auth
+        text client
+        text request_id
+        text reason
+        text action
+        boolean ok
+        uuid permit_id
+        integer rev
+        uuid asset_id
+        text entity
+        uuid entity_id
+        text text
+        jsonb data
+        bytea prev_hash
+        bytea hash
+    }
+    audit_head {
+        bigint last_seq
+        bytea last_hash
+    }
+    audit_anchor {
+        bigint seq PK
+        bytea hash
+        date day PK
+        text key_id
+        bytea mac
+        text destination
+        timestamptz created_at
+    }
+    audit_export {
+        uuid id PK
+        bigint first_seq
+        bigint last_seq
+        bytea file_sha256
+        bytea manifest_sha256
+        text reason
+        uuid actor_id
+        timestamptz at
+        text manifest
+    }
+    audit_archive {
+        text partition
+        bigint first_seq
+        bigint last_seq PK
+        bytea last_hash
+        uuid export_id FK
+        text reason
+        timestamptz archived_at
+    }
+    audit_partition {
+        oid rel PK
+        text name
+        timestamptz lower
+        timestamptz upper
+        text state
+        timestamptz created_at
+    }
+    schema_info {
+        boolean singleton PK
+        jsonb files
+        timestamptz created_at
+    }
+    api_session {
+        uuid id PK
+        bytea token_sha256
+        uuid person_id FK
+        auth_method auth
+        text grants
+        text client
+        timestamptz created_at
+        timestamptz seen_at
+        timestamptz expires_at
+        timestamptz ended_at
+    }
+    login_attempt {
+        text bucket PK
+        timestamptz started_at
+        integer attempts
+    }
+    system_tick {
+        timestamptz last_at
+    }
+    api_idempotency {
+        uuid person_id PK,FK
+        uuid key PK
+        text operation
+        bytea body_sha256
+        smallint status
+        jsonb response
+        timestamptz created_at
+    }
+    person {
+        ref outro_dominio
+    }
+    audit_export ||--o{ audit_archive : "export_id"
+    person ||--o{ api_idempotency : "person_id"
+    person ||--o{ api_session : "person_id"

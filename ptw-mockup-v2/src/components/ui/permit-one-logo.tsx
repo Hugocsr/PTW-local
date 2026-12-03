@@ -15,5 +15,5 @@ export function PermitOneSymbol({ className }: { className?: string }) {
 
 /** Logo horizontal oficial (símbolo + "PermitOne"); o texto da imagem dá o nome acessível. */
 export function PermitOneLogo({ className }: { className?: string }) {
-  return <img src={logoUrl} alt="Permit One" className={cn("h-[25px] w-auto shrink-0 object-contain", className)} />
+  return <img src={logoUrl} alt="PermitOne" className={cn("h-[25px] w-auto shrink-0 object-contain", className)} />
 }

@@ -1,0 +1,6 @@
+flowchart LR
+    Adm["Administração<br/>(Gestão de cadastros)"] --> Nd["Nova delegação<br/><small>delegante → delegado, período ≤ 7 dias,<br/>planta, aprovação (ou geral), motivo</small>"]
+    Nd --> Ag["Agendada<br/><small>pode editar</small>"]
+    Ag --> Av["Ativa<br/><small>só revogar</small>"]
+    Av --> Uso["Delegado assina aprovação<br/>administrativa nominal delegável<br/><small>assinatura guarda ator e representado</small>"]
+    Av --> Rv["Revogada / encerrada"]

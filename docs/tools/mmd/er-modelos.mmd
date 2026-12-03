@@ -1,0 +1,112 @@
+erDiagram
+    retention_class {
+        text code PK
+        text label
+        smallint years
+        text basis
+    }
+    template {
+        uuid id PK
+        text name
+        text retention_class FK
+        integer revision
+        timestamptz updated_at
+    }
+    template_version {
+        uuid id PK
+        uuid template_id FK
+        integer number
+        version_status status
+        text note
+        jsonb form
+        interval max_window
+        boolean holds_equipment
+        version_origin origin
+        bytea source_sha256
+        jsonb import_source
+        timestamptz created_at
+        timestamptz activated_at
+        integer revision
+        timestamptz updated_at
+    }
+    version_location_type {
+        uuid version_id PK,FK
+        uuid type_id PK,FK
+        type_family type_fam FK
+    }
+    version_asset_type {
+        uuid version_id PK,FK
+        uuid type_id PK,FK
+        type_family type_fam FK
+    }
+    version_work_type {
+        uuid version_id PK,FK
+        uuid type_id PK,FK
+        type_family type_fam FK
+    }
+    stage {
+        uuid id PK
+        uuid version_id FK
+        smallint position
+        text name
+        stage_kind kind
+        boolean locked
+    }
+    stage_status {
+        uuid version_id FK
+        uuid stage_id PK,FK
+        status_moment moment PK
+        uuid type_id PK,FK
+        type_family type_fam FK
+        smallint position
+    }
+    sign_slot {
+        uuid id PK
+        uuid version_id FK
+        uuid stage_id FK
+        smallint position
+        text meaning
+        slot_kind kind
+        uuid role_ids
+        uuid person_id FK
+        smallint min
+        boolean required
+        boolean delegable
+        text required_when_item
+        text required_when_values
+        text required_when_line
+    }
+    separation {
+        uuid version_id PK,FK
+        uuid slot_a PK,FK
+        uuid slot_b PK,FK
+        boolean locked
+    }
+    form_snapshot {
+        bytea sha256 PK
+        jsonb form
+    }
+    person {
+        ref outro_dominio
+    }
+    type_def {
+        ref outro_dominio
+    }
+    person ||--o{ sign_slot : "person_id"
+    retention_class ||--o{ template : "retention_class"
+    sign_slot ||--o{ separation : "slot_a,version_id"
+    sign_slot ||--o{ separation : "slot_b,version_id"
+    stage ||--o{ sign_slot : "stage_id,version_id"
+    stage ||--o{ stage_status : "stage_id,version_id"
+    template ||--o{ template_version : "template_id"
+    template_version ||--o{ separation : "version_id"
+    template_version ||--o{ sign_slot : "version_id"
+    template_version ||--o{ stage : "version_id"
+    template_version ||--o{ stage_status : "version_id"
+    template_version ||--o{ version_asset_type : "version_id"
+    template_version ||--o{ version_location_type : "version_id"
+    template_version ||--o{ version_work_type : "version_id"
+    type_def ||--o{ stage_status : "type_id,type_fam"
+    type_def ||--o{ version_asset_type : "type_id,type_fam"
+    type_def ||--o{ version_location_type : "type_id,type_fam"
+    type_def ||--o{ version_work_type : "type_id,type_fam"

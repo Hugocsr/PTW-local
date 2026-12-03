@@ -1,0 +1,117 @@
+erDiagram
+    unit {
+        uuid id PK
+        text code
+        text name
+        text timezone
+    }
+    type_def {
+        uuid id PK
+        type_family family
+        text label
+        text icon
+        text system_key
+        boolean active
+        text color
+    }
+    location {
+        uuid id PK
+        uuid parent_id FK
+        uuid type_id FK
+        type_family type_fam FK
+        text code
+        text name
+        text aliases
+        jsonb attrs
+        record_origin origin
+        record_status status
+        ltree path
+        text search
+        integer revision
+        timestamptz updated_at
+    }
+    asset {
+        uuid id PK
+        uuid type_id FK
+        type_family type_fam FK
+        text code
+        text name
+        text aliases
+        jsonb attrs
+        record_origin origin
+        record_status status
+        text search
+        integer revision
+        timestamptz updated_at
+    }
+    asset_location {
+        uuid asset_id PK,FK
+        uuid location_id PK,FK
+    }
+    asset_relation {
+        uuid id PK
+        uuid from_id FK
+        uuid to_id FK
+        uuid kind_id FK
+        type_family kind_fam FK
+    }
+    asset_part {
+        uuid ancestor_id PK,FK
+        uuid descendant_id PK,FK
+        integer paths
+    }
+    person {
+        uuid id PK
+        text name
+        text company
+        text employee_id
+        text login
+        boolean enabled
+        timestamptz account_expires
+        uuid ad_object_guid
+        record_origin origin
+        record_status status
+        text search
+        integer revision
+        timestamptz updated_at
+    }
+    person_role {
+        uuid id PK
+        uuid person_id FK
+        uuid role_id FK
+        type_family role_fam FK
+        uuid scope_location_id FK
+        date valid_until
+    }
+    option_list {
+        uuid id PK
+        text name
+        integer revision
+        timestamptz updated_at
+    }
+    option_item {
+        uuid id PK
+        uuid list_id FK
+        text label
+        boolean active
+        integer position
+    }
+    asset ||--o{ asset_location : "asset_id"
+    asset ||--o{ asset_part : "ancestor_id"
+    asset ||--o{ asset_part : "descendant_id"
+    asset ||--o{ asset_relation : "from_id"
+    asset ||--o{ asset_relation : "to_id"
+    location ||--o{ asset_location : "location_id"
+    location ||--o{ location : "parent_id"
+    location ||--o{ person_role : "scope_location_id"
+    option_list ||--o{ option_item : "list_id"
+    person ||--o{ person_role : "person_id"
+    type_def ||--o{ asset : "type_id,type_fam"
+    type_def ||--o{ asset_relation : "kind_id,kind_fam"
+    type_def ||--o{ location : "type_id,type_fam"
+    type_def ||--o{ person_role : "role_id,role_fam"
+    unit ||--o{ asset : "unidade"
+    unit ||--o{ location : "unidade"
+    unit ||--o{ option_list : "unidade"
+    unit ||--o{ person : "unidade"
+    unit ||--o{ type_def : "unidade"
