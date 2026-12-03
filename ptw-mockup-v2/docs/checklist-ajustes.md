@@ -106,21 +106,6 @@ chevron no hover da linha e focável, `EmptyState` padrão, rótulos 12px, cabe�
 - ✅ Rótulo "Gestão de Ativos" → "Ativos". Ícone de Integrações → Puzzle.
 - ✅ `navigation.test.ts` do Hugo atualizado para a nova estrutura; rotas e lógica dele preservadas.
 
-## Fluxo — acabamento do editor (sessão 03/12) - ✅ FEITO
-
-Lote `92c72ac` (13 arquivos), `npm run check` verde (tsc + eslint + **536 testes**) e conferência no app (modo demo).
-
-- ✅ Toast sempre no canto inferior direito, com ação "Desfazer" azul (alvo 44px no celular). `App.tsx`, `ui/sonner.tsx`.
-- ✅ Campo Número em passo com stepper horizontal (menos à esquerda, mais à direita, valor ao centro; menos desabilita no piso), via `InputGroup` do DS. `NumberInput.tsx`.
-- ✅ Estados vazios em caixa tracejada: ASSINAR ("Adicione ao menos uma assinatura") e PREENCHER ("Nada a preencher nesta etapa", tom neutro). `FlowEditor.tsx`, `FormEditor/StageSections.tsx`.
-- ✅ Regra "diferente de" (separação) reusa o `PickList` do DS (mesmo combobox do Cargo), cabeçalho em uma linha, sem inventar desabilitação (par fixo do produto preservado). `FlowEditor.tsx`.
-- ✅ Campo "Pessoa" usa o `SearchSelect` (mesmo combobox e largura do Cargo, `md:max-w-sm`). `FlowEditor.tsx`.
-- ✅ "Não pode assinar" mostra o motivo real da elegibilidade, não "hoje". i18n `fe.cannotSign`.
-- ✅ Dica no campo "O que a pessoa assina" (i18n `fe.whatSignsHint`); ajuda de Tipos de trabalho reduzida à referência do catálogo (`ms.workTypesHelp`).
-- ✅ `InfoTip` no toggle "Obrigatória (fixa)" desabilitado, explicando o porquê (etapa obrigatória no fluxo). `ToggleField` (common.tsx) ganhou prop `hint`; i18n `fe.requiredFixedWhy`.
-- ✅ `InlineName`: a caixa de edição (borda/fundo no hover e foco) abraça a área do lápis; input interno transparente/sem borda. `FormEditor/shared.tsx`.
-- ✅ Espaçamentos verticais (cargo→Assinaturas, Assinaturas→separação), rótulo "Opções" (`ItemEditor.tsx`), alinhamento da linha Origem (`shell/Page.tsx`) e pendências em 12px (`ModelDetail.tsx`).
-
 ---
 
 ## Falta / deferido
@@ -165,10 +150,9 @@ Itens que ela foi mandando (por print/anotação) para ajustar na próxima rodad
   de ativada). Vale também na versão em que o card vai para o topo com tudo lado a lado (manter a mesma ordem de
   leitura). Mexe na ordem do array `properties` em `ModelDetail.tsx` + conferir o `auto-fill` da variante `flow`.
 
-## Estado do envio (atualizado 03/12)
+## Estado do envio (atualizado 02/12)
 
-Já subido: a `revisao-ux-ui` foi **reconciliada** sobre a `ptw-sgi` atual do Hugo e vem recebendo os lotes de
-revisão por cima; o último é `92c72ac` (acabamento do editor, aba Fluxo), empurrado com o protocolo de trava
-(`no_push` restaurado após o push). `npm run check` verde (536 testes) e check da API ok. PR aberto:
-`Hugocsr/PTW-local#1` ("UX/UI e Design System sobre ptw-sgi"), com a seção 03/12 adicionada ao corpo. O merge é
-fast-forward e é o Hugo quem faz; `main`/`ptw-sgi` não são tocadas.
+Já subido: a `revisao-ux-ui` foi **reconciliada** sobre a `ptw-sgi` atual do Hugo (rebase, 3 commits limpos:
+DS base + refinamentos de hoje + regen do schema da SPEC 025 dele) e **empurrada** (`no_push` restaurado).
+O merge dele é fast-forward (conflito impossível); `npm run check` e o check da API passaram. Backup do
+estado anterior na tag `backup-seu-trabalho`. O merge é o Hugo quem faz.
