@@ -18,7 +18,7 @@ import { FlowEditor } from "../FlowEditor"
 import { DownBanner } from "../../work/state"
 import { FlowReadOnly } from "../FlowReadOnly"
 import { useLatest, type SetTpl } from "../FormEditor"
-import { SourceContext, SuggestedBadge } from "../origem"
+import { SourceContext } from "../origem"
 import { countItems } from "@/core/form"
 import { HoldsEquipment, Scope, WindowLimit } from "./ModelSettings"
 import { TryPanel } from "./TryPanel"
@@ -188,8 +188,10 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             {/* A version no one can change is shown as text (FlowReadOnly), never as a disabled editor. */}
             <TabsContent value="fluxo" className="flex flex-col gap-4">
               {suggested && (
-                <p className="flex flex-wrap items-center gap-2 type-meta">
-                  <SuggestedBadge />{t("md.checkEachStage", { file: ver.importSource?.documentos[0] ? ` (${ver.importSource.documentos[0].arquivo})` : "" })}
+                <p className="flex flex-wrap items-center gap-1.5 type-meta text-muted-foreground">
+                  <OriginLabel origin={ver.origin} />
+                  <span aria-hidden>·</span>
+                  {t("md.checkEachStage", { file: ver.importSource?.documentos[0] ? ` (${ver.importSource.documentos[0].arquivo})` : "" })}
                 </p>
               )}
               <SourceContext.Provider value={ver.importSource ?? null}>

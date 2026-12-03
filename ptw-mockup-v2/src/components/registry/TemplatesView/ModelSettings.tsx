@@ -52,11 +52,11 @@ export function Scope({ tpl, set, disabled }: { tpl: TemplateContent; set: (patc
   )
 }
 
-/** Campo em modo leitura: rótulo (type-field) acima do conteúdo, mesma gramática do PickList editável. */
+/** Campo em modo leitura: rótulo-título (type-section, com um pouco mais de peso que o rótulo de edição) acima do conteúdo. */
 function ReadField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="type-field text-foreground">{label}</span>
+      <span className="type-section text-foreground">{label}</span>
       {children}
     </div>
   )
@@ -67,7 +67,7 @@ function ReadList({ items }: { items: { id: string; label: string; icon?: React.
   const { t } = useT()
   if (items.length === 0) return <p className="type-meta">{t("ms.readNone")}</p>
   return (
-    <ul className="flex flex-col divide-y border-y">
+    <ul className="flex flex-col divide-y border-b">
       {items.map((o) => (
         <li key={o.id} className="flex min-h-11 items-center gap-2 type-body md:min-h-9">
           {o.icon && <o.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />}{o.label}
@@ -94,7 +94,7 @@ export function WindowLimit({ hours, disabled, onChange }: { hours: number | nul
     <div className="flex flex-col gap-2">
       {disabled ? (
         <>
-          <span className="type-field text-foreground">{t("ms.maxWindowLabel")}</span>
+          <span className="type-section text-foreground">{t("ms.maxWindowLabel")}</span>
           <p className="type-body">{hours === null || shown === undefined ? t("ms.noMaxWindow") : cap(upTo(shown, unit))}</p>
         </>
       ) : (
@@ -130,9 +130,13 @@ export function HoldsEquipment({ holds, disabled, onChange }: { holds: boolean; 
   return (
     <PageSection title={t("ms.equipment")}>
       {disabled ? (
+        // Leitura espelha o card de edição (mesma gramática): o rótulo da reserva e o estado atual
+        // com a explicação, sem o toggle. Não reintroduzir o copy antigo "Prende o equipamento".
         <div className="flex flex-col gap-1">
-          <p className="type-body">{holds ? t("ms.holdsOn") : t("ms.holdsOff")}</p>
-          {!holds && <p className="type-meta">{t("ms.holdsOffNote")}</p>}
+          <p className="type-section text-foreground">{t("ms.holdsLabel")}</p>
+          <p className="type-body text-muted-foreground">
+            <span className="font-medium">{holds ? t("ms.holdsStateOn") : t("ms.holdsStateOff")}:</span> {holds ? t("ms.holdsHelpOn") : t("ms.holdsHelpOff")}
+          </p>
         </div>
       ) : (
         // Card de ponta a ponta (borda stroke, fundo do card): toggle à esquerda (perto do mouse que
