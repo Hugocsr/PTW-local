@@ -2,7 +2,7 @@ import { Fragment, useState } from "react"
 import { StageStatusArea } from "./StageStatusArea"
 import { FreeStage, MandatoryStage } from "./MandatoryStage"
 import { canInsertStageAt, stagePhase } from "@/core/flowRules"
-import { ArrowDownIcon, ArrowUpIcon, EqualNotIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, UsersIcon, XIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, EqualNotIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, Trash2Icon, UsersIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -16,7 +16,7 @@ import type { Condition, TemplateContent, Person, RegistryState, SignSlot, Stage
 import { checkRoleAt, checkSlotAt, rolesText, slotKind, type RoleCheck, type RoleReq, type SlotRef } from "@/core/eligibility"
 import { checksForSlot as coreChecksForSlot, checksForTemplate as coreChecksForTemplate, signatureProblems as coreSignatureProblems } from "@/core/templateChecks"
 import { ConditionEditor, conditionText, InlineName, insertAt as putBack, removedToast, StageSections, type SetTpl } from "./FormEditor"
-import { ConfirmRemove, Stepper, ToggleField, TOGGLE_ON } from "./common"
+import { ConfirmDialog, Stepper, ToggleField, TOGGLE_ON } from "./common"
 import { PickList } from "./PickList"
 import { SourceDisclosure } from "./origem"
 import { TONE_TEXT } from "@/components/shell/Status"
@@ -125,6 +125,8 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
     })
   /** One stage open at a time: the rail above picks it. */
   const [openId, setOpenId] = useState<string | undefined>(tpl.stages[0]?.id)
+  /** A etapa que a confirmação de remover está mirando (modal centrado, acima). */
+  const [removeTarget, setRemoveTarget] = useState<Stage | null>(null)
   const open = tpl.stages.find((s) => s.id === openId) ?? tpl.stages[0]
   const manyStages = tpl.stages.length > 6
   const insertAt = (k: number) => {
@@ -147,17 +149,35 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
           return (
             <Fragment key={st.id}>
               {i > 0 && (canInsertStageAt(tpl.stages, i)
-                ? <li className="flex items-center"><Button variant="ghost" size="icon" className="size-11 text-muted-foreground md:size-8" aria-label={t("fe.newStageBefore", { name: st.name })} onClick={() => insertAt(i)}><PlusIcon /></Button></li>
-                : <li aria-hidden className="flex items-center px-1"><span className="h-px w-5 bg-border-strong" /></li>)}
-              <li className={cn("min-w-0", !manyStages && "xl:flex-1")}>
+                // Nó de inserção sobre o trilho: "+" circular discreto entre dois segmentos de linha.
+                ? <li className="flex items-center gap-1 px-1">
+                    <span aria-hidden className="h-px w-2 bg-border-strong" />
+                    <Button variant="ghost" size="icon" className="size-11 rounded-full border border-border-strong bg-background text-muted-foreground hover:border-primary hover:text-primary md:size-8 [&_svg]:size-4 md:[&_svg]:size-3.5" aria-label={t("fe.newStageBefore", { name: st.name })} onClick={() => insertAt(i)}><PlusIcon /></Button>
+                    <span aria-hidden className="h-px w-2 bg-border-strong" />
+                  </li>
+                // Trilho entre etapas que não aceitam inserção: só a linha.
+                : <li aria-hidden className="flex items-center px-1"><span className="h-px w-6 bg-border-strong" /></li>)}
+              <li className={cn("group/chip relative min-w-0", !manyStages && "xl:flex-1")}>
                 <button type="button" aria-current={on ? "step" : undefined} onClick={() => setOpenId(st.id)}
-                  className={cn("flex min-h-14 w-full min-w-28 flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left transition-[color,background-color,border-color,box-shadow]", !manyStages && "xl:min-w-0", "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  className={cn("flex min-h-14 w-full min-w-28 flex-col items-start gap-1 rounded-lg border py-2 pr-9 pl-3 text-left transition-[color,background-color,border-color,box-shadow]", !manyStages && "xl:min-w-0", "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     on ? "border-primary bg-primary/10 text-foreground shadow-elev-2" : "border-border-strong bg-background hover:border-primary hover:bg-surface-well")}>
                   {/* Geometria de type-label; a cor marca a seleção: ETAPA N em primário quando ativo, muted fora. */}
                   <span className={cn("text-[0.6875rem] leading-4 font-semibold tracking-[0.07em] uppercase tabular-nums", on ? "text-primary" : "text-muted-foreground")}>{t("fe.stage", { n: i + 1 })}</span>
                   <span className="type-section max-w-full truncate whitespace-nowrap">{st.name}</span>
                   <span className="type-data text-muted-foreground">{t(items === 1 ? "jv.itemOne" : "jv.itemMany", { n: items })} · {t("fe.sigShort", { n: st.slots.length })}</span>
                 </button>
+                {/* Canto revelado no hover/foco: lixeira nas etapas livres, cadeado nas fixas (SPEC 030). */}
+                {st.kind ? (
+                  <span role="img" aria-label={t("fe.stageFixed")} title={t("fe.stageFixed")}
+                    className="pointer-events-none absolute top-1.5 right-1.5 flex size-7 items-center justify-center text-muted-foreground opacity-0 transition-opacity group-hover/chip:opacity-100 group-focus-within/chip:opacity-100 [&_svg]:size-3.5">
+                    <LockIcon aria-hidden />
+                  </span>
+                ) : (
+                  <Button variant="ghost" size="icon" onClick={() => setRemoveTarget(st)} aria-label={t("fe.removeStage", { name: st.name })}
+                    className="pointer-events-none absolute top-1.5 right-1.5 size-7 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/chip:pointer-events-auto group-hover/chip:opacity-100 group-focus-within/chip:pointer-events-auto group-focus-within/chip:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 [&_svg]:size-3.5">
+                    <Trash2Icon />
+                  </Button>
+                )}
               </li>
             </Fragment>
           )
@@ -183,7 +203,7 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                     <div className="flex shrink-0 items-center">
                       <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveUp", { name: st.name })} disabled={i === 0 || !!tpl.stages[i - 1]?.kind} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
                       <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.kind} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
-                      <ConfirmRemove what={st.name || t("fe.stageNoun")} disabled={lockedHere} detail={(tpl.form?.sections ?? []).some((s) => s.stageId === st.id) ? t("fe.removeStageDetailForm") : t("fe.removeStageDetail")} onConfirm={() => removeStage(st)} />
+                      <Button variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("fe.removeStage", { name: st.name })} disabled={lockedHere} onClick={() => setRemoveTarget(st)}><Trash2Icon /></Button>
                     </div>
                   )}
                 </header>
@@ -322,6 +342,14 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
         )
       })}
     </ol>
+    <ConfirmDialog
+      open={!!removeTarget}
+      onOpenChange={(o) => { if (!o) setRemoveTarget(null) }}
+      label={t("fe.removeStageAction")}
+      what={removeTarget?.name || t("fe.stageNoun")}
+      detail={removeTarget && (tpl.form?.sections ?? []).some((s) => s.stageId === removeTarget.id) ? t("fe.removeStageDetailForm") : t("fe.removeStageDetail")}
+      onConfirm={() => { if (removeTarget) removeStage(removeTarget) }}
+    />
     </div>
   )
 }

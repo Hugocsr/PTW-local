@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -258,6 +259,38 @@ export function ConfirmRemove({ what, detail, onConfirm, label, iconOnly = true,
         <Button variant="destructive" className="min-h-11 md:min-h-9" onClick={onConfirm}>{lbl}</Button>
       </PopoverContent>
     </Popover>
+  )
+}
+
+/**
+ * Confirmação destrutiva num modal centrado (não um popover preso ao gatilho): o diálogo fica
+ * independente do que o abriu, então serve a um gatilho que só existe no hover (a lixeira do chip).
+ * Controlado: `open`/`onOpenChange` ficam com quem chama, que guarda o alvo.
+ */
+export function ConfirmDialog({ open, onOpenChange, label, what, detail, onConfirm }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** O verbo da ação (ex.: "Remover"), usado no título e no botão de confirmar. */
+  label: string
+  /** O nome do que será removido, entre aspas no título. */
+  what: string
+  detail?: string
+  onConfirm: () => void
+}) {
+  const { t } = useT()
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="gap-2">
+          <DialogTitle>{label} “{what}”?</DialogTitle>
+          {detail && <DialogDescription>{detail}</DialogDescription>}
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild><Button variant="outline" className="min-h-11 md:min-h-9">{t("common.cancel")}</Button></DialogClose>
+          <Button variant="destructive" className="min-h-11 md:min-h-9" onClick={() => { onOpenChange(false); onConfirm() }}>{label}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

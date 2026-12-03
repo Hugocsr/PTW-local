@@ -19,6 +19,7 @@ import { DownBanner } from "../../work/state"
 import { FlowReadOnly } from "../FlowReadOnly"
 import { useLatest, type SetTpl } from "../FormEditor"
 import { SourceContext } from "../origem"
+import { InfoTip } from "@/components/shell/InfoTip"
 import { countItems } from "@/core/form"
 import { HoldsEquipment, Scope, WindowLimit } from "./ModelSettings"
 import { TryPanel } from "./TryPanel"
@@ -79,8 +80,6 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
   /* level 3: one version, tabs on the left, state and actions on the right (like the PT) */
   if (ver) {
     const draft = ver.status === "rascunho"
-    /** Suggested by "Importar modelo": marked, with each element's origin, until it is activated. */
-    const suggested = draft && ver.origin === "sugerida"
     const issues = problems(ver, state, today)
     const active = activeOf(tpl)
     const set: SetTpl = (patch) => (typeof patch === "function" ? patchLive(ver.id, patch) : patchVersion(ver.id, patch))
@@ -89,7 +88,16 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     const properties = (
       <PropertyList flow items={[
         ...(draft ? [] : [{ label: t("md.colDesc"), value: ver.note || "—", wide: true }]),
-        { label: t("md.colOrigin"), value: <OriginLabel origin={ver.origin} /> },
+        { label: t("md.colOrigin"), value: (
+          <span className="flex items-center gap-1">
+            <OriginLabel origin={ver.origin} />
+            {(ver.importSource?.documentos.length ?? 0) > 0 && (
+              <InfoTip label={t("md.importedDocLabel")}>
+                {t("md.importedFrom", { files: ver.importSource!.documentos.map((d) => d.arquivo).join(", ") })}
+              </InfoTip>
+            )}
+          </span>
+        ) },
         { label: t("md.form"), value: `${plural(ver.form?.sections.length ?? 0, t("md.sectionOne"), t("md.sectionMany"))} · ${plural(countItems(ver.form), t("md.itemOne"), t("md.itemMany"))}` },
         { label: t("md.createdAt"), value: <DateLabel>{shortDate(ver.createdAt)}</DateLabel> },
         ...(ver.activatedAt ? [{ label: t("md.activatedAt"), value: <DateLabel>{shortDate(ver.activatedAt)}</DateLabel> }] : []),
@@ -195,13 +203,6 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
 
             {/* A version no one can change is shown as text (FlowReadOnly), never as a disabled editor. */}
             <TabsContent value="fluxo" className="flex flex-col gap-4">
-              {suggested && (
-                <p className="flex flex-wrap items-center gap-1.5 type-meta text-muted-foreground">
-                  <OriginLabel origin={ver.origin} />
-                  <span aria-hidden>·</span>
-                  {t("md.checkEachStage", { file: ver.importSource?.documentos[0] ? ` (${ver.importSource.documentos[0].arquivo})` : "" })}
-                </p>
-              )}
               <SourceContext.Provider value={ver.importSource ?? null}>
                 {editable ? <FlowEditor tpl={ver} set={set} /> : <FlowReadOnly tpl={ver} />}
               </SourceContext.Provider>
