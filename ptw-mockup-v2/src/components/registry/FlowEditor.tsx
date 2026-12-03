@@ -139,9 +139,9 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
 
   return (
     <div className="flex max-w-4xl flex-col gap-4">
-    {/* Faixa das etapas numa área própria (fundo leve, cantos redondos) com rolagem horizontal contida:
-        os chips não encostam na borda do cartão ao rolar. SPEC 030: acima de 6 etapas rola de lado. */}
-    <nav aria-label={t("fe.stepsNav")} className="overflow-x-auto rounded-xl border bg-muted/30 px-2 pt-2 pb-3 [scrollbar-width:thin]">
+    {/* Faixa das etapas sem fundo: os chips vão até as extremidades e rolam de lado. O primeiro alinha com
+        o card abaixo (sem recuo); ao rolar, a faixa chega à borda. SPEC 030: acima de 6 etapas rola de lado. */}
+    <nav aria-label={t("fe.stepsNav")} className="overflow-x-auto py-1 [scrollbar-width:thin]">
       <ol className={cn("flex min-w-max items-stretch", !manyStages && "xl:min-w-0")}>
         {tpl.stages.map((st, i) => {
           const on = st.id === open?.id
@@ -203,17 +203,16 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
           <Fragment key={st.id}>
             <li className="relative">
               <section aria-label={t("fe.stageNamed", { n: i + 1, name: st.name })} className={cn("@container flex flex-col gap-4 rounded-lg p-3 md:p-4", "border bg-card")}>
-                {/* Cabeçalho no modelo das abas: título centralizado sobre uma linha; igual em todas as etapas.
-                    Os controles da etapa livre ficam à direita no desktop e abaixo no celular, sem tirar o título do centro. */}
-                <header className="relative flex min-h-11 flex-col items-center gap-2 border-b pb-3">
-                  <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
-                    {/* SPEC 027: every stage's name can change (the rules follow `kind`); a mandatory stage keeps its place. */}
-                    <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} className="flex-none" inputClassName="type-title text-center [field-sizing:content] min-w-24 max-w-full" />
-                    {st.kind && <MandatoryStage kind={st.kind} name={st.name} />}
-                    {!st.kind && stagePhase(tpl.stages, i) && <FreeStage phase={stagePhase(tpl.stages, i)!} name={st.name} />}
-                  </div>
+                {/* Cabeçalho no modelo das abas: título à esquerda sobre uma linha que vai de ponta a ponta do
+                    card (o -mx quebra o padding; o px devolve o recuo do conteúdo). Igual em todas as etapas. */}
+                <header className="-mx-3 flex min-h-11 flex-wrap items-center gap-2 border-b px-3 pb-3 md:-mx-4 md:px-4">
+                  {/* SPEC 027: every stage's name can change (the rules follow `kind`); a mandatory stage keeps its place. */}
+                  <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} inputClassName="type-title" />
+                  {/* On a phone the badge and its ⓘ go under the name, so the name keeps the full width. */}
+                  {st.kind && <MandatoryStage kind={st.kind} name={st.name} className="max-sm:w-full" />}
+                  {!st.kind && stagePhase(tpl.stages, i) && <FreeStage phase={stagePhase(tpl.stages, i)!} name={st.name} className="max-sm:w-full" />}
                   {!st.kind && (
-                    <div className="flex shrink-0 items-center sm:absolute sm:top-0 sm:right-0">
+                    <div className="flex shrink-0 items-center">
                       <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveUp", { name: st.name })} disabled={i === 0 || !!tpl.stages[i - 1]?.kind} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
                       <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.kind} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
                       <Button variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("fe.removeStage", { name: st.name })} disabled={lockedHere} onClick={() => setRemoveTarget(st)}><Trash2Icon /></Button>
@@ -222,8 +221,9 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                 </header>
                 <SourceDisclosure id={st.id} className="-mt-3" />
 
-                {/* 1 · what is filled in at this stage (its "+ Seção" sits on the group's heading row, DESIGN.md) */}
-                <div className="flex flex-col gap-3 border-t pt-3">
+                {/* 1 · what is filled in at this stage (its "+ Seção" sits on the group's heading row, DESIGN.md).
+                    Sem border-t: o traço do cabeçalho já é a divisória; evita linha dupla logo abaixo. */}
+                <div className="flex flex-col gap-3">
                   <StageSections tpl={tpl} set={set} stageId={st.id} stageName={st.name} />
                 </div>
 
