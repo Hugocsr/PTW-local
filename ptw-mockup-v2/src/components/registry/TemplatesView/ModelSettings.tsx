@@ -101,9 +101,9 @@ export function WindowLimit({ hours, disabled, onChange }: { hours: number | nul
         <>
           {/* Rótulo na gramática do formulário (type-field, 20px de linha): não cola no campo como o Label puro. */}
           <Label htmlFor="ver-max-window" className="contents"><span className="type-field text-foreground">{t("ms.maxWindowLabel")}</span></Label>
-          {/* Separados: campo de número (com setas) e a unidade (Horas/Dias) como Select ao lado. */}
+          {/* Separados: campo de número (menos/mais nas pontas) e a unidade (Horas/Dias) como Select ao lado. */}
           <div className="flex flex-wrap items-start gap-3">
-            <NumberInput id="ver-max-window" value={shown} decimals={0} step={1} onChange={(n) => put(n)} describedBy="ver-max-window-help" className="w-32" />
+            <NumberInput id="ver-max-window" value={shown} decimals={0} step={1} onChange={(n) => put(n)} describedBy="ver-max-window-help" className="w-36" />
             <Select value={unit} onValueChange={(v) => { const u = v as typeof unit; setUnit(u); if (shown !== undefined) put(shown, u) }}>
               <SelectTrigger aria-label={t("ms.windowUnit")} className="w-28"><SelectValue /></SelectTrigger>
               <SelectContent>

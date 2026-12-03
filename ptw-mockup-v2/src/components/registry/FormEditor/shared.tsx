@@ -142,11 +142,14 @@ export function KindIcon({ kind, className }: { kind: FormItemKind; className?: 
  */
 export function InlineName({ className, inputClassName, ...rest }: React.ComponentProps<typeof DeferredText> & { inputClassName?: string }) {
   return (
-    // O campo cresce com o texto (field-sizing) até o teto (max-w-full), então o lápis fica colado ao fim
-    // do nome, não na borda direita. min-w-0 deixa o nome encolher no celular sem empurrar o selo da etapa.
-    <div className={cn("group/name flex min-w-0 items-center gap-0.5", className)}>
-      <DeferredText {...rest} className={cn("field-sizing-content min-h-11 w-auto min-w-[4ch] max-w-full rounded-md border border-transparent bg-transparent px-1.5 shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-input hover:bg-surface-row hover:shadow-elev-1 focus-visible:border-input focus-visible:bg-surface-row md:min-h-9", inputClassName)} />
-      <PencilIcon className="pointer-events-none size-3.5 shrink-0 text-muted-foreground/60 transition-all duration-150 group-hover/name:translate-x-0.5 group-hover/name:scale-110 group-hover/name:text-muted-foreground group-focus-within/name:opacity-0 motion-reduce:transition-none" aria-hidden />
+    // A caixa (borda/fundo/sombra no hover e no foco) é o span interno e abraça o campo e o lápis juntos; o
+    // input por dentro é transparente e sem borda. O span cresce com o texto (field-sizing) até o teto
+    // (max-w-full), então encosta no fim do nome, não na borda direita. min-w-0 deixa encolher no celular.
+    <div className={cn("flex min-w-0 items-center", className)}>
+      <span className="group/name inline-flex min-h-11 min-w-0 max-w-full items-center gap-0.5 rounded-md border border-transparent px-1.5 shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-input hover:bg-surface-row hover:shadow-elev-1 focus-within:border-input focus-within:bg-surface-row focus-within:shadow-elev-1 md:min-h-9">
+        <DeferredText {...rest} className={cn("field-sizing-content w-auto min-w-[4ch] max-w-full border-0 bg-transparent px-0 shadow-none focus-visible:outline-none focus-visible:ring-0", inputClassName)} />
+        <PencilIcon className="pointer-events-none size-3.5 shrink-0 text-muted-foreground/60 transition-all duration-150 group-hover/name:translate-x-0.5 group-hover/name:scale-110 group-hover/name:text-muted-foreground group-focus-within/name:opacity-0 motion-reduce:transition-none" aria-hidden />
+      </span>
     </div>
   )
 }

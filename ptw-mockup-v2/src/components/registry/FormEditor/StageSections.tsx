@@ -61,7 +61,8 @@ export function StageSections({ tpl, set, stageId, stageName }: { tpl: TemplateC
           <PlusIcon data-icon="inline-start" />Nova seção
         </Button>
       </StageGroupHeading>
-      {mine.length === 0 && <p className="type-meta">Nada a preencher nesta etapa.</p>}
+      {/* Vazio = mesma caixa tracejada do bloco Assinar; preencher é opcional, então o texto é neutro ("nada a preencher"), não um "adicione". */}
+      {mine.length === 0 && <p className="flex items-center justify-center rounded-md border border-dashed px-3 py-6 text-center type-meta">Nada a preencher nesta etapa.</p>}
       {mine.length > 0 && <div className="flex flex-col gap-5">
       {mine.map((s, k) => (
         <SectionEditor

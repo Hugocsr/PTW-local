@@ -66,7 +66,7 @@ export function ItemEditor({ item, sources, onChange, setTpl, column }: { item: 
         <>
           <ToggleField label="Permite várias opções" checked={item.multiple} onChange={(v) => onChange({ ...item, multiple: v })} />
           <ToggleField label="Permite “Outro: especificar”" checked={item.other} onChange={(v) => onChange({ ...item, other: v })} />
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <span className="type-field" id={id("src")}>Opções</span>
             <ToggleGroup type="single" variant="outline" spacing={0} value={item.listId ? "lista" : "digitar"} aria-labelledby={id("src")} className="w-full sm:w-fit"
               onValueChange={(v) => {

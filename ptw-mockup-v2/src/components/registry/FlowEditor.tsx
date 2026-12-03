@@ -2,10 +2,10 @@ import { Fragment, useState } from "react"
 import { StageStatusArea } from "./StageStatusArea"
 import { FreeStage, MandatoryStage } from "./MandatoryStage"
 import { canInsertStageAt, stagePhase } from "@/core/flowRules"
-import { ArrowDownIcon, ArrowUpIcon, EqualNotIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, Trash2Icon, UsersIcon, XIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, Trash2Icon, UsersIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { SearchSelect } from "./SearchSelect"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { InfoTip } from "@/components/shell/InfoTip"
 import { Badge } from "@/components/ui/badge"
@@ -111,12 +111,6 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
       stages: cur.stages.map((s) => (s.id === stId ? { ...s, slots: putBack(s.slots, at, slot) } : s)),
       separation: rules.reduce((list, { r, k }) => putBack(list, k, r), cur.separation),
     })))
-  }
-  const removeRule = (key: string, other: string) => {
-    const k = tpl.separation.findIndex((x) => separationKey(x) === key)
-    const rule = tpl.separation[k]
-    set({ separation: tpl.separation.filter((x) => separationKey(x) !== key) })
-    removedToast(t("fe.ruleRemovedToast"), t("fe.differentFrom", { slot: other }), () => set((cur) => ({ separation: putBack(cur.separation, k, rule) })))
   }
   /** A removed stage takes its form sections and its separation rules with it. */
   const removeStage = (st: Stage) =>
@@ -246,7 +240,8 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                     <Button variant="ghost" className="ml-auto min-h-11 md:min-h-9" onClick={() => setStage(st.id, { slots: [...st.slots, newSlot()] })}><PlusIcon data-icon="inline-start" />{t("fe.newSignature")}</Button>
                   </StageGroupHeading>
                   <div className="flex min-w-0 flex-col gap-5">
-                    {st.slots.length === 0 && <p className={cn("type-body", TONE_TEXT.attention)}>{t("fe.atLeastOneSig")}</p>}
+                    {/* Vazio = caixa tracejada centralizada, mesmo padrão do bloco vazio do Escopo (PickList): calma no rascunho, não alarme. A tentativa de ativar é que acende o vermelho. */}
+                    {st.slots.length === 0 && <p className="flex items-center justify-center rounded-md border border-dashed px-3 py-6 text-center type-meta">{t("fe.atLeastOneSig")}</p>}
                     {st.slots.map((sl, si) => {
                       const kind = pendingPerson.has(sl.id) ? "pessoa" : slotKind(sl)
                       const named = state.people.find((p) => p.id === sl.personId)
@@ -257,7 +252,19 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                       const noRemove = (st.locked && st.slots.length === 1) || protectedSlots.has(sl.id)
                       const rules = tpl.separation.filter((r) => r.slotA === sl.id || r.slotB === sl.id)
                       const paired = new Set(rules.map((r) => (r.slotA === sl.id ? r.slotB : r.slotA)))
-                      const free = allSlots.filter((o) => o.id !== sl.id && !paired.has(o.id))
+                      // Separação pelo mesmo PickList do DS: opções = as outras assinaturas; valor = as já diferenciadas. Ao mudar, adiciona o novo par e tira o removido (respeita o par fixo).
+                      const sepValue = rules.map((r) => (r.slotA === sl.id ? r.slotB : r.slotA))
+                      const sepOptions = allSlots.filter((o) => o.id !== sl.id).map((o) => ({ id: o.id, label: slotLabels.get(o.id) ?? "" }))
+                      const setSeparation = (ids: string[]) => {
+                        const keep = new Set(ids)
+                        let sep = tpl.separation
+                        for (const id of ids) if (!paired.has(id)) sep = [...sep, normalizeSeparation(sl.id, id)]
+                        for (const r of rules) {
+                          const o = r.slotA === sl.id ? r.slotB : r.slotA
+                          if (!keep.has(o) && !r.locked) sep = sep.filter((x) => separationKey(x) !== separationKey(r))
+                        }
+                        set({ separation: sep })
+                      }
                       /* "Assina: A, B ou C · 2 assinaturas · obrigatória só quando …": the slot read in one line. */
                       const who = kind === "pessoa" ? (named?.name ?? t("fe.personToChoose")) : sl.roleIds.length ? rolesText(sl.roleIds, roleLabel) : t("fe.roleToChoose")
                       const cond = sl.requiredWhen ?? pendingCond[sl.id]
@@ -269,7 +276,7 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                           {/* Rótulo "Assinatura N" como o "Seção N" das seções: dá identidade ao card mesmo sem significado (pedido da usuária). */}
                           <span className="type-label tabular-nums">{t("fe.signature")} {si + 1}</span>
                           <div className="flex items-center gap-1">
-                            <InlineName value={sl.meaning ?? ""} maxLength={120} onCommit={(m) => setSlot(st.id, sl.id, { meaning: m.trim() ? m : null })} placeholder={t("fe.whatSigns")} aria-label={t("fe.whatSigns")} aria-invalid={!sl.meaning?.trim()} inputClassName="font-medium" />
+                            <InlineName value={sl.meaning ?? ""} maxLength={120} onCommit={(m) => setSlot(st.id, sl.id, { meaning: m.trim() ? m : null })} placeholder={t("fe.whatSignsHint")} aria-label={t("fe.whatSigns")} aria-invalid={!sl.meaning?.trim()} inputClassName="font-medium" />
                             {/* Selo "Obrigatória" (ou X de remover) na ponta direita, igual ao selo da etapa: cadeado + palavra + ⓘ. */}
                             <span className="ml-auto flex shrink-0 items-center gap-0.5">
                               {noRemove ? (
@@ -299,23 +306,27 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                               // Any of the chosen cargos signs ("Gerente industrial, Gerente de manutenção ou Gerente da área").
                               <div className="min-w-0 @md:flex-1">
                                 <PickList options={roleOptions} value={sl.roleIds} onChange={(ids) => setSlot(st.id, sl.id, { roleIds: ids })} addLabel={t("fe.role")}
-                                  ariaLabel={t("fe.rolesThatSign", { name: sl.meaning ?? "" })} empty={t("fe.pickRole")} invalid={sl.roleIds.length === 0} invalidTone="attention" />
+                                  ariaLabel={t("fe.rolesThatSign", { name: sl.meaning ?? "" })} empty={t("fe.pickRole")} />
                               </div>
                             ) : (
-                              <Select value={sl.personId ?? ""} onValueChange={(v) => { togglePending(sl.id, false); setSlot(st.id, sl.id, { kind: "pessoa", personId: v, min: 1 }) }}>
-                                <SelectTrigger className={cn("min-h-11 w-full min-w-0 bg-surface-row @md:flex-1 md:min-h-9", !named && "border-destructive")} aria-label={t("fe.personSigns")}><SelectValue placeholder={t("fe.person")} /></SelectTrigger>
-                                <SelectContent><SelectGroup>{people.map((p) => <SelectItem key={p.id} value={p.id}>{p.name} · {p.company}</SelectItem>)}</SelectGroup></SelectContent>
-                              </Select>
+                              // Mesmo combobox do DS do "Cargo" (single-select com busca), não um Select simples.
+                              <div className="min-w-0 @md:flex-1">
+                                <SearchSelect options={people.map((p) => ({ id: p.id, label: p.name, detail: p.company }))}
+                                  value={sl.personId ?? undefined}
+                                  onChange={(v) => { togglePending(sl.id, false); setSlot(st.id, sl.id, { kind: "pessoa", personId: v ?? null, min: 1 }) }}
+                                  placeholder={t("fe.person")} ariaLabel={t("fe.personSigns")} invalid={!named} className="w-full bg-surface-row md:max-w-sm" />
+                              </div>
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                          {/* Respiro maior aqui: separa o "quem assina" (cargo/pessoa) da linha "quantas / obrigatória" (pedido da usuária). */}
+                          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                             {kind === "cargo" && <Stepper label={t("fe.signaturesLabel")} value={sl.min} onChange={(n) => setSlot(st.id, sl.id, { min: n })} />}
-                            <ToggleField label={st.locked ? t("fe.requiredFixed") : t("fe.requiredLabel")} checked={sl.required} disabled={st.locked} onChange={(v) => setSlot(st.id, sl.id, { required: v, ...(v ? {} : { requiredWhen: undefined }) })} />
+                            <ToggleField label={st.locked ? t("fe.requiredFixed") : t("fe.requiredLabel")} checked={sl.required} disabled={st.locked} hint={st.locked ? t("fe.requiredFixedWhy") : undefined} onChange={(v) => setSlot(st.id, sl.id, { required: v, ...(v ? {} : { requiredWhen: undefined }) })} />
                           </div>
                           {!st.kind && kind === "pessoa" && <div className="space-y-3 rounded-lg border p-3">
                             <ToggleField label={t("fe.adminDelegable")} checked={sl.delegable === true} onChange={(v) => setSlot(st.id, sl.id, { delegable: v })} />
-                            {sl.delegable && <><p className="type-meta">{t("fe.adminDelegableHelp")}</p><PickList options={roleOptions} value={sl.roleIds} onChange={(ids) => setSlot(st.id, sl.id, { roleIds: ids })} addLabel={t("fe.role")} ariaLabel={t("fe.delegationRoles", { name: sl.meaning ?? "" })} empty={t("fe.pickRoleAdmin")} invalid={!sl.roleIds.length} invalidTone="attention" /></>}
+                            {sl.delegable && <><p className="type-meta">{t("fe.adminDelegableHelp")}</p><PickList options={roleOptions} value={sl.roleIds} onChange={(ids) => setSlot(st.id, sl.id, { roleIds: ids })} addLabel={t("fe.role")} ariaLabel={t("fe.delegationRoles", { name: sl.meaning ?? "" })} empty={t("fe.pickRoleAdmin")} /></>}
                           </div>}
                           {/* A signature the paper asks only in some cases (e.g. "Vigia, quando houver espaço confinado"). The fixed stages always need theirs. */}
                           {sl.required && !st.locked && (
@@ -329,34 +340,21 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                             <span className={cn("flex items-start gap-1.5 type-meta", short ? cn("font-medium", TONE_TEXT.stop) : TONE_TEXT.ok)}>
                               <UsersIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                               <span>{kind === "pessoa"
-                                ? (elig.length ? t("fe.canSign", { name: named?.name ?? "" }) : t("fe.cannotSignToday", { name: named?.name ?? "" }))
+                                ? (elig.length ? t("fe.canSign", { name: named?.name ?? "" }) : t("fe.cannotSign", { name: named?.name ?? "", reason: checks[0]?.reasons[0] ?? "" }))
                                 : elig.length === 0 ? t("fe.noneEligible", { roles: rolesText(sl.roleIds, roleLabel) }) : t("fe.eligible", { list: elig.map((c) => c.person.name).join(", ") })}</span>
                             </span>
                           )}
 
-                          {/* Separation, where it applies: "a different person from …". */}
-                          <div className="flex flex-col gap-1.5">
-                            {rules.map((r) => {
-                              const other = r.slotA === sl.id ? r.slotB : r.slotA
-                              return (
-                                <div key={separationKey(r)} className="flex min-h-11 items-center gap-2 md:min-h-9">
-                                  <EqualNotIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                                  <span className="min-w-0 flex-1 truncate type-body">{t("fe.differentFrom", { slot: slotLabels.get(other) ?? "" })}</span>
-                                  {r.locked
-                                    ? <span className="flex items-center gap-1 type-meta"><LockIcon className="size-3.5" aria-hidden />{t("fe.fixed")}</span>
-                                    : <Button variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("fe.removeRule", { slot: slotLabels.get(other) ?? "" })} onClick={() => removeRule(separationKey(r), slotLabels.get(other) ?? "")}><XIcon /></Button>}
-                                </div>
-                              )
-                            })}
-                            {free.length > 0 && (
-                              <Select value="" onValueChange={(v) => set({ separation: [...tpl.separation, normalizeSeparation(sl.id, v)] })}>
-                                <SelectTrigger className="min-h-11 w-full min-w-0 border-dashed bg-transparent text-muted-foreground shadow-none md:min-h-9" aria-label={t("fe.requireDifferent", { name: sl.meaning ?? "" })}>
-                                  <SelectValue placeholder={t("fe.differentPlaceholder")} />
-                                </SelectTrigger>
-                                <SelectContent><SelectGroup>{free.map((o) => <SelectItem key={o.id} value={o.id}>{slotLabels.get(o.id)}</SelectItem>)}</SelectGroup></SelectContent>
-                              </Select>
-                            )}
-                          </div>
+                          {/* Separação: o mesmo PickList (combobox do DS) do "Cargo", com a regra como rótulo. Respiro maior acima (pedido da usuária). */}
+                          {sepOptions.length > 0 && (
+                            <div className="mt-3 flex flex-col gap-2">
+                              {/* Título em largura cheia (fora do PickList, que é max-w-sm), para não quebrar em 2 linhas. */}
+                              <p className="type-field text-foreground">{t("fe.differentHeader")}</p>
+                              <PickList options={sepOptions} value={sepValue} onChange={setSeparation}
+                                addLabel={t("fe.differentAdd")} empty={t("fe.differentEmpty")}
+                                ariaLabel={t("fe.differentHeader")} />
+                            </div>
+                          )}
                         </div>
                       )
                     })}

@@ -1,5 +1,5 @@
 import { useId, useState } from "react"
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
+import { MinusIcon, PlusIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
@@ -16,9 +16,9 @@ import { useT } from "@/components/shell/i18n"
  * with thousands separators and fixed decimals. Empty means no answer. With `negative`, a ± button
  * flips the sign (phone keypads have no minus). No placeholder: a grey "0,0" reads as an answer.
  *
- * With `step`, it becomes the number field documented in the DS: the stepper arrows (↑/↓ on the
- * keyboard too) sit in the field at full height, typing still works and the number is centered. A
- * altura é a do próprio InputGroup do DS (40px, o Input padrão), para casar com os demais campos.
+ * With `step`, it becomes the number field documented in the DS: menos (−) à esquerda, mais (+) à
+ * direita e o número no centro, cada botão de altura cheia, separado por borda e recortado no raio do
+ * campo; ↑/↓ no teclado também passam. A altura é a do próprio InputGroup do DS (40px, o Input padrão).
  */
 export function NumberInput({ id, value, onChange, decimals, unit, negative, step, invalid, label, describedBy, className }: {
   id?: string; value: number | undefined; onChange: (v: number | undefined) => void
@@ -55,10 +55,16 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, ste
       setDraft(null); setProblem(null)
       onChange(!negative && next < 0 ? 0 : next)
     }
-    const arrow = "flex w-9 flex-1 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 md:w-7"
+    // Botão lateral de altura cheia (menos/mais); desabilita o menos quando já está no zero sem negativo.
+    const sideBtn = "flex h-full w-10 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 md:w-9"
+    const atFloor = !negative && (value ?? 0) <= 0
     return (
       <div className={cn("flex min-w-0 flex-col gap-1", className)}>
         <InputGroup className="min-w-0 bg-surface-row">
+          {/* Menos à esquerda: altura cheia, separado por borda e recortado no raio do campo (padrão do DS). */}
+          <InputGroupAddon align="inline-start" className="ml-0 h-full self-stretch overflow-hidden rounded-l-md border-r p-0 has-[>button]:ml-0">
+            <button type="button" aria-label={t("ni.decrease")} onClick={() => bump(-1)} disabled={atFloor} className={sideBtn}><MinusIcon className="size-3.5" /></button>
+          </InputGroupAddon>
           <InputGroupInput
             id={id} value={draft ?? saved} inputMode="decimal" autoComplete="off" aria-label={label}
             aria-invalid={invalid || !!problem} aria-describedby={describedByAll}
@@ -71,10 +77,9 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, ste
               else if (e.key === "ArrowDown") { e.preventDefault(); bump(-1) }
             }} />
           {u && <InputGroupAddon align="inline-end" className="mr-0"><span className="type-body text-muted-foreground">{u}</span></InputGroupAddon>}
-          {/* Faixa de altura cheia, separada por borda e recortada no raio do campo (padrão do DS). */}
-          <InputGroupAddon align="inline-end" className="mr-0 h-full flex-col items-stretch gap-0 self-stretch overflow-hidden rounded-r-md border-l p-0 has-[>button]:mr-0">
-            <button type="button" aria-label={t("ni.increase")} onClick={() => bump(1)} className={cn(arrow, "border-b")}><ChevronUpIcon className="size-3.5" /></button>
-            <button type="button" aria-label={t("ni.decrease")} onClick={() => bump(-1)} className={arrow}><ChevronDownIcon className="size-3.5" /></button>
+          {/* Mais à direita: mesma faixa de altura cheia, do outro lado. */}
+          <InputGroupAddon align="inline-end" className="mr-0 h-full self-stretch overflow-hidden rounded-r-md border-l p-0 has-[>button]:mr-0">
+            <button type="button" aria-label={t("ni.increase")} onClick={() => bump(1)} className={sideBtn}><PlusIcon className="size-3.5" /></button>
           </InputGroupAddon>
         </InputGroup>
         {note}

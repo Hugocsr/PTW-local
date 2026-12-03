@@ -145,8 +145,8 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
                       </p>
                       <ul className="flex flex-col gap-2">
                         {issues.filter((i) => i.tab === k).map((i) => (
-                          <li key={i.text} className="flex items-start gap-2 type-body">
-                            <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-st-attention-fg" aria-hidden />
+                          <li key={i.text} className="flex items-start gap-2 type-meta">
+                            <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-st-attention-fg" aria-hidden />
                             <span className="min-w-0">{i.text}</span>
                           </li>
                         ))}

@@ -264,7 +264,8 @@ export function PropertyList({ items, className, flow }: { items: { label: strin
       {items.map((r) => (
         <div key={r.label} className={cn("flex min-w-0 flex-col gap-1", r.wide && "col-span-full border-b border-border pb-4")}>
           <dt className="type-label">{r.label}</dt>
-          <dd className="min-w-0 break-words type-body">{r.value}</dd>
+          {/* min-h + items-center para os valores com ícone (Origem, Criada em) alinharem com os de texto puro na mesma linha. */}
+          <dd className="flex min-h-5 min-w-0 items-center break-words type-body">{r.value}</dd>
         </div>
       ))}
     </dl>

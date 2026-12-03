@@ -19,6 +19,7 @@ import { byId } from "@/core/indexes"
 import { usePermits } from "@/permit/store"
 import { NAV, type ViewKey } from "@/components/shell/nav"
 import { useT } from "@/components/shell/i18n"
+import { InfoTip } from "@/components/shell/InfoTip"
 import { backTarget, goBack } from "@/components/work/nav"
 import { permitName } from "@/core/permitFormat"
 import { PageHeader as ShellPageHeader } from "@/components/shell/Page"
@@ -326,13 +327,17 @@ export function LockedReason({ label, reason }: { label: string; reason: string 
 }
 
 /** A switch with a fixed label on its right, full touch height: the label is the tall target. */
-export function ToggleField({ label, checked, onChange, disabled, small }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; small?: boolean }) {
+export function ToggleField({ label, checked, onChange, disabled, small, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; small?: boolean; hint?: string }) {
   const id = useId()
   return (
-    <Label htmlFor={id} className={cn("flex min-h-11 cursor-pointer items-center gap-2 font-normal md:min-h-9", disabled && "cursor-not-allowed opacity-50")}>
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
-      <span className={cn(small && "type-meta")}>{label}</span>
-    </Label>
+    // `hint` (ⓘ ao lado) explica por que o toggle está assim, p.ex. desabilitado; fica fora do Label para não alternar o switch ao abrir.
+    <div className="flex items-center gap-1">
+      <Label htmlFor={id} className={cn("flex min-h-11 cursor-pointer items-center gap-2 font-normal md:min-h-9", disabled && "cursor-not-allowed opacity-50")}>
+        <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+        <span className={cn(small && "type-meta")}>{label}</span>
+      </Label>
+      {hint && <InfoTip label={hint}>{hint}</InfoTip>}
+    </div>
   )
 }
 
