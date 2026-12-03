@@ -8,6 +8,8 @@ import type { Dict } from "./types"
 export const flowDict: Dict = {
   pt: {
     "fe.stepsNav": "Etapas do modelo",
+    "fe.stageCountOne": "{n} etapa",
+    "fe.stageCountMany": "{n} etapas",
     "fe.newStageBefore": "Nova etapa antes de {name}",
     "fe.stage": "Etapa {n}",
     "fe.sigShort": "{n} ass.",
@@ -49,6 +51,7 @@ export const flowDict: Dict = {
     "fe.signHeading": "Assinar",
     "fe.parallel": "em paralelo",
     "fe.signature": "Assinatura",
+    "fe.newSignature": "Nova assinatura",
     "fe.atLeastOneSig": "Adicione ao menos uma assinatura.",
     "fe.noDescription": "sem descrição",
     "fe.personToChoose": "pessoa a escolher",
@@ -103,6 +106,8 @@ export const flowDict: Dict = {
   },
   en: {
     "fe.stepsNav": "Model stages",
+    "fe.stageCountOne": "{n} stage",
+    "fe.stageCountMany": "{n} stages",
     "fe.newStageBefore": "New stage before {name}",
     "fe.stage": "Stage {n}",
     "fe.sigShort": "{n} sig.",
@@ -144,6 +149,7 @@ export const flowDict: Dict = {
     "fe.signHeading": "Sign",
     "fe.parallel": "in parallel",
     "fe.signature": "Signature",
+    "fe.newSignature": "New signature",
     "fe.atLeastOneSig": "Add at least one signature.",
     "fe.noDescription": "no description",
     "fe.personToChoose": "person to choose",

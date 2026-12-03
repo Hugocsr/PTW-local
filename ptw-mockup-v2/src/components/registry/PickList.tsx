@@ -37,7 +37,7 @@ function OptionText({ o }: { o: PickOption }) {
  * Compõe as peças de `ui/combobox`, as mesmas que a story `Components/Combobox` documenta.
  */
 export function PickList({
-  options, value, onChange, label, required, addLabel, empty, help, invalid, ariaLabel, disabled,
+  options, value, onChange, label, required, addLabel, empty, help, invalid, invalidTone = "stop", ariaLabel, disabled,
 }: {
   options: PickOption[]
   value: string[]
@@ -51,6 +51,8 @@ export function PickList({
   /** Texto de ajuda do campo: vem logo abaixo do gatilho, antes dos chips escolhidos (gramática do DS). */
   help?: string
   invalid?: boolean
+  /** Tom do bloco vazio quando inválido: vermelho (`stop`) por padrão; `attention` (âmbar) enquanto edita o rascunho, pois o alarme vermelho fica para a tentativa de ativar. */
+  invalidTone?: StatusTone
   ariaLabel: string
   disabled?: boolean
 }) {
@@ -118,7 +120,7 @@ export function PickList({
       {help && <p className="type-meta">{help}</p>}
 
       {chosen.length === 0 ? (
-        <div className={cn("rounded-md border border-dashed px-3 py-2 type-meta", invalid && TONE_BLOCK.stop)}>{empty}</div>
+        <div className={cn("rounded-md border border-dashed px-3 py-2 type-meta", invalid && TONE_BLOCK[invalidTone])}>{empty}</div>
       ) : (
         // Cada escolhido é um chip numa lista (um por linha: fácil de contar e nenhum rótulo cortado).
         // Pílula arredondada: ocupa a linha toda no celular; do tablet pra cima encolhe até o nome.

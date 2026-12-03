@@ -134,14 +134,19 @@ export function KindIcon({ kind, className }: { kind: FormItemKind; className?: 
 }
 
 /**
- * An editable name that sits in the page (stage, section, signature title): a dashed underline at rest
- * and a pencil on hover/focus, so it never reads as a label. Fixed names show only the lock (DESIGN.md).
+ * Nome editável na própria página (título de etapa, seção, assinatura), no estilo Notion. Sem sublinhado
+ * fixo: em repouso é texto limpo com um lápis fraquinho à direita, só para dizer que dá para editar. No
+ * hover a caixa abre (fundo e borda suaves entram com transição) e o lápis acende, cresce e desliza um
+ * tiquinho; no foco a borda fica sólida e o lápis some (está editando). Confirma no Enter ou ao sair.
+ * Respeita `prefers-reduced-motion`. É o componente único desse padrão: muda aqui, muda em todo lugar.
  */
 export function InlineName({ className, inputClassName, ...rest }: React.ComponentProps<typeof DeferredText> & { inputClassName?: string }) {
   return (
-    <div className={cn("group/name relative min-w-0 flex-1", className)}>
-      <DeferredText {...rest} className={cn("min-h-11 w-full min-w-0 rounded-none border-x-transparent border-t-transparent border-b-input border-dashed bg-transparent pr-7 pl-1.5 shadow-none hover:bg-surface-row focus-visible:border-solid focus-visible:bg-surface-row md:min-h-9", inputClassName)} />
-      <PencilIcon className="pointer-events-none absolute top-1/2 right-2 size-3 -translate-y-1/2 text-muted-foreground opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-within/name:opacity-0" aria-hidden />
+    // O campo cresce com o texto (field-sizing) até o teto (max-w-full), então o lápis fica colado ao fim
+    // do nome, não na borda direita. min-w-0 deixa o nome encolher no celular sem empurrar o selo da etapa.
+    <div className={cn("group/name flex min-w-0 items-center gap-0.5", className)}>
+      <DeferredText {...rest} className={cn("field-sizing-content min-h-11 w-auto min-w-[4ch] max-w-full rounded-md border border-transparent bg-transparent px-1.5 shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-input hover:bg-surface-row hover:shadow-elev-1 focus-visible:border-input focus-visible:bg-surface-row md:min-h-9", inputClassName)} />
+      <PencilIcon className="pointer-events-none size-3.5 shrink-0 text-muted-foreground/60 transition-all duration-150 group-hover/name:translate-x-0.5 group-hover/name:scale-110 group-hover/name:text-muted-foreground group-focus-within/name:opacity-0 motion-reduce:transition-none" aria-hidden />
     </div>
   )
 }

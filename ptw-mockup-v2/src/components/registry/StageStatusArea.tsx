@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ColorGrid, StatusChip } from "@/components/shell/BusinessStatus"
+import { StageGroupHeading } from "./common"
 import { TONE_TEXT } from "@/components/shell/Status"
 
 const MOMENTS: StatusMoment[] = ["chegada", "conclusao"]
@@ -25,16 +26,18 @@ export function StageStatusArea({ stage, onChange }: { stage: Stage; onChange: (
   const { state } = useRegistry()
   const total = stage.statuses?.length ?? 0
   return (
-    <div className="flex flex-col gap-2 border-t pt-3">
-      <div className="flex min-h-11 flex-wrap items-center gap-x-2 md:min-h-9">
-        <h4 className="flex items-center gap-1.5 type-subtitle"><TagIcon className="size-4 text-muted-foreground" aria-hidden />Status da PT</h4>
+    <div className="flex flex-col gap-2">
+      <StageGroupHeading icon={TagIcon} label="Status da PT">
         <span className="type-meta tabular-nums">{total === 0 ? "opcional" : `${total} ${total === 1 ? "status" : "status"}`}</span>
-      </div>
-      <div className="grid min-w-0 gap-3 @2xl:grid-cols-2">
-        {MOMENTS.map((m) => (
-          <MomentRow key={m} moment={m} stage={stage} catalog={state.statusTypes}
-            onChange={(ids) => onChange(withStageStatuses(stage, m, ids))} />
-        ))}
+      </StageGroupHeading>
+      {/* Mesma caixa das seções/assinaturas: o Status fica dentro de um card, não solto (pedido da usuária). */}
+      <div className="rounded-lg border bg-card p-3 md:p-4">
+        <div className="grid min-w-0 gap-3 @2xl:grid-cols-2">
+          {MOMENTS.map((m) => (
+            <MomentRow key={m} moment={m} stage={stage} catalog={state.statusTypes}
+              onChange={(ids) => onChange(withStageStatuses(stage, m, ids))} />
+          ))}
+        </div>
       </div>
     </div>
   )

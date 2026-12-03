@@ -250,8 +250,8 @@ export function ConfirmRemove({ what, detail, onConfirm, label, iconOnly = true,
     <Popover>
       <PopoverTrigger asChild>
         {iconOnly
-          ? <Button variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={`${lbl} ${what}`} disabled={disabled}><Trash2Icon /></Button>
-          : <Button variant="ghost" className="min-h-11 md:min-h-9" disabled={disabled}><Trash2Icon data-icon="inline-start" />{lbl}</Button>}
+          ? <Button variant="ghost-destructive" size="icon" className="size-11 shrink-0 md:size-9" aria-label={`${lbl} ${what}`} disabled={disabled}><Trash2Icon /></Button>
+          : <Button variant="ghost-destructive" className="min-h-11 md:min-h-9" disabled={disabled}><Trash2Icon data-icon="inline-start" />{lbl}</Button>}
       </PopoverTrigger>
       <PopoverContent collisionPadding={16} className="flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-2">
         <span className="type-body">{lbl} “{what}”?</span>
@@ -267,6 +267,21 @@ export function ConfirmRemove({ what, detail, onConfirm, label, iconOnly = true,
  * independente do que o abriu, então serve a um gatilho que só existe no hover (a lixeira do chip).
  * Controlado: `open`/`onOpenChange` ficam com quem chama, que guarda o alvo.
  */
+/**
+ * Cabeçalho de um grupo dentro da etapa (Preencher, Assinar, Status da PT): mesma estrutura, fonte e cor
+ * nos três, para que uma mudança valha para todos. Divisor discreto sob o título da etapa: ícone + rótulo
+ * em versalete; a contagem e a ação ficam à direita, passadas como filhos.
+ */
+export function StageGroupHeading({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children?: ReactNode }) {
+  return (
+    <div className="flex min-h-11 flex-wrap items-center gap-x-2 md:min-h-9">
+      {/* Versalete forte em tinta de texto (não azul, para não virar link) com ícone de marca para destacar. Igual nos três. */}
+      <h4 className="flex items-center gap-2.5 text-[0.8125rem] font-bold uppercase tracking-wide text-foreground"><Icon className="size-4 text-primary" aria-hidden />{label}</h4>
+      {children}
+    </div>
+  )
+}
+
 export function ConfirmDialog({ open, onOpenChange, label, what, detail, onConfirm }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -281,7 +296,8 @@ export function ConfirmDialog({ open, onOpenChange, label, what, detail, onConfi
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader className="gap-2">
+        {/* Sem override de gap: usa o respiro do DS (DialogHeader) entre título e descrição, validado contra o componente. */}
+        <DialogHeader>
           <DialogTitle>{label} “{what}”?</DialogTitle>
           {detail && <DialogDescription>{detail}</DialogDescription>}
         </DialogHeader>

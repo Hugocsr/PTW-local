@@ -1,5 +1,5 @@
 /** Screens 2-3: a model (its versions) and a version (tabs + side panel). */
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { CheckCircle2Icon, ArrowDownUpIcon, CircleAlertIcon, EyeIcon, FileInputIcon, ListChecksIcon, MapPinIcon, PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Label } from "@/components/ui/label"
@@ -44,6 +44,8 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
   // A versão aberta vem da rota (initialVersion): a tela é remontada por chave quando ela muda, então não há estado local dela.
   const verId = initialVersion
   const [tab, setTab] = useState<Tab>("escopo")
+  // Cada aba começa do topo: ao trocar, zera o scroll do container de conteúdo (pedido da usuária).
+  const tabScroll = useRef<HTMLDivElement>(null)
   const [renaming, setRenaming] = useState(false)
   const ver = tpl.versions.find((v) => v.id === verId) ?? null
   const hasHistory = tpl.versions.some((v) => v.status !== "rascunho")
@@ -165,7 +167,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
           {/* Card recorta nos cantos (overflow-hidden rounded): a faixa de abas fica fixa no topo e o conteúdo rola DENTRO do card
               (não passa por baixo), então a borda, os cantos redondos e a linha ficam sempre. O card gruda na viewport (sticky). */}
           <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-elev-2 sticky top-20 max-h-[calc(100dvh-7rem)]">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
+          <Tabs value={tab} onValueChange={(v) => { setTab(v as Tab); if (tabScroll.current) tabScroll.current.scrollTop = 0 }} className="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
             {/* A faixa de abas rola na horizontal quando não cabe (celular): o container rola e a lista
                 toma a largura do conteúdo (w-max). Barra escondida; o scroll é por toque/arraste. */}
             <div className="shrink-0 overflow-x-auto border-b border-border bg-muted/30 px-4 md:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -183,7 +185,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             </div>
             {/* overflow-anchor:none: ao marcar/limpar, a lista de chips muda de altura; sem isso o
                 navegador reancora o scroll e a página "pula" sozinha. */}
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-6 [overflow-anchor:none] md:px-6 md:pb-6 md:pt-8">
+            <div ref={tabScroll} className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-6 [overflow-anchor:none] md:px-6 md:pb-6 md:pt-8">
             <TabsContent value="escopo">
               {/* gap-8: respiro entre campos (fim dos chips → label do próximo), maior que os 16px padrão. */}
               <Narrow size="list" className="gap-8">

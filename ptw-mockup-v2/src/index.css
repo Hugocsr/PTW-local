@@ -323,6 +323,14 @@
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
+/* Título de etapa no editor de Fluxo: 20px, um degrau acima do título de seção (18px) e abaixo do título de página (28px). */
+@utility type-stage {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
 @utility type-title {
   font-size: 1.125rem;
   line-height: 1.5rem;

@@ -1,7 +1,5 @@
 /** The editor of one form item (every kind). */
 import { Fragment } from "react"
-import { CopyIcon } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -20,7 +18,7 @@ import { GroupColumns, ListEditor, NumberSettings, ShowWhen } from "./parts"
 import type { SetTpl } from "./shared"
 import { ANSWER_SETS, ATTACH, attachOrder, insertAt, newLine, patchItem, removedToast } from "./shared"
 
-export function ItemEditor({ item, sources, onChange, onDuplicate, setTpl, column }: { item: FormItem; sources: FormItem[]; onChange: (i: FormItem) => void; onDuplicate?: () => void; setTpl: SetTpl; column?: boolean }) {
+export function ItemEditor({ item, sources, onChange, setTpl, column }: { item: FormItem; sources: FormItem[]; onChange: (i: FormItem) => void; setTpl: SetTpl; column?: boolean }) {
   const { optionLists: lists, roleTypes } = useRegistry().state
   const id = (s: string) => `${item.id}-${s}`
   return (
@@ -238,8 +236,6 @@ export function ItemEditor({ item, sources, onChange, onDuplicate, setTpl, colum
       {item.kind === "grupo" && <GroupColumns item={item} onChange={onChange} setTpl={setTpl} />}
 
       {!column && <ShowWhen item={item} sources={sources} lists={lists} onChange={onChange} />}
-
-      {onDuplicate && <Button variant="ghost" className="min-h-11 w-fit md:min-h-9" onClick={onDuplicate}><CopyIcon data-icon="inline-start" />Duplicar</Button>}
     </div>
   )
 }
