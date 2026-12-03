@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -18,6 +19,7 @@ import { byId } from "@/core/indexes"
 import { usePermits } from "@/permit/store"
 import { NAV, type ViewKey } from "@/components/shell/nav"
 import { useT } from "@/components/shell/i18n"
+import { InfoTip } from "@/components/shell/InfoTip"
 import { backTarget, goBack } from "@/components/work/nav"
 import { permitName } from "@/core/permitFormat"
 import { PageHeader as ShellPageHeader } from "@/components/shell/Page"
@@ -249,8 +251,8 @@ export function ConfirmRemove({ what, detail, onConfirm, label, iconOnly = true,
     <Popover>
       <PopoverTrigger asChild>
         {iconOnly
-          ? <Button variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={`${lbl} ${what}`} disabled={disabled}><Trash2Icon /></Button>
-          : <Button variant="ghost" className="min-h-11 md:min-h-9" disabled={disabled}><Trash2Icon data-icon="inline-start" />{lbl}</Button>}
+          ? <Button variant="ghost-destructive" size="icon" className="size-11 shrink-0 md:size-9" aria-label={`${lbl} ${what}`} disabled={disabled}><Trash2Icon /></Button>
+          : <Button variant="ghost-destructive" className="min-h-11 md:min-h-9" disabled={disabled}><Trash2Icon data-icon="inline-start" />{lbl}</Button>}
       </PopoverTrigger>
       <PopoverContent collisionPadding={16} className="flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-2">
         <span className="type-body">{lbl} “{what}”?</span>
@@ -258,6 +260,54 @@ export function ConfirmRemove({ what, detail, onConfirm, label, iconOnly = true,
         <Button variant="destructive" className="min-h-11 md:min-h-9" onClick={onConfirm}>{lbl}</Button>
       </PopoverContent>
     </Popover>
+  )
+}
+
+/**
+ * Confirmação destrutiva num modal centrado (não um popover preso ao gatilho): o diálogo fica
+ * independente do que o abriu, então serve a um gatilho que só existe no hover (a lixeira do chip).
+ * Controlado: `open`/`onOpenChange` ficam com quem chama, que guarda o alvo.
+ */
+/**
+ * Cabeçalho de um grupo dentro da etapa (Preencher, Assinar, Status da PT): mesma estrutura, fonte e cor
+ * nos três, para que uma mudança valha para todos. Divisor discreto sob o título da etapa: ícone + rótulo
+ * em versalete; a contagem e a ação ficam à direita, passadas como filhos.
+ */
+export function StageGroupHeading({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children?: ReactNode }) {
+  return (
+    <div className="flex min-h-11 flex-wrap items-center gap-x-2 md:min-h-9">
+      {/* Versalete forte em tinta de texto (não azul, para não virar link) com ícone de marca para destacar. Igual nos três. */}
+      <h4 className="flex items-center gap-2.5 text-[0.8125rem] font-bold uppercase tracking-wide text-foreground"><Icon className="size-4 text-primary" aria-hidden />{label}</h4>
+      {children}
+    </div>
+  )
+}
+
+export function ConfirmDialog({ open, onOpenChange, label, what, detail, onConfirm }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** O verbo da ação (ex.: "Remover"), usado no título e no botão de confirmar. */
+  label: string
+  /** O nome do que será removido, entre aspas no título. */
+  what: string
+  detail?: string
+  onConfirm: () => void
+}) {
+  const { t } = useT()
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        {/* Sem override de gap: usa o respiro do DS (DialogHeader) entre título e descrição, validado contra o componente. */}
+        <DialogHeader>
+          <DialogTitle>{label} “{what}”?</DialogTitle>
+          {detail && <DialogDescription>{detail}</DialogDescription>}
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild><Button variant="outline" className="min-h-11 md:min-h-9">{t("common.cancel")}</Button></DialogClose>
+          <Button variant="destructive" className="min-h-11 md:min-h-9" onClick={() => { onOpenChange(false); onConfirm() }}>{label}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -277,13 +327,17 @@ export function LockedReason({ label, reason }: { label: string; reason: string 
 }
 
 /** A switch with a fixed label on its right, full touch height: the label is the tall target. */
-export function ToggleField({ label, checked, onChange, disabled, small }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; small?: boolean }) {
+export function ToggleField({ label, checked, onChange, disabled, small, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; small?: boolean; hint?: string }) {
   const id = useId()
   return (
-    <Label htmlFor={id} className={cn("flex min-h-11 cursor-pointer items-center gap-2 font-normal md:min-h-9", disabled && "cursor-not-allowed opacity-50")}>
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
-      <span className={cn(small && "type-meta")}>{label}</span>
-    </Label>
+    // `hint` (ⓘ ao lado) explica por que o toggle está assim, p.ex. desabilitado; fica fora do Label para não alternar o switch ao abrir.
+    <div className="flex items-center gap-1">
+      <Label htmlFor={id} className={cn("flex min-h-11 cursor-pointer items-center gap-2 font-normal md:min-h-9", disabled && "cursor-not-allowed opacity-50")}>
+        <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+        <span className={cn(small && "type-meta")}>{label}</span>
+      </Label>
+      {hint && <InfoTip label={hint}>{hint}</InfoTip>}
+    </div>
   )
 }
 

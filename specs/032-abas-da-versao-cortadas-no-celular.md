@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Proposta (02/12/2026)**: aguarda "execute" |
+| Status | **Resolvida pela revisão de UI/UX (SPEC 033, 03/12/2026)**, sem implementação própria |
 | Autor | Claude (Cowork), achado na verificação da SPEC 031 |
 | Data | 02/12/2026 |
 | Onde aparece | Modelos de PT › versão (`ModelDetail`), em telas estreitas (390 a ~640 px) |
@@ -69,4 +69,4 @@ Com A e B, em 390 px, Escopo, Fluxo e Importar/exportar aparecem inteiros, e Pr�
 
 ## 8. Resultados
 
-_A preencher na execução._
+Não foi preciso executar esta spec: a revisão de UI/UX da branch `revisao-ux-ui` (commit "Página da versão do modelo: abas com scroll interno"), integrada na SPEC 033, resolveu o problema por outro caminho. A faixa de abas e o conteúdo rolam dentro do card. No celular (390 px), a faixa abre em "Escopo", sem corte, e as demais abas são alcançadas rolando. Confirmado no modo demo em 03/12/2026.

@@ -56,8 +56,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
-          // "Desfazer" is a real target: 44 px on touch, like every other control.
-          actionButton: "!min-h-11 !px-3 md:!min-h-8",
+          // "Desfazer" é uma ação real: alvo de 44 px no toque e cor de marca (identidade do app), não o cinza padrão do sonner.
+          actionButton: "!min-h-11 !px-3 !rounded-md !bg-primary !font-medium !text-primary-foreground hover:!bg-primary-hover md:!min-h-8",
           // Botão X para fechar o toast, sempre visível (não só no hover).
           closeButton: "!opacity-100",
         },

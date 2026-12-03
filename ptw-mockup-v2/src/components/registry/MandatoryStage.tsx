@@ -16,7 +16,7 @@ export function MandatoryStage({ kind, name, className }: { kind: StageKind; nam
   const { t } = useT()
   return (
     <span className={cn("flex items-center gap-0.5", className)}>
-      <Badge variant="outline" className="gap-1"><LockIcon className="size-3" aria-hidden />{t("fe.mandatory")}</Badge>
+      <Badge variant="secondary" className="gap-1"><LockIcon className="size-3" aria-hidden />{t("fe.mandatory")}</Badge>
       <InfoTip label={t("fe.whyAria", { name })}>
         <span className="flex flex-col gap-1.5">
           <span className="type-label">{t(`fe.role.${kind}`)}</span>
@@ -41,6 +41,7 @@ export function FreeStage({ phase, name, className }: { phase: FreeStagePhase; n
       <InfoTip label={t("fe.freeAria", { name })}>
         <span className="flex flex-col gap-1.5">
           <span className="type-label">{t("fe.freeRole")}</span>
+          <span>{t(`fe.phaseWhy.${phase}`)}</span>
           <span>{t("fe.freeWhy")}</span>
           {phase !== "em_analise" && <span>{t("fe.freeElectrical")}</span>}
           {phase === "ativa" && <span className="type-meta">{t("fe.freeHandBack")}</span>}

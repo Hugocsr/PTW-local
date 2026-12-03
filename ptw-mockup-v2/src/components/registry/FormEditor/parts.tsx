@@ -28,7 +28,7 @@ export function GroupColumns({ item, onChange, setTpl }: { item: Extract<FormIte
       <Stepper label="Mínimo de linhas" value={item.minRows} min={0} onChange={(n) => onChange({ ...item, minRows: n })} />
       <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="mb-1 type-field">Colunas (cada linha pede todas)</legend>
-        {item.columns.length === 0 && <p className={cn("type-meta", TONE_TEXT.stop)}>Adicione ao menos uma coluna.</p>}
+        {item.columns.length === 0 && <p className={cn("type-meta", TONE_TEXT.attention)}>Adicione ao menos uma coluna.</p>}
         <ul className="flex flex-col divide-y border-y">
           {item.columns.map((c, k) => {
             const K = KINDS[c.kind]
@@ -41,7 +41,7 @@ export function GroupColumns({ item, onChange, setTpl }: { item: Extract<FormIte
                     {expanded ? <ChevronDownIcon className="size-4 shrink-0" aria-hidden /> : <ChevronRightIcon className="size-4 shrink-0" aria-hidden />}
                     <KindIcon kind={c.kind} className="size-7" />
                     <span className="flex min-w-0 flex-col">
-                      <span className={cn("truncate type-body font-medium", !c.label.trim() && TONE_TEXT.stop)}>{name}</span>
+                      <span className={cn("truncate type-body font-medium", !c.label.trim() && TONE_TEXT.attention)}>{name}</span>
                       <span className="truncate type-meta">{[K.title, itemMeta(c, state.optionLists)].filter(Boolean).join(" · ")}</span>
                     </span>
                   </button>
@@ -160,7 +160,7 @@ export function ConditionEditor({ idBase, value, sources, lists, legend, toggle,
               onValueChange={(v) => set({ ...c, anyOf: v })}>
               {values.map((o) => <ToggleGroupItem key={o.id} value={o.id} className="min-h-11 bg-surface-row data-[state=on]:border-primary data-[state=on]:bg-primary-soft data-[state=on]:text-primary-hover data-[state=on]:font-semibold md:min-h-9">{o.label}</ToggleGroupItem>)}
             </ToggleGroup>
-            {c.anyOf.length === 0 && <p className={cn("type-meta", TONE_TEXT.stop)}>Escolha ao menos uma resposta.</p>}
+            {c.anyOf.length === 0 && <p className={cn("type-meta", TONE_TEXT.attention)}>Escolha ao menos uma resposta.</p>}
           </div>
         </>
       )}

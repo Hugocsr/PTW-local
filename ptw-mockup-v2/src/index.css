@@ -43,6 +43,7 @@
     --font-sans: var(--app-font), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     --color-border-strong: var(--border-strong);
+    --color-border-hover: var(--border-hover);
     --color-primary-soft: var(--primary-soft);
     --color-primary-hover: var(--primary-hover);
     --color-brand-navy: var(--brand-navy);
@@ -134,6 +135,7 @@
     --destructive: #dc2626;           /* red-600 · color-danger */
     --border: #e2e8f0;                /* slate-200 · border-default */
     --border-strong: #cbd5e1;         /* slate-300 · campos de formulário */
+    --border-hover: #94a3b8;          /* slate-400 · hover de campo (um passo mais escuro que a borda) */
     --input: #cbd5e1;
     --ring: color-mix(in srgb, #1559cc 80%, white);  /* azul · ring-color */
     /* motion durations (DESIGN.md · Sistema) */
@@ -246,6 +248,7 @@
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
+    --border-hover: oklch(1 0 0 / 28%);  /* hover de campo: mais forte que a borda padrão */
     --ring: oklch(0.556 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
@@ -320,6 +323,14 @@
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
+/* Título de etapa no editor de Fluxo: 20px, um degrau acima do título de seção (18px) e abaixo do título de página (28px). */
+@utility type-stage {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
 @utility type-title {
   font-size: 1.125rem;
   line-height: 1.5rem;
@@ -327,10 +338,10 @@
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
-/* Section heading (h2 of a PageSection): 15/600, between the page title and a card's h3. */
+/* Section heading (h2 of a PageSection): 16/600, between the page title and a card's h3. */
 @utility type-heading {
-  font-size: 0.9375rem;
-  line-height: 1.375rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
   font-weight: 600;
 }
 /* Section of a form (and the signatures of a stage): 18/600, same scale as a card/stage title. */
@@ -555,4 +566,12 @@
   .asset-label-text { display: flex; min-width: 0; flex-direction: column; gap: 1mm; font-size: 8.5pt; line-height: 1.25; overflow-wrap: anywhere; }
   .asset-label-code { font-family: var(--font-mono); font-size: 13pt; }
   .asset-label-where { font-size: 7pt; color: #333; }
+}
+
+/* SPEC 033: no celular, a barra fixa de Parar da PT (data-stop-bar) ocupa o rodapé; o aviso (toast, embaixo)
+   sobe acima dela para não cobrir o Parar nem o "Desfazer". */
+@media (max-width: 767px) {
+  body:has([data-stop-bar]) [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important;
+  }
 }

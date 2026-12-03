@@ -26,7 +26,6 @@ import { CommandPalette } from "@/components/shell/CommandPalette"
 import { LanguageToggle } from "@/components/shell/LanguageToggle"
 import { LanguageProvider, useT } from "@/components/shell/i18n"
 import { permitName } from "@/core/permitFormat"
-import { useIsMobile } from "@/hooks/use-mobile"
 import { LoginView } from "@/components/shell/LoginView"
 import { WallView } from "@/components/work/WallView"
 import { NewPermitView } from "@/components/work/NewPermitView"
@@ -145,11 +144,10 @@ function Shell() {
   const { state } = useRegistry()
   const { permits } = usePermits()
   const work = useMyWork()
-  const mobile = useIsMobile()
   const access = useSim()
   const { t } = useT()
   const { session: sessionPort } = useData()
-  // Selo "Demonstração": dados em memória ou instalação que deixa trocar de pessoa sem senha (SPEC 022, decisão 3).
+  // Selo "Demonstração": dados em memória ou instalação que deixa trocar de pessoa sem senha (SPEC 022, decisão 3; mantido na SPEC 033).
   const passwordless = useCell(sessionPort).devLogin
   // SPEC 002: groups grant permissions that change between calls; the menu follows on navigation,
   // on focus and every 20 s (the API already decides by the current ones on every call).
@@ -240,8 +238,8 @@ function Shell() {
         </main>
         {!demo && <ResourceFooter />}
       </SidebarInset>
-      {/* On a phone the bottom edge holds the sheet actions and the bottom bar. */}
-      <Toaster position={mobile ? "top-center" : "bottom-right"} />
+      {/* Toast sempre no canto inferior direito (lugar mais comum), no celular e no computador: um só lugar para o "Desfazer". */}
+      <Toaster position="bottom-right" />
     </SidebarProvider>
   )
 }

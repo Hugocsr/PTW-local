@@ -1,14 +1,13 @@
 /** Screens 2-3: a model (its versions) and a version (tabs + side panel). */
-import { useState } from "react"
-import { CheckCircle2Icon, ArrowDownUpIcon, EyeIcon, FileInputIcon, MapPinIcon, OctagonXIcon, PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react"
+import { useRef, useState } from "react"
+import { CheckCircle2Icon, ArrowDownUpIcon, CircleAlertIcon, EyeIcon, FileInputIcon, ListChecksIcon, MapPinIcon, PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { RequiredLegend } from "@/components/ui/required"
 import { JsonView } from "../JsonView"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Narrow, Page, PageHeader, PropertyList, SidePanel } from "@/components/shell/Page"
 import { useT } from "@/components/shell/i18n"
-import { cn } from "@/lib/utils"
 import { useSim } from "@/sim/SimProvider"
 import { useRegistry } from "@/registry/store"
 import type { PermitTemplate, TemplateVersion } from "@/registry/types"
@@ -19,9 +18,9 @@ import { FlowEditor } from "../FlowEditor"
 import { DownBanner } from "../../work/state"
 import { FlowReadOnly } from "../FlowReadOnly"
 import { useLatest, type SetTpl } from "../FormEditor"
-import { SourceContext, SuggestedBadge } from "../origem"
+import { SourceContext } from "../origem"
+import { InfoTip } from "@/components/shell/InfoTip"
 import { countItems } from "@/core/form"
-import { TONE_BLOCK, TONE_TEXT } from "@/components/shell/Status"
 import { HoldsEquipment, Scope, WindowLimit } from "./ModelSettings"
 import { TryPanel } from "./TryPanel"
 import { NameDialog } from "./list"
@@ -45,6 +44,8 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
   // A versão aberta vem da rota (initialVersion): a tela é remontada por chave quando ela muda, então não há estado local dela.
   const verId = initialVersion
   const [tab, setTab] = useState<Tab>("escopo")
+  // Cada aba começa do topo: ao trocar, zera o scroll do container de conteúdo (pedido da usuária).
+  const tabScroll = useRef<HTMLDivElement>(null)
   const [renaming, setRenaming] = useState(false)
   const ver = tpl.versions.find((v) => v.id === verId) ?? null
   const hasHistory = tpl.versions.some((v) => v.status !== "rascunho")
@@ -81,8 +82,6 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
   /* level 3: one version, tabs on the left, state and actions on the right (like the PT) */
   if (ver) {
     const draft = ver.status === "rascunho"
-    /** Suggested by "Importar modelo": marked, with each element's origin, until it is activated. */
-    const suggested = draft && ver.origin === "sugerida"
     const issues = problems(ver, state, today)
     const active = activeOf(tpl)
     const set: SetTpl = (patch) => (typeof patch === "function" ? patchLive(ver.id, patch) : patchVersion(ver.id, patch))
@@ -91,12 +90,21 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     const properties = (
       <PropertyList flow items={[
         ...(draft ? [] : [{ label: t("md.colDesc"), value: ver.note || "—", wide: true }]),
-        { label: t("md.colOrigin"), value: <OriginLabel origin={ver.origin} /> },
+        { label: t("md.colOrigin"), value: (
+          <span className="flex items-center gap-1">
+            <OriginLabel origin={ver.origin} />
+            {(ver.importSource?.documentos.length ?? 0) > 0 && (
+              <InfoTip label={t("md.importedDocLabel")}>
+                {t("md.importedFrom", { files: ver.importSource!.documentos.map((d) => d.arquivo).join(", ") })}
+              </InfoTip>
+            )}
+          </span>
+        ) },
+        { label: t("md.form"), value: `${plural(ver.form?.sections.length ?? 0, t("md.sectionOne"), t("md.sectionMany"))} · ${plural(countItems(ver.form), t("md.itemOne"), t("md.itemMany"))}` },
         { label: t("md.createdAt"), value: <DateLabel>{shortDate(ver.createdAt)}</DateLabel> },
         ...(ver.activatedAt ? [{ label: t("md.activatedAt"), value: <DateLabel>{shortDate(ver.activatedAt)}</DateLabel> }] : []),
         { label: t("md.stages"), value: ver.stages.length },
         { label: t("md.signatures"), value: ver.stages.flatMap((x) => x.slots).length },
-        { label: t("md.form"), value: `${plural(ver.form?.sections.length ?? 0, t("md.sectionOne"), t("md.sectionMany"))} · ${plural(countItems(ver.form), t("md.itemOne"), t("md.itemMany"))}` },
       ]} />
     )
     // Só o badge de situação no subtítulo (mesmo padrão de Pessoas/Ativos/Locais). A data e o "somente
@@ -104,10 +112,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     return (
       <Page frame="76rem">
         <PageHeader back={{ label: tpl.name, onClick: () => openVersion(null) }} title={t("templates.versionN", { n: ver.number })}
-          titleBadge={<>
-            <VersionBadge status={ver.status} />
-            {suggested && <SuggestedBadge />}
-          </>}
+          titleBadge={<VersionBadge status={ver.status} />}
           actions={canEditModels ? (draft ? {
             primary: {
               label: t("md.activateVersion"), icon: CheckCircle2Icon, disabled: issues.length > 0 || serverDown,
@@ -122,23 +127,51 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             primary: { label: t("md.newVersionFromThis"), icon: PlusIcon, disabled: serverDown, onClick: () => newVersion(ver) },
           }) : undefined} />
         {serverDown && <DownBanner now={simNow} />}
-        {canEditModels && draft && issues.length > 0 && (
-          <div className={cn("flex flex-col gap-2 rounded-lg border p-3", TONE_BLOCK.stop)} role="status">
-            <ul className={cn("flex flex-col gap-1 type-meta", TONE_TEXT.stop)}>{issues.map((i) => <li key={i.text} className="flex items-start gap-1.5"><OctagonXIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />{i.text}</li>)}</ul>
-            <div className="flex flex-wrap gap-2">
-              {(["escopo", "fluxo"] as const).filter((k) => k !== tab && issues.some((i) => i.tab === k)).map((k) => (
-                <Button key={k} variant="outline" className="h-11 w-fit bg-surface-row md:h-9" onClick={() => setTab(k)}>{t("md.fixIn", { tab: t(TABS[k].titleKey) })}</Button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <SidePanel label={t("md.versionPanelAria")} properties={properties} panelWidth="24rem">
-          <div className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-elev-2">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0 gap-0">
-            {/* Faixa de abas: de ponta a ponta no card (aproveita a borda), tom cinza leve, abas alinhadas ao conteúdo. */}
-            <div className="border-b border-border bg-muted/30 px-4 md:px-6">
-              <TabsList className="w-full sm:w-fit group-data-horizontal/tabs:border-b-0">
+        <SidePanel label={t("md.versionPanelAria")} properties={properties} panelWidth="24rem"
+          below={canEditModels && draft ? (
+            issues.length > 0 ? (
+              // Card de pendências irmão do de Origem (mesmo fundo, borda, raio, padding); cada item é um
+              // alerta âmbar + texto, agrupado por aba. Display-only: não altera a guarda de ativação.
+              <div className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2" role="status">
+                <p className="flex items-center gap-2 type-heading">
+                  <ListChecksIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{t("md.readinessTitle")}
+                </p>
+                {(["escopo", "fluxo"] as const).filter((k) => issues.some((i) => i.tab === k)).map((k) => {
+                  const GroupIcon = TABS[k].icon
+                  return (
+                    <div key={k} className="flex flex-col gap-2">
+                      <p className="flex items-center gap-1.5 type-meta font-semibold text-muted-foreground">
+                        <GroupIcon className="size-3.5 shrink-0" aria-hidden />{t(TABS[k].titleKey)}
+                      </p>
+                      <ul className="flex flex-col gap-2">
+                        {issues.filter((i) => i.tab === k).map((i) => (
+                          <li key={i.text} className="flex items-start gap-2 type-meta">
+                            <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-st-attention-fg" aria-hidden />
+                            <span className="min-w-0">{i.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              // Sem pendências: card "Pronta para ativar" (check verde). Display-only, não é um ato.
+              <div className="flex min-w-0 flex-col rounded-2xl border bg-card p-8 shadow-elev-2" role="status">
+                <p className="flex items-center gap-2 type-heading">
+                  <CheckCircle2Icon className="size-4 shrink-0 text-st-ok-fg" aria-hidden />{t("md.readyToActivate")}
+                </p>
+              </div>
+            )
+          ) : undefined}>
+          {/* Card recorta nos cantos (overflow-hidden rounded): a faixa de abas fica fixa no topo e o conteúdo rola DENTRO do card
+              (não passa por baixo), então a borda, os cantos redondos e a linha ficam sempre. O card gruda na viewport (sticky). */}
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-elev-2 sticky top-20 max-h-[calc(100dvh-7rem)]">
+          <Tabs value={tab} onValueChange={(v) => { setTab(v as Tab); if (tabScroll.current) tabScroll.current.scrollTop = 0 }} className="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
+            {/* A faixa de abas rola na horizontal quando não cabe (celular): o container rola e a lista
+                toma a largura do conteúdo (w-max). Barra escondida; o scroll é por toque/arraste. */}
+            <div className="shrink-0 overflow-x-auto border-b border-border bg-muted/30 px-4 md:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <TabsList className="w-max group-data-horizontal/tabs:border-b-0">
                 {(Object.keys(TABS) as Tab[]).map((k) => {
                   const Icon = TABS[k].icon
                   return (
@@ -150,28 +183,28 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
                 })}
               </TabsList>
             </div>
-            <div className="p-4 md:p-6">
+            {/* overflow-anchor:none: ao marcar/limpar, a lista de chips muda de altura; sem isso o
+                navegador reancora o scroll e a página "pula" sozinha. */}
+            <div ref={tabScroll} className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-6 [overflow-anchor:none] md:px-6 md:pb-6 md:pt-8">
             <TabsContent value="escopo">
-              <Narrow size="list">
+              {/* gap-8: respiro entre campos (fim dos chips → label do próximo), maior que os 16px padrão. */}
+              <Narrow size="list" className="gap-8">
                 {editable && (
-                  <div className="flex flex-col gap-2 pb-4">
-                    <Label htmlFor="ver-note">{t("md.versionDescLabel")}</Label>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="ver-note" className="contents"><span className="type-field text-foreground">{t("md.versionDescLabel")}</span></Label>
                     <DeferredText id="ver-note" value={ver.note} maxLength={2000} onCommit={(note) => patchVersion(ver.id, { note })} placeholder={t("md.versionDescPlaceholder")} className="min-h-11 md:min-h-9" />
                   </div>
                 )}
                 <Scope tpl={ver} set={set} disabled={!editable} />
                 <WindowLimit key={ver.id} hours={ver.maxWindowHours} disabled={!editable} onChange={(maxWindowHours) => patchVersion(ver.id, { maxWindowHours })} />
                 <HoldsEquipment holds={ver.holdsEquipment} disabled={!editable} onChange={(holdsEquipment) => patchVersion(ver.id, { holdsEquipment })} />
+                {/* Legenda do asterisco, no rodapé (só quando há campos obrigatórios editáveis). */}
+                {editable && <RequiredLegend />}
               </Narrow>
             </TabsContent>
 
             {/* A version no one can change is shown as text (FlowReadOnly), never as a disabled editor. */}
             <TabsContent value="fluxo" className="flex flex-col gap-4">
-              {suggested && (
-                <p className="flex flex-wrap items-center gap-2 type-meta">
-                  <SuggestedBadge />{t("md.checkEachStage", { file: ver.importSource?.documentos[0] ? ` (${ver.importSource.documentos[0].arquivo})` : "" })}
-                </p>
-              )}
               <SourceContext.Provider value={ver.importSource ?? null}>
                 {editable ? <FlowEditor tpl={ver} set={set} /> : <FlowReadOnly tpl={ver} />}
               </SourceContext.Provider>
@@ -235,8 +268,9 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
           { id: "status", header: t("md.colStatus"), sort: (a, b) => a.status.localeCompare(b.status), cell: (v) => <VersionBadge status={v.status} /> },
           { id: "origin", header: t("md.colOrigin"), className: "hidden sm:table-cell", sort: (a, b) => a.origin.localeCompare(b.origin), cell: (v) => <OriginLabel origin={v.origin} /> },
           {
-            id: "date", header: t("md.colDate"), className: "hidden tabular-nums lg:table-cell", sort: (a, b) => (a.activatedAt ?? a.createdAt).localeCompare(b.activatedAt ?? b.createdAt),
-            cell: (v) => shortDate(v.status === "ativa" ? v.activatedAt ?? v.createdAt : v.createdAt),
+            // "Ativada em" (igual ao detalhe): data de ativação; rascunho nunca ativado mostra "—".
+            id: "date", header: t("md.activatedAt"), className: "hidden tabular-nums lg:table-cell", sort: (a, b) => (a.activatedAt ?? "").localeCompare(b.activatedAt ?? ""),
+            cell: (v) => (v.activatedAt ? shortDate(v.activatedAt) : "—"),
           },
           { id: "note", header: t("md.colDesc"), className: "hidden max-w-32 truncate sm:table-cell lg:max-w-48", cell: (v) => v.note },
         ]}

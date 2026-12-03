@@ -54,7 +54,7 @@ export function FlowReadOnly({ tpl }: { tpl: TemplateContent }) {
               </header>
 
               {sections.some((s) => s.items.length > 0) && <div className="flex flex-col gap-4">
-                <h4 className="flex items-center gap-1.5 type-subtitle"><ClipboardListIcon className="size-4 text-muted-foreground" aria-hidden />{t("fr.fill")}</h4>
+                <h4 className="flex items-center gap-2.5 text-[0.8125rem] font-bold uppercase tracking-wide text-foreground"><ClipboardListIcon className="size-4 text-primary" aria-hidden />{t("fr.fill")}</h4>
                 {sections.map((s, k) => (
                   <section key={s.id} aria-label={t("fr.sectionNamed", { n: k + 1, title: s.title })} className="flex min-w-0 flex-col gap-1.5 rounded-lg border bg-surface-canvas p-3 sm:p-4">
                     <span className="type-meta tabular-nums">{t("fr.section", { n: k + 1 })} · {t(s.items.length === 1 ? "jv.itemOne" : "jv.itemMany", { n: s.items.length })}</span>
@@ -83,7 +83,7 @@ export function FlowReadOnly({ tpl }: { tpl: TemplateContent }) {
               </div>}
 
               <div className="flex flex-col gap-3">
-                <h4 className="flex items-center gap-1.5 type-subtitle"><PenLineIcon className="size-4 text-muted-foreground" aria-hidden />{t("fe.signHeading")}</h4>
+                <h4 className="flex items-center gap-2.5 text-[0.8125rem] font-bold uppercase tracking-wide text-foreground"><PenLineIcon className="size-4 text-primary" aria-hidden />{t("fe.signHeading")}</h4>
                 {st.slots.length === 0 && <p className={cn("type-body", TONE_TEXT.stop)}>{t("fr.noSignatures")}</p>}
                 {st.slots.map((sl) => {
                   const rules = tpl.separation.filter((r) => r.slotA === sl.id || r.slotB === sl.id)
@@ -104,7 +104,7 @@ export function FlowReadOnly({ tpl }: { tpl: TemplateContent }) {
               {/* SPEC 025: the Status da PT of this stage, as text. */}
               {(st.statuses?.length ?? 0) > 0 && (
                 <div className="flex flex-col gap-2">
-                  <h4 className="flex items-center gap-1.5 type-subtitle"><TagIcon className="size-4 text-muted-foreground" aria-hidden />Status da PT</h4>
+                  <h4 className="flex items-center gap-2.5 text-[0.8125rem] font-bold uppercase tracking-wide text-foreground"><TagIcon className="size-4 text-primary" aria-hidden />Status da PT</h4>
                   {(["chegada", "conclusao"] as const).map((m) => {
                     const items = stageStatusIds(st, m).map((id) => state.statusTypes.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x)
                     return items.length ? (

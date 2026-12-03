@@ -74,9 +74,6 @@ export interface PageActions {
   menu?: PageAction[]
 }
 
-/** A primary of at most two words stays on the title row on a phone; a longer one gets its own row (DESIGN.md). */
-const short = (label: string) => label.trim().split(/\s+/).length <= 2
-
 function ActionButton({ a, variant, className }: { a: PageAction; variant: "default" | "secondary" | "outline"; className?: string }) {
   const Icon = a.icon
   const [ask, setAsk] = useState(false)
@@ -173,8 +170,6 @@ export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions,
   const primary = actions?.primary
   const secondary = (actions?.secondary ?? []).slice(0, 2)
   const menu = actions?.menu ?? []
-  // Phone: the primary shares the title row only when both are short; a long title keeps the row to itself.
-  const inline = primary ? short(primary.label) && (typeof title !== "string" || title.length <= 20) : true
   // A long origin name (e.g. a model title) truncates instead of widening the page.
   const backBody = <><ArrowLeftIcon data-icon="inline-start" /><span className="min-w-0 truncate">{back?.label}</span></>
   const backCls = "-ml-2 w-fit max-w-full min-h-11 px-2 text-foreground md:min-h-9 print:hidden"
@@ -186,9 +181,11 @@ export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions,
         {back && (back.href
           ? <Button asChild variant="ghost" className={backCls}><a href={back.href}>{backBody}</a></Button>
           : <Button variant="ghost" className={backCls} onClick={back.onClick}>{backBody}</Button>)}
-        <div className="flex min-w-0 items-start gap-3 md:gap-6">
+        {/* Celular: título (com a tag inline) em cima, ações numa linha própria embaixo. Do md pra cima,
+            lado a lado com as ações à direita. */}
+        <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:gap-6">
           {/* Ícone + bloco de texto (título e subtítulo): o ícone centraliza no bloco inteiro. */}
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3 md:flex-1">
             {Icon && (
               <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary max-sm:hidden">
                 <Icon className="size-5" />
@@ -203,14 +200,15 @@ export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions,
             </div>
           </div>
           {(primary || secondary.length > 0 || menu.length > 0) && (
-            <div className="flex shrink-0 items-center gap-2">
+            // Celular: a linha de ações vai de ponta a ponta e o botão primário estica; do md pra cima
+            // ela encolhe ao conteúdo, à direita do título.
+            <div className="flex items-center gap-2 max-md:w-full md:shrink-0">
               {secondary.map((a) => <ActionButton key={a.label} a={a} variant="secondary" className="max-lg:hidden" />)}
               {(secondary.length > 0 || menu.length > 0) && <MoreMenu secondary={secondary} menu={menu} />}
-              {primary && <ActionButton a={primary} variant="default" className={cn(!inline && "max-md:hidden")} />}
+              {primary && <ActionButton a={primary} variant="default" className="max-md:flex-1" />}
             </div>
           )}
         </div>
-        {primary && !inline && <ActionButton a={primary} variant="default" className="w-full md:hidden" />}
         </div>
       </div>
     </header>
@@ -257,16 +255,17 @@ function placeProps(items: { wide?: boolean }[]): { row: number; right: boolean;
 
 /** Label/value grid (DESIGN.md): 2 colunas a partir de sm, só divisórias horizontais entre linhas
  * (sem caixa externa nem verticais). Um item `wide` ocupa a linha inteira.
- * `flow`: variação que acompanha a largura do container (auto-fill) — 2 colunas no painel estreito e
+ * `flow`: variação que acompanha a largura do container (auto-fill): 2 colunas no painel estreito e
  * mais quando o card vai para o topo em tela cheia; sem divisórias entre campos, só abaixo do `wide`
  * (ex.: a Descrição). Usada hoje só na página de versão; padronizar nas demais telas é decisão à parte. */
 export function PropertyList({ items, className, flow }: { items: { label: string; value: ReactNode; wide?: boolean }[]; className?: string; flow?: boolean }) {
   if (flow) return (
-    <dl className={cn("grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-x-6 gap-y-5", className)}>
+    <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]", className)}>
       {items.map((r) => (
         <div key={r.label} className={cn("flex min-w-0 flex-col gap-1", r.wide && "col-span-full border-b border-border pb-4")}>
           <dt className="type-label">{r.label}</dt>
-          <dd className="min-w-0 break-words type-body">{r.value}</dd>
+          {/* min-h + items-center para os valores com ícone (Origem, Criada em) alinharem com os de texto puro na mesma linha. */}
+          <dd className="flex min-h-5 min-w-0 items-center break-words type-body">{r.value}</dd>
         </div>
       ))}
     </dl>
@@ -297,7 +296,7 @@ export function PropertyList({ items, className, flow }: { items: { label: strin
  * Below xl the whole aside (actions, then properties) stacks above the content; the caller renders
  * the facts only here, never duplicated in the content.
  */
-export function SidePanel({ label, actions, properties, children, panelWidth = "20rem" }: {
+export function SidePanel({ label, actions, properties, children, panelWidth = "20rem", below }: {
   /** Accessible name of the panel, e.g. "Estado e ações da PT". */
   label: string
   /** Order: state → next person → primary → secondaries (DESIGN.md). */
@@ -307,14 +306,21 @@ export function SidePanel({ label, actions, properties, children, panelWidth = "
   children: ReactNode
   /** Right column width from xl (default 20rem). Pages with a short form use a wider panel in a narrower frame. */
   panelWidth?: string
+  /** Extra card(s) under the facts card, in the same right column (and stacked above content below xl). */
+  below?: ReactNode
 }) {
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_var(--sp-aside)] xl:items-start xl:gap-6" style={{ "--sp-aside": panelWidth } as CSSProperties}>
-      {(actions || properties) && (
-        <aside aria-label={label} className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2 xl:sticky xl:top-20 xl:col-start-2 xl:row-start-1">
-          {actions}
-          {properties && <div className={cn(actions && "border-t pt-4")}>{properties}</div>}
-        </aside>
+      {(actions || properties || below) && (
+        <div className="flex min-w-0 flex-col gap-6 xl:sticky xl:top-20 xl:col-start-2 xl:row-start-1">
+          {(actions || properties) && (
+            <aside aria-label={label} className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2">
+              {actions}
+              {properties && <div className={cn(actions && "border-t pt-4")}>{properties}</div>}
+            </aside>
+          )}
+          {below}
+        </div>
       )}
       <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">{children}</div>
     </div>
@@ -353,7 +359,7 @@ export function ListToolbar({ search, filters, filtering, onClear, count, childr
     <div className="app-list-panel @container flex min-w-0 flex-col gap-6">
       <div className={cn("flex flex-col @3xl:flex-row @3xl:flex-wrap @3xl:items-end @3xl:gap-x-6 @3xl:gap-y-4", filtersBelow ? "gap-3" : "gap-4")}>
         <div className="flex flex-col gap-2 @3xl:w-80 @3xl:shrink-0">
-          {/* Rótulo discreto, caixa normal, menor que o texto do campo (12 vs 14) — igual aos filtros. */}
+          {/* Rótulo discreto, caixa normal, menor que o texto do campo (12 vs 14), igual aos filtros. */}
           <label htmlFor={searchId} className="text-xs leading-none font-medium text-muted-foreground">{t("common.search")}</label>
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -365,7 +371,7 @@ export function ListToolbar({ search, filters, filtering, onClear, count, childr
         </div>
         {/* Poucos filtros: a busca fica na sua linha e os filtros + "Limpar" + a contagem vão numa zona que reflui
             logo abaixo (reticências/quebra conforme a largura). De @3xl pra cima, `contents` devolve tudo à linha
-            única original — o desktop fica idêntico. A contagem gruda no fim da zona (ml-auto). */}
+            única original; o desktop fica idêntico. A contagem gruda no fim da zona (ml-auto). */}
         {!filtersBelow ? (
           <>
             {/* Filtros + "Limpar" numa zona que reflui; de @3xl pra cima `contents` devolve tudo à linha única. */}

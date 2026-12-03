@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useMemo, useState } from "react"
-import { ChevronsUpDownIcon, SearchIcon, XIcon, CheckIcon } from "lucide-react"
+import { ChevronsUpDownIcon } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import {
   Select,
   SelectContent,
@@ -15,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { ComboboxActions, ComboboxOption, ComboboxSearch, comboTriggerClass, SEARCH_THRESHOLD } from "@/components/ui/combobox"
 import { cn } from "@/lib/utils"
 
 type Opt = { value: string; label: string }
@@ -35,18 +35,17 @@ const EQUIPS: Opt[] = [
 ]
 const EQUIPS_CURTOS = EQUIPS.slice(0, 5)
 
-/**
- * Regra do DS: a **busca só aparece com mais de 8 itens**. Abaixo disso a lista inteira já cabe na tela e o
- * campo de busca só atrapalha. A regra vive no componente (`SEARCH_THRESHOLD`), não só na prosa.
- */
-const SEARCH_THRESHOLD = 8
 const hasSearch = (options: Opt[]) => options.length > SEARCH_THRESHOLD
 
 /**
- * Seleção a partir de uma lista (shadcn/Tailwind). `Select` para listas curtas; **Combobox** com busca para
- * muitos itens; **Multi-select** quando vale escolher vários. A busca usa `InputGroup` (fundo branco, não
- * parece desabilitada), os itens têm espaçamento confortável, o gatilho do multi-select mostra a **contagem**
- * (não cresce na vertical) e a busca aparece só acima de 8 itens. Fonte e tamanho do DS (Noto Sans, `text-sm`).
+ * Seleção a partir de uma lista. `Select` para listas curtas; **Combobox** com busca para muitos itens;
+ * **Multi-select** quando vale escolher vários.
+ *
+ * Estas histórias compõem as **peças reais do DS** (`ComboboxSearch`, `ComboboxOption`, `comboTriggerClass`,
+ * `SEARCH_THRESHOLD` de `ui/combobox`): as mesmas que `SearchSelect` (um) e `PickList` (vários) usam no app.
+ * Assim a documentação e a aplicação não divergem. Regras do DS: a busca usa `InputGroup` de fundo branco, o
+ * gatilho **espelha o Input** (mesma borda) e fica com a **borda primária** ao abrir, a opção mostra o estado
+ * com uma **marca** (quadrado no multi, check no simples) e a **busca aparece só acima de 8 itens**.
  */
 const meta: Meta = {
   title: "Components/Combobox",
@@ -56,44 +55,7 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-/* ---------- peças reaproveitadas ---------- */
-
-function Busca({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <InputGroup>
-      <InputGroupAddon align="inline-start"><SearchIcon /></InputGroupAddon>
-      <InputGroupInput value={value} onChange={(e) => onChange(e.target.value)} placeholder="Buscar equipamento" aria-label="Buscar equipamento" autoFocus />
-      {value && (
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton size="icon-xs" aria-label="Limpar busca" onClick={() => onChange("")}><XIcon /></InputGroupButton>
-        </InputGroupAddon>
-      )}
-    </InputGroup>
-  )
-}
-
-function Opcao({ label, checked, multi, onClick }: { label: string; checked: boolean; multi?: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="option"
-      aria-selected={checked}
-      onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-muted"
-    >
-      {multi ? (
-        <span className={cn("flex size-4 shrink-0 items-center justify-center rounded-[4px] border", checked ? "border-primary bg-primary text-primary-foreground" : "border-input")}>
-          {checked && <CheckIcon className="size-3" />}
-        </span>
-      ) : (
-        <CheckIcon className={cn("size-4 shrink-0 text-primary", checked ? "opacity-100" : "opacity-0")} />
-      )}
-      <span className="min-w-0 flex-1">{label}</span>
-    </button>
-  )
-}
-
-/* ---------- Select ---------- */
+/* ---------- Select (lista curta) ---------- */
 
 export const SelectSimples: Story = {
   name: "Select · short list",
@@ -135,8 +97,8 @@ export const Desabilitado: Story = {
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="cb-dis-eq">Equipamento</Label>
-        <Button id="cb-dis-eq" variant="outline" role="combobox" disabled className="w-full justify-between font-normal">
-          <span className="min-w-0 truncate">Selecione o equipamento</span>
+        <Button id="cb-dis-eq" variant="outline" role="combobox" disabled className={comboTriggerClass}>
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">Selecione o equipamento</span>
           <ChevronsUpDownIcon className="shrink-0 text-muted-foreground" />
         </Button>
       </div>
@@ -144,7 +106,7 @@ export const Desabilitado: Story = {
   ),
 }
 
-/* ---------- Combobox (single) ---------- */
+/* ---------- Combobox (escolha única) ---------- */
 
 function SingleCombobox({ id, options }: { id: string; options: Opt[] }) {
   const [open, setOpen] = useState(false)
@@ -152,22 +114,26 @@ function SingleCombobox({ id, options }: { id: string; options: Opt[] }) {
   const [value, setValue] = useState("")
   const chosen = options.find((e) => e.value === value)
   const search = hasSearch(options)
-  const list = useMemo(() => (search ? options.filter((e) => e.label.toLowerCase().includes(q.toLowerCase())) : options), [search, options, q])
+  const list = useMemo(() => (search && q ? options.filter((e) => e.label.toLowerCase().includes(q.toLowerCase())) : options), [search, options, q])
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ("") }}>
       <PopoverTrigger asChild>
-        <Button id={id} variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between font-normal">
-          <span className={cn("min-w-0 truncate", !chosen && "text-muted-foreground")}>{chosen ? chosen.label : "Selecione o equipamento"}</span>
+        <Button id={id} variant="outline" role="combobox" aria-expanded={open} className={comboTriggerClass}>
+          <span className={cn("min-w-0 flex-1 truncate", !chosen && "text-muted-foreground")}>{chosen ? chosen.label : "Selecione o equipamento"}</span>
           <ChevronsUpDownIcon className="shrink-0 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0">
-        {search && <div className="p-2"><Busca value={q} onChange={setQ} /></div>}
-        <div role="listbox" className={cn("flex max-h-64 flex-col gap-1 overflow-y-auto p-2", search && "border-t")}>
-          {list.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted-foreground">Nenhum equipamento encontrado.</p>}
-          {list.map((e) => (
-            <Opcao key={e.value} label={e.label} checked={value === e.value} onClick={() => { setValue(e.value === value ? "" : e.value); setOpen(false) }} />
-          ))}
+      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-72 p-2">
+        <div className="flex flex-col gap-2">
+          {search && <ComboboxSearch value={q} onChange={setQ} placeholder="Buscar equipamento" ariaLabel="Buscar equipamento" clearLabel="Limpar busca" />}
+          <div role="listbox" className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+            {list.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted-foreground">Nenhum equipamento encontrado.</p>}
+            {list.map((e) => (
+              <ComboboxOption key={e.value} checked={value === e.value} onSelect={() => { setValue(e.value === value ? "" : e.value); setOpen(false) }}>
+                {e.label}
+              </ComboboxOption>
+            ))}
+          </div>
         </div>
       </PopoverContent>
     </Popover>
@@ -202,49 +168,43 @@ export const MultiSelect: Story = {
     const Demo = () => {
       const [open, setOpen] = useState(false)
       const [q, setQ] = useState("")
-      const [onlySel, setOnlySel] = useState(false)
       const [sel, setSel] = useState<string[]>(["caldeira", "digestor"])
       const search = hasSearch(EQUIPS)
       const toggle = (v: string) => setSel((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]))
       const list = useMemo(
-        () => EQUIPS.filter((e) => (search ? e.label.toLowerCase().includes(q.toLowerCase()) : true)).filter((e) => (onlySel ? sel.includes(e.value) : true)),
-        [search, q, onlySel, sel]
+        () => (search && q ? EQUIPS.filter((e) => e.label.toLowerCase().includes(q.toLowerCase())) : EQUIPS),
+        [search, q]
       )
       return (
         <div className="flex w-80 flex-col gap-2">
           <Label htmlFor="cb-multi">Equipamentos afetados</Label>
           <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setQ(""); setOnlySel(false) } }}>
             <PopoverTrigger asChild>
-              {/* Altura fixa: mostra a contagem, não cresce ao selecionar. */}
-              <Button id="cb-multi" variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between font-normal">
-                <span className={cn("min-w-0 truncate", sel.length === 0 && "text-muted-foreground")}>
-                  {sel.length === 0 ? "Selecione os equipamentos" : `${sel.length} selecionado${sel.length === 1 ? "" : "s"}`}
+              {/* Altura fixa: mostra a contagem "N de T", não cresce ao selecionar. */}
+              <Button id="cb-multi" variant="outline" role="combobox" aria-expanded={open} className={comboTriggerClass}>
+                <span className={cn("min-w-0 flex-1 truncate", sel.length === 0 && "text-muted-foreground")}>
+                  {sel.length === 0 ? "Selecione os equipamentos" : <>Equipamentos<span className="type-meta tabular-nums"> · {sel.length} de {EQUIPS.length}</span></>}
                 </span>
                 <ChevronsUpDownIcon className="shrink-0 text-muted-foreground" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-80 p-2">
-              {/* Busca, linha de seleção e lista no mesmo ritmo (gap-2): mesmo respiro acima e abaixo. */}
+            <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-80 p-2">
               <div className="flex flex-col gap-2">
-                {search && <Busca value={q} onChange={setQ} />}
-                <div className="flex items-center justify-between px-0.5 text-xs">
-                  <span className="text-muted-foreground">{sel.length} selecionado{sel.length === 1 ? "" : "s"}</span>
-                  <div className="flex items-center gap-2">
-                    <button type="button" className="font-medium text-primary hover:underline" onClick={() => setOnlySel((s) => !s)}>
-                      {onlySel ? "Mostrar todos" : "Mostrar selecionados"}
-                    </button>
-                    <span className="text-border">·</span>
-                    <button type="button" className="font-medium text-primary hover:underline disabled:opacity-40" disabled={sel.length === 0} onClick={() => setSel([])}>
-                      Limpar
-                    </button>
-                  </div>
-                </div>
+                {search && <ComboboxSearch value={q} onChange={setQ} placeholder="Buscar equipamento" ariaLabel="Buscar equipamento" clearLabel="Limpar busca" />}
                 <div role="listbox" aria-multiselectable className="flex max-h-64 flex-col gap-1 overflow-y-auto">
                   {list.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted-foreground">Nenhum equipamento encontrado.</p>}
                   {list.map((e) => (
-                    <Opcao key={e.value} label={e.label} checked={sel.includes(e.value)} multi onClick={() => toggle(e.value)} />
+                    <ComboboxOption key={e.value} multi checked={sel.includes(e.value)} onSelect={() => toggle(e.value)}>
+                      {e.label}
+                    </ComboboxOption>
                   ))}
                 </div>
+                {/* "Marcar todos / Limpar" no rodapé: separador + esquerda/direita. */}
+                <ComboboxActions
+                  selectAllLabel="Marcar todos" clearLabel="Limpar"
+                  onSelectAll={() => setSel(EQUIPS.map((e) => e.value))}
+                  onClear={() => setSel([])} clearDisabled={sel.length === 0}
+                />
               </div>
             </PopoverContent>
           </Popover>

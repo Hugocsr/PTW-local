@@ -1,12 +1,13 @@
 /** The sections of one stage, and the editor of a section. */
 import { useContext, useState } from "react"
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ClipboardListIcon, EyeIcon, OctagonXIcon, QuoteIcon, ChevronRightIcon, PlusIcon, TextIcon, Trash2Icon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, ClipboardListIcon, CopyIcon, EyeIcon, OctagonXIcon, QuoteIcon, PlusIcon, TextIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { useRegistry } from "@/registry/store"
 import { uuidv7 } from "@/lib/id"
-import { ConfirmRemove } from "../common"
+import { ConfirmDialog, StageGroupHeading } from "../common"
 import { SourceContext, SourceDisclosure } from "../origem"
 import type { FormItem, FormItemKind, FormSection, FormSpec, TemplateContent } from "@/registry/types"
 import { TONE_TEXT } from "@/components/shell/Status"
@@ -14,6 +15,22 @@ import { ItemEditor } from "./ItemEditor"
 import type { SetTpl } from "./shared"
 import { InlineName, KINDS, KindIcon, blockCount, conditionText, insertAt, itemMeta, move, newItem, removedToast } from "./shared"
 import { useVisualOffered } from "@/features/visual-analysis"
+
+/**
+ * Botão só-ícone com tooltip. Ícone sem rótulo visível sempre vem com dica (hover/foco) além do
+ * `aria-label`, para que a ação seja legível a mouse, teclado e leitor de tela. Padrão do DS: use este
+ * componente em toda ação só-ícone do editor (subir, descer, duplicar, remover).
+ */
+function IconAction({ label, children, ...rest }: { label: string } & Omit<React.ComponentProps<typeof Button>, "aria-label">) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={label} {...rest}>{children}</Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 /** The sections filled in one stage, edited inside that stage's card in the Fluxo editor. */
 export function StageSections({ tpl, set, stageId, stageName }: { tpl: TemplateContent; set: SetTpl; stageId: string; stageName: string }) {
@@ -28,17 +45,24 @@ export function StageSections({ tpl, set, stageId, stageName }: { tpl: TemplateC
     const k = ordered.findIndex((i) => i.id === itemId)
     return ordered.slice(0, k < 0 ? ordered.length : k).filter((i) => i.kind === "marcacao" || i.kind === "verificacao")
   }
+  // Nova seção nasce com nome ("Nova seção") e no topo das seções desta etapa, junto do botão "+ Seção";
+  // dali a pessoa renomeia e reposiciona com as setas.
+  const addSection = () => {
+    const next: FormSection = { id: uuidv7(), title: "Nova seção", stageId, items: [] }
+    const at = form.sections.findIndex((s) => inStage(s, stageId))
+    setForm(at < 0 ? [...form.sections, next] : insertAt(form.sections, at, next))
+  }
   return (
     <>
       {/* The group's heading row carries its "+ Seção" (DESIGN.md: section action on the right). */}
-      <div className="flex min-h-11 flex-wrap items-center gap-x-2 md:min-h-9">
-        <h4 className="flex items-center gap-1.5 type-subtitle"><ClipboardListIcon className="size-4 text-muted-foreground" aria-hidden />Preencher</h4>
+      <StageGroupHeading icon={ClipboardListIcon} label="Preencher">
         {mine.length > 0 && <span className="type-meta tabular-nums">{mine.length} {mine.length === 1 ? "seção" : "seções"} · {mine.reduce((n, s) => n + s.items.length, 0)} {mine.reduce((n, s) => n + s.items.length, 0) === 1 ? "item" : "itens"}</span>}
-        <Button variant="ghost" className="ml-auto min-h-11 md:min-h-9" aria-label={`Adicionar seção em ${stageName}`} onClick={() => setForm([...form.sections, { id: uuidv7(), title: "", stageId, items: [] }])}>
-          <PlusIcon data-icon="inline-start" />Seção
+        <Button variant="ghost" className="ml-auto min-h-11 md:min-h-9" aria-label={`Adicionar seção em ${stageName}`} onClick={() => addSection()}>
+          <PlusIcon data-icon="inline-start" />Nova seção
         </Button>
-      </div>
-      {mine.length === 0 && <p className="type-meta">Nada a preencher nesta etapa.</p>}
+      </StageGroupHeading>
+      {/* Vazio = mesma caixa tracejada do bloco Assinar; preencher é opcional, então o texto é neutro ("nada a preencher"), não um "adicione". */}
+      {mine.length === 0 && <p className="flex items-center justify-center rounded-md border border-dashed px-3 py-6 text-center type-meta">Nada a preencher nesta etapa.</p>}
       {mine.length > 0 && <div className="flex flex-col gap-5">
       {mine.map((s, k) => (
         <SectionEditor
@@ -88,6 +112,8 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
   const visualOffered = useVisualOffered()
   const origins = useContext(SourceContext)
   const [open, setOpen] = useState<string | null>(null)
+  // Remover seção com conteúdo abre uma modal centrada (como a de remover etapa), não um popover (pedido da usuária).
+  const [confirmRemove, setConfirmRemove] = useState(false)
   const setItems = (items: FormItem[]) => onChange({ ...section, items })
   const add = (kind: FormItemKind) => {
     const item = newItem(kind)
@@ -97,13 +123,13 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
   const title = section.title.trim() || "sem título"
   const n = section.items.length
   return (
-    // A section is a block marked by a left rule inside the stage card: divided, not boxed (DESIGN.md, no card in a card).
-    <section className="flex min-w-0 flex-col gap-1 border-l-2 border-border-strong pl-2 sm:pl-3" aria-label={`Seção ${number}: ${title}`}>
+    // Cada seção é uma caixa própria. A etapa não tem mais caixa externa, então não há card dentro de card.
+    <section className="flex min-w-0 flex-col gap-3 rounded-lg border border-l-4 border-l-border bg-card p-6 transition-colors focus-within:border-l-primary" aria-label={`Seção ${number}: ${title}`}>
       <span className="type-label tabular-nums">Seção {number} · {n} {n === 1 ? "item" : "itens"}</span>
       {/* On a phone the title takes the whole row and its actions sit below, so the name stays readable. */}
       <div className="flex flex-wrap items-center justify-end gap-1">
         <InlineName value={section.title} onCommit={(t) => onChange({ ...section, title: t })} placeholder="Título da seção" aria-label="Título da seção" aria-invalid={!section.title.trim()}
-          className="basis-full sm:basis-0 sm:flex-1" inputClassName="text-[0.9375rem] leading-[1.375rem] font-semibold md:text-[0.9375rem]" />
+          className="basis-full sm:basis-0 sm:flex-1" inputClassName="text-[1rem] leading-[1.5rem] font-semibold md:text-[1rem]" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="min-h-11 md:min-h-9" aria-label={`Adicionar item em ${title}`}><PlusIcon data-icon="inline-start" />Item</Button>
@@ -115,9 +141,14 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
             })}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Subir seção ${title}`} disabled={!canUp} onClick={() => onMove(-1)}><ArrowUpIcon /></Button>
-        <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Descer seção ${title}`} disabled={!canDown} onClick={() => onMove(1)}><ArrowDownIcon /></Button>
-        {n ? <ConfirmRemove what={section.title || "seção sem título"} detail={`Leva junto ${n} ${n === 1 ? "pergunta" : "perguntas"}.`} onConfirm={onRemove} /> : <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Remover seção ${title}`} onClick={onRemove}><Trash2Icon /></Button>}
+        <IconAction label={`Subir seção ${title}`} disabled={!canUp} onClick={() => onMove(-1)}><ArrowUpIcon /></IconAction>
+        <IconAction label={`Descer seção ${title}`} disabled={!canDown} onClick={() => onMove(1)}><ArrowDownIcon /></IconAction>
+        {n ? (
+          <>
+            <IconAction label={`Remover seção ${title}`} variant="ghost-destructive" onClick={() => setConfirmRemove(true)}><Trash2Icon /></IconAction>
+            <ConfirmDialog open={confirmRemove} onOpenChange={setConfirmRemove} label="Remover" what={section.title || "seção sem título"} detail={n === 1 ? "A pergunta desta seção também será removida." : `As ${n} perguntas desta seção também serão removidas.`} onConfirm={onRemove} />
+          </>
+        ) : <IconAction label={`Remover seção ${title}`} variant="ghost-destructive" onClick={onRemove}><Trash2Icon /></IconAction>}
       </div>
       <SourceDisclosure id={section.id} />
       {n === 0 && <p className="type-meta">Nenhum item. Use “+ Item”.</p>}
@@ -138,6 +169,15 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
           ]
           const up = () => setItems(move(section.items, i, -1))
           const down = () => setItems(move(section.items, i, 1))
+          /* Duplica a pergunta logo abaixo (ids novos nas opções/linhas) e já abre a cópia para editar. */
+          const duplicate = () => {
+            const copy = structuredClone(item)
+            copy.id = uuidv7()
+            if (copy.kind === "marcacao") copy.options = copy.options.map((o) => ({ ...o, id: uuidv7() }))
+            if (copy.kind === "verificacao") copy.lines = copy.lines.map((l) => ({ ...l, id: uuidv7() }))
+            setItems([...section.items.slice(0, i + 1), copy, ...section.items.slice(i + 1)])
+            setOpen(copy.id)
+          }
           /* A loose item: removed at once, "Desfazer" puts it back in place. */
           const remove = () => {
             setItems(section.items.filter((x) => x.id !== item.id))
@@ -145,13 +185,14 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
             removedToast("Item removido", name, () => setTpl((cur) => ({ form: { ...cur.form, sections: (cur.form?.sections ?? []).map((s) => (s.id === section.id ? { ...s, items: insertAt(s.items, i, item) } : s)) } })))
           }
           return (
-            <li key={item.id}>
+            // py-2: respiro vertical entre itens (token do DS); com o divide-y, dá ~16px entre um item e o próximo.
+            <li key={item.id} className="py-2">
               <div className="flex items-center gap-1">
                 <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : item.id)}
                   className="flex min-h-12 min-w-0 flex-1 items-start gap-2 rounded-md py-2 pr-1 text-left sm:gap-3 focus-visible:outline-2 focus-visible:outline-ring">
                   <KindIcon kind={item.kind} />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className={cn("line-clamp-2 break-words type-body font-medium", !text && TONE_TEXT.stop)}>{text || `${K.title} sem ${item.kind === "aviso" ? "texto" : "rótulo"}`}</span>
+                    <span className={cn("line-clamp-2 break-words type-body font-medium", !text && TONE_TEXT.attention)}>{text || `${K.title} sem ${item.kind === "aviso" ? "texto" : "rótulo"}`}</span>
                     <span className="line-clamp-2 break-words type-meta"><span className="font-medium text-foreground/80">{K.title}</span>{meta ? ` · ${meta}` : ""}
                       {item.kind === "numero" && item.min !== undefined && item.max !== undefined && item.min > item.max && <span className={TONE_TEXT.stop}> · mínimo maior que o máximo</span>}</span>
                     {flags.length > 0 && (
@@ -159,21 +200,24 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
                         {flags.map((f) => <span key={f.text} className="flex min-w-0 max-w-full items-center gap-1 type-meta"><f.icon className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{f.text}</span></span>)}
                       </span>
                     )}
+                    {/* Afordância de abrir/fechar: um "Ver mais/menos" pequeno, azul e discreto abaixo da meta, fora da fileira de ações, para liberar espaço horizontal (pedido da usuária). Hover do link do DS (sublinha). */}
+                    <span className="mt-2 w-fit type-meta font-medium text-primary underline-offset-4 hover:underline">{expanded ? "Ver menos" : "Ver mais"}</span>
                   </span>
-                  {expanded ? <ChevronDownIcon className="mt-2 size-4 shrink-0 text-muted-foreground" aria-hidden /> : <ChevronRightIcon className="mt-2 size-4 shrink-0 text-muted-foreground" aria-hidden />}
                 </button>
-                {/* On a phone the row keeps its width for the text; move and remove sit in the open item. */}
+                {/* On a phone the row keeps its width for the text; move, duplicate and remove sit in the open item. */}
                 <div className="hidden shrink-0 items-center sm:flex">
-                  <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Subir ${name}`} disabled={i === 0} onClick={up}><ArrowUpIcon /></Button>
-                  <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Descer ${name}`} disabled={i === n - 1} onClick={down}><ArrowDownIcon /></Button>
-                  <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Remover ${name}`} onClick={remove}><Trash2Icon /></Button>
+                  <IconAction label={`Subir ${name}`} disabled={i === 0} onClick={up}><ArrowUpIcon /></IconAction>
+                  <IconAction label={`Descer ${name}`} disabled={i === n - 1} onClick={down}><ArrowDownIcon /></IconAction>
+                  <IconAction label={`Duplicar ${name}`} onClick={duplicate}><CopyIcon /></IconAction>
+                  <IconAction label={`Remover ${name}`} variant="ghost-destructive" onClick={remove}><Trash2Icon /></IconAction>
                 </div>
               </div>
               {expanded && (
                 <div className="flex flex-wrap gap-1 border-t border-border/60 py-2 sm:hidden">
                   <Button variant="ghost" className="min-h-11" disabled={i === 0} aria-label={`Subir ${name}`} onClick={up}><ArrowUpIcon data-icon="inline-start" />Subir</Button>
                   <Button variant="ghost" className="min-h-11" disabled={i === n - 1} aria-label={`Descer ${name}`} onClick={down}><ArrowDownIcon data-icon="inline-start" />Descer</Button>
-                  <Button variant="ghost" className="ml-auto min-h-11" aria-label={`Remover ${name}`} onClick={remove}><Trash2Icon data-icon="inline-start" />Remover</Button>
+                  <Button variant="ghost" className="min-h-11" aria-label={`Duplicar ${name}`} onClick={duplicate}><CopyIcon data-icon="inline-start" />Duplicar</Button>
+                  <Button variant="ghost-destructive" className="ml-auto min-h-11" aria-label={`Remover ${name}`} onClick={remove}><Trash2Icon data-icon="inline-start" />Remover</Button>
                 </div>
               )}
               {expanded && (
@@ -181,14 +225,6 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
                   item={item}
                   sources={sourcesBefore(item.id)}
                   onChange={(next) => setItems(section.items.map((x) => (x.id === item.id ? next : x)))}
-                  onDuplicate={() => {
-                    const copy = structuredClone(item)
-                    copy.id = uuidv7()
-                    if (copy.kind === "marcacao") copy.options = copy.options.map((o) => ({ ...o, id: uuidv7() }))
-                    if (copy.kind === "verificacao") copy.lines = copy.lines.map((l) => ({ ...l, id: uuidv7() }))
-                    setItems([...section.items.slice(0, i + 1), copy, ...section.items.slice(i + 1)])
-                    setOpen(copy.id)
-                  }}
                   setTpl={setTpl}
                 />
               )}

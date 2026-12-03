@@ -32,10 +32,13 @@ export const inputsDict: Dict = {
     "ti.pickTimeFor": "Escolher horário de {label}",
 
     "ni.flipSign": "Trocar o sinal",
+    "ni.increase": "Aumentar",
+    "ni.decrease": "Diminuir",
 
     "ss.searchChoose": "Buscar e escolher…",
     "ss.search": "Buscar…",
     "ss.searchIn": "Buscar em {label}",
+    "ss.clearSearch": "Limpar busca",
     "ss.nothingFound": "Nada encontrado.",
 
     "pl.add": "Adicionar",
@@ -109,10 +112,13 @@ export const inputsDict: Dict = {
     "ti.pickTimeFor": "Pick {label} time",
 
     "ni.flipSign": "Flip the sign",
+    "ni.increase": "Increase",
+    "ni.decrease": "Decrease",
 
     "ss.searchChoose": "Search and choose…",
     "ss.search": "Search…",
     "ss.searchIn": "Search in {label}",
+    "ss.clearSearch": "Clear search",
     "ss.nothingFound": "Nothing found.",
 
     "pl.add": "Add",

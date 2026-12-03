@@ -5,7 +5,11 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { "@": resolve(import.meta.dirname, "./src") } },
+  // "@" → src; "cn" (exato, não "cn/config") → o cn do DS, que conhece os tokens type-*.
+  resolve: { alias: [
+    { find: "@", replacement: resolve(import.meta.dirname, "./src") },
+    { find: /^cn$/, replacement: resolve(import.meta.dirname, "./src/lib/cn.ts") },
+  ] },
   // The local web server still sends every data request to the real Docker API.
   // Development only: the API refuses writes from another origin, so the proxy presents the API's own.
   server: { proxy: {

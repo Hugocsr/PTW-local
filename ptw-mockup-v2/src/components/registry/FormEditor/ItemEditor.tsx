@@ -1,7 +1,5 @@
 /** The editor of one form item (every kind). */
 import { Fragment } from "react"
-import { CopyIcon } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -20,7 +18,7 @@ import { GroupColumns, ListEditor, NumberSettings, ShowWhen } from "./parts"
 import type { SetTpl } from "./shared"
 import { ANSWER_SETS, ATTACH, attachOrder, insertAt, newLine, patchItem, removedToast } from "./shared"
 
-export function ItemEditor({ item, sources, onChange, onDuplicate, setTpl, column }: { item: FormItem; sources: FormItem[]; onChange: (i: FormItem) => void; onDuplicate?: () => void; setTpl: SetTpl; column?: boolean }) {
+export function ItemEditor({ item, sources, onChange, setTpl, column }: { item: FormItem; sources: FormItem[]; onChange: (i: FormItem) => void; setTpl: SetTpl; column?: boolean }) {
   const { optionLists: lists, roleTypes } = useRegistry().state
   const id = (s: string) => `${item.id}-${s}`
   return (
@@ -68,7 +66,7 @@ export function ItemEditor({ item, sources, onChange, onDuplicate, setTpl, colum
         <>
           <ToggleField label="Permite várias opções" checked={item.multiple} onChange={(v) => onChange({ ...item, multiple: v })} />
           <ToggleField label="Permite “Outro: especificar”" checked={item.other} onChange={(v) => onChange({ ...item, other: v })} />
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <span className="type-field" id={id("src")}>Opções</span>
             <ToggleGroup type="single" variant="outline" spacing={0} value={item.listId ? "lista" : "digitar"} aria-labelledby={id("src")} className="w-full sm:w-fit"
               onValueChange={(v) => {
@@ -238,8 +236,6 @@ export function ItemEditor({ item, sources, onChange, onDuplicate, setTpl, colum
       {item.kind === "grupo" && <GroupColumns item={item} onChange={onChange} setTpl={setTpl} />}
 
       {!column && <ShowWhen item={item} sources={sources} lists={lists} onChange={onChange} />}
-
-      {onDuplicate && <Button variant="ghost" className="min-h-11 w-fit md:min-h-9" onClick={onDuplicate}><CopyIcon data-icon="inline-start" />Duplicar</Button>}
     </div>
   )
 }
