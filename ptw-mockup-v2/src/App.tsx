@@ -150,10 +150,11 @@ function Shell() {
   // Selo "Demonstração": dados em memória ou instalação que deixa trocar de pessoa sem senha (SPEC 022, decisão 3; mantido na SPEC 033).
   const passwordless = useCell(sessionPort).devLogin
   // SPEC 002: groups grant permissions that change between calls; the menu follows on navigation,
-  // on focus and every 20 s (the API already decides by the current ones on every call).
+  // on focus, on the event stream's notice of groups/people (SPEC 034) and every 60 s as a fallback
+  // (the API already decides by the current ones on every call).
   useEffect(() => {
     const refresh = () => void sessionPort.refreshGrants?.()
-    const timer = window.setInterval(refresh, 20_000)
+    const timer = window.setInterval(refresh, 60_000)
     window.addEventListener("focus", refresh)
     window.addEventListener("hashchange", refresh)
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); window.removeEventListener("hashchange", refresh) }

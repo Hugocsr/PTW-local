@@ -17,7 +17,7 @@ import type { Config } from "./config.js"
 import { fastifyPath, loadContract, type Contract } from "./contract/openapi.js"
 import type { OpBody, OpParams, OpQuery, OperationId } from "./contract/types.js"
 import { ContractValidator } from "./contract/validate.js"
-import { Db, isUuid, type Driver } from "./db.js"
+import { Db, isUuid, releaseHeld, requestScope, type Driver, type RequestScope } from "./db.js"
 import { ApiError, pta } from "./errors/apiError.js"
 import { isAuditedDenial, toApiError } from "./errors/dbError.js"
 import { recordDenial } from "./errors/denied.js"
@@ -35,6 +35,9 @@ import { checkGrants } from "./session/grants.js"
 import { installPerformance } from "./observability/hooks.js"
 import { timeAuthentication } from "./observability/performance.js"
 import { DbSessionStore, type SessionStore } from "./session/store.js"
+
+/** Operações que não retêm a transação da autenticação (ficam abertas muito tempo). */
+const NO_HOLD = new Set(["streamEvents", "putBlob"])
 
 export type OpRequest<K extends OperationId> = FastifyRequest<{ Params: OpParams<K>; Querystring: OpQuery<K>; Body: OpBody<K> }>
 export type OpHandler<K extends OperationId> = (req: OpRequest<K>, reply: FastifyReply) => unknown
@@ -129,6 +132,14 @@ export async function buildApp(opts: BuildOptions): Promise<FastifyInstance> {
 
   let unitId: string | null = isUuid(config.unit) ? config.unit : null
   installPerformance(app, config)
+  // SPEC 034 §3.1: escopo da requisição, onde a autenticação deixa a transação aberta para a rota.
+  app.decorateRequest("ptwScope", null)
+  app.addHook("onRequest", (req, _reply, done) => {
+    const scope: RequestScope = { held: null }
+    req.ptwScope = scope
+    requestScope.run(scope, done)
+  })
+  app.addHook("onResponse", async (req) => { await releaseHeld(req.ptwScope ?? undefined) })
   let unitPending: Promise<string> | null = null
   const state: AppState = {
     config,
@@ -212,7 +223,8 @@ export async function buildApp(opts: BuildOptions): Promise<FastifyInstance> {
     if (o.enabled && !o.enabled()) throw pta.notFound()
     if (o.standalone) return
     req.ptw.unitId = await state.unit()
-    await timeAuthentication(() => authenticate(req, op.secured))
+    // Fluxo de eventos e envio de arquivo ficam abertos muito tempo: autenticam numa transação própria.
+    await timeAuthentication(() => authenticate(req, op.secured, !NO_HOLD.has(op.operationId)))
     checkGrants(req)
     if (isWrite(req.method)) {
       if (op.secured) checkCsrf(req)
@@ -235,6 +247,8 @@ export async function buildApp(opts: BuildOptions): Promise<FastifyInstance> {
 
   app.setErrorHandler(async (err, req, reply) => {
     const e = normalizeError(err)
+    // A negação gravada abaixo usa a transação retida, se a rota não chegou a usá-la; senão ela é desfeita aqui.
+    if (!(req.ptw && isAuditedDenial(e))) await releaseHeld(req.ptwScope ?? undefined)
     if (req.ptw && isAuditedDenial(e)) await recordDenial(req, e)
     if (e.status >= 500) req.log.error({ err: e.cause ?? err, code: e.code, detail: e.detail }, e.message)
     else req.log.info({ code: e.code, status: e.status }, e.message)

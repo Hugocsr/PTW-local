@@ -4798,8 +4798,12 @@ export interface operations {
         parameters: {
             query?: {
                 finishedDays?: number;
-                /** @description Só o que mudou desde este instante (as demais continuam valendo); `gone` lista as que saíram do conjunto. */
+                /** @description Só o que mudou desde este instante (as demais continuam valendo); `gone` lista as que saíram do conjunto. Não é paginado. */
                 updatedSince?: string;
+                /** @description SPEC 034: PTs por página, das que mudaram por último para as mais antigas. Sem ele vem o conjunto inteiro. Ignorado com `updatedSince`. */
+                pageSize?: number;
+                /** @description SPEC 034: página (começa em 0); só com `pageSize`. */
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -4815,6 +4819,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["PermitDetail"][];
+                        /** @description SPEC 034: tamanho do conjunto (só com `pageSize`). */
+                        total?: number;
+                        /** @description SPEC 034: a próxima página, ou nulo na última (só com `pageSize`). */
+                        nextPage?: number | null;
                         gone?: components["schemas"]["Uuid"][];
                         /**
                          * Format: date-time

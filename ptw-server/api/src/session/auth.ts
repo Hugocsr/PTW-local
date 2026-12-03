@@ -8,7 +8,7 @@ import { pta } from "../errors/apiError.js"
 import { accountProblem, accountState } from "./person.js"
 import { csrfOf, hashToken, readSessionCookie } from "./cookie.js"
 import type { SessionRecord } from "./store.js"
-import { groupSources, grantView } from "./access.js"
+import { groupSources, grantView, sourcesOf } from "./access.js"
 import type { GrantSource } from "../shared/core/governance.js"
 
 /** De quanto em quanto tempo a última atividade da sessão é regravada. */
@@ -17,7 +17,7 @@ import type { GrantSource } from "../shared/core/governance.js"
  * Preenche `req.ptw.session`. Com `required`, a falta de sessão válida é `401 PTA02`.
  * Sem `required` (entrada de desenvolvimento), só reconhece a sessão que já existe, para encerrá-la.
  */
-export async function authenticate(req: FastifyRequest, required: boolean): Promise<void> {
+export async function authenticate(req: FastifyRequest, required: boolean, hold = false): Promise<void> {
   const app = req.server.ptw
   const token = readSessionCookie(req.headers.cookie)
   req.ptw.cookieToken = token
@@ -34,7 +34,9 @@ export async function authenticate(req: FastifyRequest, required: boolean): Prom
   const found = await app.db.withContext<{ rec: SessionRecord | null; problem: string | null; groups?: GrantSource[] }>(
     { unitId, personId: null, auth: "sessao", client: req.ptw.client, requestId: req.ptw.requestId },
     async (tx) => {
-      const rec = await app.sessions.get(tx, hash)
+      // SPEC 034 §3.1: sessão, conta e grupos numa leitura; com `hold`, esta transação segue aberta para a rota.
+      const entered = await app.sessions.enter(tx, hash)
+      const rec = entered.rec
       if (!rec || rec.endedAt !== null || rec.unitId !== unitId) {
         return { rec: null, problem: "Sessão expirada: entre de novo" }
       }
@@ -43,14 +45,15 @@ export async function authenticate(req: FastifyRequest, required: boolean): Prom
         return { rec:null, problem:"Sessão expirada: entre de novo" }
       }
       if (!required) return { rec, problem: null }
-      const state = await accountState(tx, rec.personId)
+      const state = entered.account !== undefined ? entered.account : await accountState(tx, rec.personId)
       const problem = state === null ? "Pessoa removida do cadastro" : accountProblem(state, now)
       if (problem !== null) {
         if (await app.sessions.end(tx, hash, now)) await tx`select ptw.audit_log('sessao.expirada',true,'Sessão encerrada: conta indisponível','{}'::jsonb,${rec.personId}::uuid)`
         return { rec: null, problem: `${problem}: sessão encerrada` }
       }
-      return { rec, problem: null, groups: await groupSources(tx, unitId, rec.personId) }
+      return { rec, problem: null, groups: entered.groups !== undefined ? sourcesOf(entered.groups) : await groupSources(tx, unitId, rec.personId) }
     },
+    hold && required ? { hold: (v) => (v as { rec: SessionRecord | null }).rec !== null } : {},
   )
   if (found.rec === null) {
     if (!required) return

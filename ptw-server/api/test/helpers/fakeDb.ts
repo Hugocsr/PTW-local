@@ -101,8 +101,10 @@ export class FakeDriver implements Driver {
 
   /** Os argumentos de `set_context` de uma transação, pelo nome. */
   contextOf(tx: number): { unit: unknown; person: unknown; role: unknown; auth: unknown; client: unknown; request: unknown; reason: unknown; undo: unknown } {
-    const s = this.transactions[tx]?.statements[0]
-    if (!s || !/select ptw\.set_context\(/.test(s.text)) throw new Error(`transação ${tx} não começa por set_context`)
+    // SPEC 034 §3.1: a transação da autenticação segue para a rota; o contexto que vale é o último set_context.
+    const all = this.transactions[tx]?.statements ?? []
+    if (!all[0] || !/select ptw\.set_context\(/.test(all[0].text)) throw new Error(`transação ${tx} não começa por set_context`)
+    const s = all.filter((x) => /select ptw\.set_context\(/.test(x.text)).at(-1)!
     const [unit, person, role, auth, client, request, reason, undo] = s.params
     return { unit, person, role, auth, client, request, reason, undo }
   }

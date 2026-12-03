@@ -130,4 +130,9 @@ export interface PermitData {
   formSnapshots: Record<string, FormSpec>
   /** `permit_extension`: every Prorrogar, in order. */
   extensions: PermitExtension[]
+  /**
+   * SPEC 034: Minha área paginada (só `api`). `loaded` PTs do conjunto já lidas de `total`; `more` = há outra página
+   * (`loadMoreMine`). Ausente na demonstração, que tem tudo em memória.
+   */
+  mine?: { loaded: number; total: number; more: boolean }
 }

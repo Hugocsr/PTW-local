@@ -32,6 +32,8 @@ type Store = PermitData & {
   urlOf: (sha256: string) => string | undefined
   /** The form a permit shows: frozen at Enviar, else the version's. */
   formOf: (p: Permit, ver: TemplateVersion) => ReturnType<typeof permitFormOf>
+  /** SPEC 034: brings the next page of Minha área (`api` only; absent in the demo). */
+  loadMoreMine?: () => Promise<RuleError | null>
 }
 const Ctx = createContext<Store | null>(null)
 
@@ -58,6 +60,7 @@ export function PermitProvider({ children }: { children: ReactNode }) {
       capture: port.permits.capture,
       urlOf: port.permits.urlOf,
       formOf: (p, ver) => permitFormOf(p, ver, port.permits.get().formSnapshots, port.registry.get().optionLists),
+      ...(port.permits.loadMoreMine ? { loadMoreMine: port.permits.loadMoreMine } : {}),
     }
   }, [data, port])
 

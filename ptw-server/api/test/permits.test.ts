@@ -783,5 +783,19 @@ describe.skipIf(!HAS_DB)("com banco: o ciclo da PT pela API (PostgreSQL de verda
     expect(counts.status, counts.body).toBe(200)
     const myArea = await call("carla", "GET", `/permits/mine`)
     expect(myArea.status, myArea.body).toBe(200)
+    // SPEC 034 §3.5: Minha área paginada, das mudadas por último para as mais antigas; juntas, as páginas são o conjunto.
+    const whole = (JSON.parse((await call("ana", "GET", `/permits/mine`)).body) as { items: { permit: { id: string } }[] }).items.map((i) => i.permit.id).sort()
+    expect(whole.length).toBeGreaterThan(1)
+    const seen: string[] = []
+    for (let page = 0, guard = 0; page !== null && guard < 50; guard++) {
+      const r = await call("ana", "GET", `/permits/mine?pageSize=1&page=${page}`)
+      expect(r.status, r.body).toBe(200)
+      const b = JSON.parse(r.body) as { items: { permit: { id: string } }[]; total: number; nextPage: number | null }
+      expect(b.total).toBe(whole.length)
+      expect(b.items.length).toBe(1)
+      seen.push(b.items[0]!.permit.id)
+      page = b.nextPage as number
+    }
+    expect(seen.sort()).toEqual(whole)
   })
 })

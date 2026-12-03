@@ -201,3 +201,37 @@ Executados: 3.3 (busca), 3.2 (Quadro), 3.7 (auditoria), 3.6 (modelos) e 3.8 (ín
 - **Testes:** API com banco 272 aprovados; `tsc` e `eslint` limpos; `sync-shared --check` 43 arquivos iguais; invariantes do banco 714 OK. O script de publicação foi rodado duas vezes no banco de teste (pode ser repetido).
 - **Auditoria:** a busca por texto continua na visão `v_audit`, porque usa o número da PT e o código do ativo.
 - **Próximo:** recorte 1 (`api_enter`, uma transação por requisição), com os testes de sessão. Os recortes 0b, 3.4 e 3.5 aguardam decisão.
+
+### Lote 2 (03/12/2026): recortes 1, 0b e 3.5
+
+**3.1 · Uma transação por requisição.**
+
+- **Sem função nova no banco:** a proposta previa `ptw.api_enter`. Ela não foi necessária: a sessão, a situação da conta e as fontes de permissão dos grupos vêm numa única consulta (`DbSessionStore.enter`), com o `set_context` enviado junto.
+- **Transação retida:** a autenticação deixa a transação aberta para a rota (`requestScope` em `db.ts`). A primeira `withContext` da requisição a usa, com o próprio `set_context` (pessoa, cargo, motivo, `ptw.grants`). Esse contexto é uma instrução só, enviada junto com a primeira consulta da rota.
+- **Idas e voltas por requisição:** 11 → 4 (`begin`; contexto + sessão; contexto + consulta; `commit`), duas delas com duas instruções enviadas juntas. Medido no banco local: `GET /unit` com 1 transação e 4 instruções. Com ~65 ms por ida e volta entre regiões, a estimativa é ~450 ms a menos por chamada; confirmar no log de desempenho do Preview.
+- **Regras mantidas:** a sessão é conferida a cada requisição. Conta desativada derruba a sessão na hora, com `sessao.expirada` na trilha. Erro na rota desfaz tudo. Repetição por `40001`/`40P01`/`PTW12` abre uma transação nova. A negação gravada usa a transação retida quando a rota não chegou a usá-la.
+- **Proteções:** fluxo de eventos e envio de arquivo não retêm a transação. A transação retida que ninguém pega em 250 ms é desfeita.
+
+**3.5 · Minha área paginada.** `GET /permits/mine?pageSize=&page=` devolve as PTs que mudaram por último primeiro, com `total` e `nextPage`; sem `pageSize` o comportamento é o de antes. O app lê páginas de 200 e mostra "Mostrando N de M PTs da sua área · Carregar mais". Depois da primeira leitura, a sincronização segue por `updatedSince`, sem página.
+
+| Pior caso do `bench` (11 825 PTs no conjunto) | Antes | Depois |
+|---|---:|---:|
+| Primeira leitura da Minha área | 9 s, 40 MiB | ~0,7–1,2 s, 0,67 MiB (200 PTs) |
+| Cada "Carregar mais" | — | ~0,7 s, 0,67 MiB |
+
+O tempo restante é o cálculo do conjunto (`my_permits`, ~0,8 s nesse caso), feito a cada página. As contagens dos blocos refletem as PTs lidas. O Quadro no segmento "Minhas" continua completo.
+
+**0b · Consultas de fundo.**
+
+- **`/status`:** a cada 30 s com o fluxo de eventos aberto; continua a cada 5 s sem o fluxo ou com Parar na fila. A queda do fluxo confere o servidor na hora.
+- **`/session`:** a cada 60 s, em vez de 20 s. O aviso de `groups`/`people` no fluxo relê as permissões na hora; o foco e a navegação também.
+- **Efeito por aba aberta:** `/status` + `/session` de 900 para 180 chamadas por hora; com a sincronização de 30 s (inalterada), o total de fundo vai de ~1 020 para ~300.
+
+**Testes:**
+
+- **API:** 276 aprovados com banco, incluindo `session-tx.test.ts` (uma transação, escrita com a pessoa da sessão, erro desfaz, conta desativada derruba) e a paginação em `permits.test.ts`.
+- **App:** 538 aprovados, incluindo `mine-paging.test.ts` (páginas, delta sem página, intervalo de `/status`, queda do fluxo, aviso de grupos).
+- **Verificações:** `tsc`, `eslint`, `vite build`, `sync-shared --check` (43).
+- **Banco:** este lote não muda o banco.
+
+**Fica para depois (3.4):** a contagem "Minhas" do Quadro (`/permits/counts`, ~0,9 s no pior caso).

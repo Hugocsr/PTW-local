@@ -4,7 +4,10 @@ import { Button } from "@/components/ui/button"
 import { cardsPerBlock, DASHBOARD_BLOCKS, EXPANDED_STEP, type DashboardBlock } from "@/core/dashboard"
 import { mustActCount, waitingList, type WaitingItem, type WorkItem } from "@/core/myWork"
 import { cn } from "@/lib/utils"
+import { toastFor } from "@/core/ptwErrors"
+import { usePermits } from "@/permit/store"
 import { useSim } from "@/sim/SimProvider"
+import { toast } from "sonner"
 import { Page, PageHeader } from "../../shell/Page"
 import { useT } from "../../shell/i18n"
 import { AssinarDialog } from "../AssinarDialog"
@@ -55,6 +58,32 @@ function useBlocks() {
 }
 
 /**
+ * SPEC 034: Minha área chega em páginas (só no servidor). Enquanto há mais, uma linha diz quantas foram lidas
+ * e "Carregar mais" traz a próxima página. Os blocos contam só as PTs lidas.
+ */
+function MinePaging() {
+  const { t } = useT()
+  const { mine, loadMoreMine } = usePermits()
+  const [busy, setBusy] = useState(false)
+  if (!mine?.more || !loadMoreMine) return null
+  const more = async () => {
+    setBusy(true)
+    try {
+      const e = await loadMoreMine()
+      if (e) { const m = toastFor(e); toast.error(m.title, { description: m.description }) }
+    } finally { setBusy(false) }
+  }
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-md bg-muted/60 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between" data-mine-paging>
+      <p className="type-meta" aria-live="polite">{t("dashboard.minePartial", { loaded: mine.loaded, total: mine.total })}</p>
+      <Button variant="outline" className="min-h-11 shrink-0 md:min-h-9" disabled={busy} onClick={() => void more()}>
+        {busy ? t("dashboard.mineLoading") : t("dashboard.mineLoadMore")}
+      </Button>
+    </div>
+  )
+}
+
+/**
  * Painel "Minha Área" (SPEC 001): Sua vez, Aguardando, Em campo, each with its count and up to 3 cards (2
  * on a tablet); ↗ and "Ver todas" open the block expanded. Below lg the blocks sit side by side on a
  * tablet; on a phone Em campo comes first (safety before paperwork), as in the old Minha área.
@@ -90,6 +119,7 @@ export function MyAreaPanel() {
           )
         })}
       </div>
+      <MinePaging />
       {dialogs}
     </Panel>
   )
@@ -114,6 +144,7 @@ export function ExpandedBlock({ block }: { block: DashboardBlock }) {
           {t("dashboard.showMore", { n: Math.min(EXPANDED_STEP, total[block] - limit) })}<span className="type-meta tabular-nums">· {limit} {t("common.of")} {total[block]}</span>
         </Button>
       )}
+      <MinePaging />
       {dialogs}
     </Page>
   )

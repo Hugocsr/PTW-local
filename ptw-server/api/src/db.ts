@@ -4,6 +4,7 @@
  *
  * O `Driver` é a parte trocável: `postgres` em produção, um driver falso nos testes sem banco.
  */
+import { AsyncLocalStorage } from "node:async_hooks"
 import postgres from "postgres"
 import type { FastifyRequest } from "fastify"
 import type { Config } from "./config.js"
@@ -41,6 +42,44 @@ export interface TxOptions {
   statementTimeoutMs?: number
   /** Repetições em `40001`, `40P01` e `PTW12` (padrão 2). */
   retries?: number
+  /**
+   * SPEC 034 §3.1: mantém a transação aberta para a requisição quando `fn` devolve um valor aceito.
+   * A primeira `withContext` seguinte da mesma requisição a reaproveita (autenticação e dados numa transação só).
+   */
+  hold?: (value: unknown) => boolean
+}
+
+/**
+ * Transação aberta pela autenticação, à espera da rota. Só a primeira `withContext` da requisição a usa;
+ * se ninguém a pegar logo (`HOLD_MS`), ela é desfeita (a autenticação que deu certo não grava nada).
+ */
+interface HeldTx {
+  tx: Tx
+  claimed: boolean
+  finish(commit: boolean): void
+  /** Termina com o `commit` (ou o `rollback` pedido); rejeita se o `commit` falhar. */
+  done: Promise<void>
+  timer: ReturnType<typeof setTimeout> | null
+}
+
+/** O que a requisição guarda entre os ganchos e a rota (AsyncLocalStorage aberto no `onRequest`). */
+export interface RequestScope { held: HeldTx | null }
+export const requestScope = new AsyncLocalStorage<RequestScope>()
+
+/** Quanto a transação da autenticação espera a rota antes de ser desfeita. */
+const HOLD_MS = 250
+const ROLLBACK = Symbol("rollback")
+
+/** Desfaz a transação retida que ninguém pegou (fim da resposta, erro antes da rota, rota sem banco). */
+export async function releaseHeld(scope: RequestScope | undefined): Promise<void> {
+  const h = scope?.held
+  if (!scope || !h) return
+  scope.held = null
+  if (h.timer) clearTimeout(h.timer)
+  if (h.claimed) return
+  h.claimed = true
+  h.finish(false)
+  await h.done.catch(() => undefined)
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -59,20 +98,91 @@ export class Db {
     const retries = opts.retries ?? 2
     for (let attempt = 0; ; attempt++) {
       try {
-        return await timedTransaction(this.driver, async (tx) => {
-          await tx`select ptw.set_context(${ctx.unitId}::uuid, ${ctx.personId}::uuid, ${ctx.roleId ?? null}::uuid, ${ctx.auth}::text,
-            ${ctx.client ?? null}::text, ${ctx.requestId ?? null}::text, ${ctx.reason ?? null}::text, ${ctx.undo === true}::boolean)`
-          if (ctx.grants) await tx`select set_config('ptw.grants', ${ctx.grants.join(",")}, true)`
-          if (opts.statementTimeoutMs !== undefined) {
-            await tx`select set_config('statement_timeout', ${String(Math.trunc(opts.statementTimeoutMs))}, true)`
-          }
-          return await fn(tx)
-        })
+        const scope = requestScope.getStore()
+        const held = scope?.held
+        if (held && !held.claimed) {
+          held.claimed = true
+          scope.held = null
+          if (held.timer) clearTimeout(held.timer)
+          return await this.inHeld(held, ctx, fn, opts)
+        }
+        if (opts.hold && scope && !scope.held) return await this.openHeld(scope, ctx, fn, opts, opts.hold)
+        return await timedTransaction(this.driver, (tx) => this.enter(tx, ctx, opts, fn))
       } catch (e) {
         if (attempt >= retries || !isRetryable(e)) throw e
         await sleep(15 * (attempt + 1) + Math.random() * 20)
       }
     }
+  }
+
+  /**
+   * `set_context`, `ptw.grants` e o tempo limite numa instrução só, enviada junto com a primeira consulta de `fn`
+   * (o `postgres` não espera a resposta para mandar a próxima). Se o contexto falhar, o erro dele é o que sobe.
+   */
+  private async enter<T>(tx: Tx, ctx: Ctx, opts: TxOptions, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const grants = ctx.grants ? ctx.grants.join(",") : null
+    const timeout = opts.statementTimeoutMs !== undefined ? String(Math.trunc(opts.statementTimeoutMs)) : null
+    const q = tx`select ptw.set_context(${ctx.unitId}::uuid, ${ctx.personId}::uuid, ${ctx.roleId ?? null}::uuid, ${ctx.auth}::text,
+            ${ctx.client ?? null}::text, ${ctx.requestId ?? null}::text, ${ctx.reason ?? null}::text, ${ctx.undo === true}::boolean),
+          case when ${grants}::text is not null then set_config('ptw.grants', ${grants}::text, true) end,
+          case when ${timeout}::text is not null then set_config('statement_timeout', ${timeout}::text, true) end`
+    const send = (q as unknown as { execute?: () => unknown }).execute
+    if (typeof send === "function") send.call(q)
+    const ready = Promise.resolve(q).then(() => undefined)
+    ready.catch(() => undefined)
+    let out: T
+    try {
+      out = await fn(tx)
+    } catch (e) {
+      await ready
+      throw e
+    }
+    await ready
+    return out
+  }
+
+  /** Abre a transação e, se `keep(valor)`, a deixa aberta na requisição; senão confirma como sempre. */
+  private async openHeld<T>(scope: RequestScope, ctx: Ctx, fn: (tx: Tx) => Promise<T>, opts: TxOptions, keep: (value: unknown) => boolean): Promise<T> {
+    let finish!: (commit: boolean) => void
+    const gate = new Promise<boolean>((r) => { finish = r })
+    let opened!: (v: { value: T; tx: Tx }) => void
+    const held = new Promise<{ value: T; tx: Tx }>((r) => { opened = r })
+    const done = timedTransaction(this.driver, async (tx) => {
+      const value = await this.enter(tx, ctx, opts, fn)
+      if (!keep(value)) return { value }
+      opened({ value, tx })
+      if (!(await gate)) throw ROLLBACK
+      return null
+    }).catch((e: unknown) => {
+      if (e === ROLLBACK) return null
+      throw e
+    })
+    const first = await Promise.race([held.then((h) => ({ h })), done.then((r) => ({ r }))])
+    if ("r" in first) return (first.r as { value: T }).value
+    const settled = done.then(() => undefined)
+    settled.catch(() => undefined)
+    const h: HeldTx = { tx: first.h.tx, claimed: false, finish, done: settled, timer: null }
+    h.timer = setTimeout(() => {
+      if (scope.held === h) void releaseHeld(scope)
+    }, HOLD_MS)
+    h.timer.unref?.()
+    scope.held = h
+    return first.h.value
+  }
+
+  /** Usa a transação retida: contexto da rota, `fn` e `commit`; erro desfaz tudo (e a repetição abre outra). */
+  private async inHeld<T>(h: HeldTx, ctx: Ctx, fn: (tx: Tx) => Promise<T>, opts: TxOptions): Promise<T> {
+    let out: T
+    try {
+      out = await this.enter(h.tx, ctx, opts, fn)
+    } catch (e) {
+      h.finish(false)
+      await h.done.catch(() => undefined)
+      throw e
+    }
+    h.finish(true)
+    await h.done
+    return out
   }
 
   /**

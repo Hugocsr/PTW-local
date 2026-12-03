@@ -92,6 +92,8 @@ declare module "fastify" {
   }
   interface FastifyRequest {
     ptw: RequestState
+    /** SPEC 034 §3.1: escopo da requisição (transação da autenticação retida para a rota). */
+    ptwScope: import("../db.js").RequestScope | null
   }
   interface FastifyContextConfig {
     operationId?: string

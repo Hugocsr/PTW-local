@@ -376,13 +376,25 @@ export async function countBoard(tx: Tx, unit: string, person: string, query: Op
  * então (a PT, as assinaturas, as respostas, os anexos); `gone` = as mexidas que não estão mais no
  * conjunto. Uma folga de 30 s cobre transações que confirmaram depois do `asOf` anterior.
  */
-export async function listMine(tx: Tx, unit: string, person: string, query: OpQuery<"listMyPermits">): Promise<{ items: PermitDetail[]; gone?: string[]; asOf: string }> {
+export async function listMine(tx: Tx, unit: string, person: string, query: OpQuery<"listMyPermits">): Promise<{ items: PermitDetail[]; gone?: string[]; asOf: string; total?: number; nextPage?: number | null }> {
   const q = new Q()
   const days = query.finishedDays ?? 2
   const mineIds = await run<{ id: string }>(tx, `select m as id from ptw.my_permits(${q.p(unit, "uuid")}, ${q.p(person, "uuid")}, ${q.p(days, "integer")}) m`, q.params)
   const now = await run<{ now: Date }>(tx, `select now() as now`)
   const asOf = iso(now[0]?.now ?? new Date())
   const set = mineIds.map((r) => r.id)
+  if (query.updatedSince === undefined && query.pageSize !== undefined) {
+    // SPEC 034 §3.5: a página das PTs do conjunto que mudaram por último; o detalhe só delas.
+    const size = Math.trunc(query.pageSize), page = Math.trunc(query.page ?? 0)
+    const o = new Q()
+    const ids = set.length === 0 ? [] : await run<{ id: string }>(
+      tx,
+      `select p.id from ptw.permit p where p.unit_id = ptw.current_unit() and p.id = any (${o.uuids(set)})
+        order by p.changed_at desc, p.id limit ${size} offset ${page * size}`,
+      o.params,
+    )
+    return { items: await loadDetails(tx, ids.map((r) => r.id)), asOf, total: set.length, nextPage: (page + 1) * size < set.length ? page + 1 : null }
+  }
   if (query.updatedSince === undefined) return { items: await loadDetails(tx, set), asOf }
 
   const c = new Q()

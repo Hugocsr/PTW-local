@@ -15,6 +15,8 @@ import { noServer, type Res } from "./http"
 import { addAssets, mergeDetail, refusal, undoNow, type PermitDetail, type Shared } from "./state"
 
 interface QueuedStop { permitId: string; reason: string; key: string; personId: string }
+/** SPEC 034: PTs por página da Minha área (o pior caso medido era 10 mil PTs, 40 MiB e 9 s numa resposta só). */
+export const MINE_PAGE = 200
 const QUEUE_KEY = "ptw.fila.parar"
 
 const readQueue = (): QueuedStop[] => {
@@ -54,11 +56,25 @@ export function createPermitPort(s: Shared) {
     mergeDetail(s, d)
   }
 
+  /**
+   * SPEC 034: Minha área chega em páginas de `MINE_PAGE`, das PTs que mudaram por último para as mais antigas
+   * (a primeira leitura e as releituras completas). Depois, só o que mudou (`updatedSince`, sem página).
+   */
+  let mineNext: number | null = null
+  let mineTotal = 0
+  const mineLoaded = new Set<string>()
+  function publishMine() {
+    const data = s.permits.get()
+    s.permits.set({ ...data, mine: { loaded: mineLoaded.size, total: Math.max(mineTotal, mineLoaded.size), more: mineNext !== null } })
+  }
+  type MinePage = { items: PermitDetail[]; gone?: string[]; asOf: string; total?: number; nextPage?: number | null }
+
   /** Minha área's set (`GET /permits/mine`); after the first read only what changed. */
   async function loadMine(): Promise<RuleError | null> {
     const sessionAtStart = sessionVersion
     const key = s.registry.get().delegations?.map((d) => `${d.id}:${d.revision}:${delegationStatus(d, s.now())}`).join("|") ?? ""
-    const r = await http.request<{ items: PermitDetail[]; gone?: string[]; asOf: string }>({ method: "GET", path: "/permits/mine", query: { updatedSince: key === mineDelegationKey ? mineSince ?? undefined : undefined } })
+    const since = key === mineDelegationKey ? mineSince ?? undefined : undefined
+    const r = await http.request<MinePage>({ method: "GET", path: "/permits/mine", query: since ? { updatedSince: since } : { pageSize: MINE_PAGE, page: 0 } })
     if (!r.ok) return r.error
     if (sessionAtStart !== sessionVersion) return null
     for (const d of r.data.items) await take(d, sessionAtStart)
@@ -68,8 +84,29 @@ export function createPermitPort(s: Shared) {
       const data = s.permits.get()
       s.permits.set({ ...data, permits: data.permits.filter((p) => !gone.includes(p.id)) })
     }
+    if (!since) { mineLoaded.clear(); mineNext = r.data.nextPage ?? null; mineTotal = r.data.total ?? r.data.items.length }
+    for (const d of r.data.items) mineLoaded.add(d.permit.id)
+    for (const id of r.data.gone ?? []) mineLoaded.delete(id)
+    publishMine()
     mineSince = r.data.asOf
     mineDelegationKey = key
+    return null
+  }
+
+  /** SPEC 034: the next page of Minha área. Changes made meanwhile come with the next sync (`updatedSince`). */
+  async function loadMoreMine(): Promise<RuleError | null> {
+    if (mineNext === null) return null
+    if (s.session.get().serverDown) return noServer()
+    const sessionAtStart = sessionVersion
+    const r = await http.request<MinePage>({ method: "GET", path: "/permits/mine", query: { pageSize: MINE_PAGE, page: mineNext } })
+    if (!r.ok) return r.error
+    if (sessionAtStart !== sessionVersion) return null
+    for (const d of r.data.items) await take(d, sessionAtStart)
+    if (sessionAtStart !== sessionVersion) return null
+    for (const d of r.data.items) mineLoaded.add(d.permit.id)
+    mineNext = r.data.nextPage ?? null
+    mineTotal = r.data.total ?? mineTotal
+    publishMine()
     return null
   }
 
@@ -153,7 +190,7 @@ export function createPermitPort(s: Shared) {
     return { refused: null, done }
   }
 
-  const port: PermitPort & { resetSession(): void; flushStops(): Promise<void>; loadMine(): Promise<RuleError | null>; waiting(): number } = {
+  const port: PermitPort & { resetSession(): void; flushStops(): Promise<void>; loadMine(): Promise<RuleError | null>; loadMoreMine(): Promise<RuleError | null>; waiting(): number } = {
     get: s.permits.get,
     subscribe: s.permits.subscribe,
     async create(input) {
@@ -259,8 +296,8 @@ export function createPermitPort(s: Shared) {
       return r.data.permit
     },
 
-    resetSession() { sessionVersion++; mineSince = null; mineDelegationKey = ""; opened.clear(); justRead.clear() },
-    flushStops, loadMine,
+    resetSession() { sessionVersion++; mineSince = null; mineDelegationKey = ""; opened.clear(); justRead.clear(); mineLoaded.clear(); mineNext = null; mineTotal = 0 },
+    flushStops, loadMine, loadMoreMine,
     waiting: () => stops.length,
   }
 
