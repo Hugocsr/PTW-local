@@ -50,24 +50,46 @@ async function loadChildren(tx: Tx, versionIds: string[]): Promise<Children> {
   if (versionIds.length === 0) return out
   const push = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v])
 
-  const q1 = new Q()
-  const stages = await run<{ id: string; version_id: string; name: string; kind: Stage["kind"] | null; locked: boolean }>(
-    tx,
-    `select id, version_id, name, kind, locked from ptw.stage where unit_id = ptw.current_unit() and version_id = any (${q1.uuids(versionIds)}) order by version_id, position`,
-    q1.params,
-  )
+  // As sete leituras não dependem umas das outras: vão juntas (o `postgres` as envia em sequência na mesma conexão, sem esperar cada resposta).
+  const q1 = new Q(), q2 = new Q(), qs = new Q(), q3 = new Q()
+  const typeTables = [["version_location_type", out.locationTypes], ["version_asset_type", out.assetTypes], ["version_work_type", out.workTypes]] as const
+  const [stages, slots, statusRows, seps, ...typeRows] = await Promise.all([
+    run<{ id: string; version_id: string; name: string; kind: Stage["kind"] | null; locked: boolean }>(
+      tx,
+      `select id, version_id, name, kind, locked from ptw.stage where unit_id = ptw.current_unit() and version_id = any (${q1.uuids(versionIds)}) order by version_id, position`,
+      q1.params,
+    ),
+    run<{
+      id: string; stage_id: string; meaning: string | null; kind: SignSlot["kind"]; roles: string[]; person_id: string | null
+      min: number; required: boolean; delegable: boolean; rw_item: string | null; rw_line: string | null; rw_values: string[] | null
+    }>(
+      tx,
+      `select id, stage_id, meaning, kind, to_jsonb(role_ids) as roles, person_id, min, required, delegable, required_when_item as rw_item,
+              required_when_line as rw_line, to_jsonb(required_when_values) as rw_values
+         from ptw.sign_slot where unit_id = ptw.current_unit() and version_id = any (${q2.uuids(versionIds)}) order by stage_id, position`,
+      q2.params,
+    ),
+    // SPEC 025: Status da PT de cada etapa, por momento e posição (só aparece quando há).
+    run<{ stage_id: string; type_id: string; moment: "chegada" | "conclusao" }>(
+      tx,
+      `select stage_id, type_id, moment from ptw.stage_status where unit_id = ptw.current_unit() and version_id = any (${qs.uuids(versionIds)}) order by stage_id, moment, position`,
+      qs.params,
+    ),
+    run<{ version_id: string; slot_a: string; slot_b: string; locked: boolean }>(
+      tx,
+      `select version_id, slot_a, slot_b, locked from ptw.separation where unit_id = ptw.current_unit() and version_id = any (${q3.uuids(versionIds)}) order by slot_a, slot_b`,
+      q3.params,
+    ),
+    ...typeTables.map(([table]) => {
+      const q = new Q()
+      return run<{ version_id: string; type_id: string }>(
+        tx,
+        `select version_id, type_id from ptw.${table} where unit_id = ptw.current_unit() and version_id = any (${q.uuids(versionIds)}) order by type_id`,
+        q.params,
+      )
+    }),
+  ])
   const byStage = new Map<string, SignSlot[]>()
-  const q2 = new Q()
-  const slots = await run<{
-    id: string; stage_id: string; meaning: string | null; kind: SignSlot["kind"]; roles: string[]; person_id: string | null
-    min: number; required: boolean; delegable: boolean; rw_item: string | null; rw_line: string | null; rw_values: string[] | null
-  }>(
-    tx,
-    `select id, stage_id, meaning, kind, to_jsonb(role_ids) as roles, person_id, min, required, delegable, required_when_item as rw_item,
-            required_when_line as rw_line, to_jsonb(required_when_values) as rw_values
-       from ptw.sign_slot where unit_id = ptw.current_unit() and version_id = any (${q2.uuids(versionIds)}) order by stage_id, position`,
-    q2.params,
-  )
   for (const s of slots) {
     const slot: SignSlot = {
       id: s.id, meaning: s.meaning, kind: s.kind, roleIds: s.roles, personId: s.person_id, min: Number(s.min), required: s.required,
@@ -76,37 +98,14 @@ async function loadChildren(tx: Tx, versionIds: string[]): Promise<Children> {
     }
     push(byStage, s.stage_id, slot)
   }
-  // SPEC 025: Status da PT de cada etapa, por momento e posição (só aparece quando há).
-  const qs = new Q()
-  const statusRows = await run<{ stage_id: string; type_id: string; moment: "chegada" | "conclusao" }>(
-    tx,
-    `select stage_id, type_id, moment from ptw.stage_status where unit_id = ptw.current_unit() and version_id = any (${qs.uuids(versionIds)}) order by stage_id, moment, position`,
-    qs.params,
-  )
   const statusOf = new Map<string, Schemas["StageStatus"][]>()
   for (const r of statusRows) push(statusOf, r.stage_id, { typeId: r.type_id, moment: r.moment })
   for (const s of stages) {
     const statuses = statusOf.get(s.id)
     push(out.stages, s.version_id, { id: s.id, name: s.name, ...(s.kind ? { kind: s.kind } : {}), locked: s.locked, slots: byStage.get(s.id) ?? [], ...(statuses ? { statuses } : {}) })
   }
-
-  const q3 = new Q()
-  const seps = await run<{ version_id: string; slot_a: string; slot_b: string; locked: boolean }>(
-    tx,
-    `select version_id, slot_a, slot_b, locked from ptw.separation where unit_id = ptw.current_unit() and version_id = any (${q3.uuids(versionIds)}) order by slot_a, slot_b`,
-    q3.params,
-  )
   for (const s of seps) push(out.separation, s.version_id, { slotA: s.slot_a, slotB: s.slot_b, locked: s.locked })
-
-  for (const [table, into] of [["version_location_type", out.locationTypes], ["version_asset_type", out.assetTypes], ["version_work_type", out.workTypes]] as const) {
-    const q = new Q()
-    const rows = await run<{ version_id: string; type_id: string }>(
-      tx,
-      `select version_id, type_id from ptw.${table} where unit_id = ptw.current_unit() and version_id = any (${q.uuids(versionIds)}) order by type_id`,
-      q.params,
-    )
-    for (const r of rows) push(into, r.version_id, r.type_id)
-  }
+  typeTables.forEach(([, into], i) => { for (const r of typeRows[i]!) push(into, r.version_id, r.type_id) })
   return out
 }
 
@@ -216,18 +215,21 @@ export async function getVersion(tx: Tx, templateId: string, versionId: string):
 
 /** O que o importador e a exportação precisam do cadastro da unidade. */
 export async function loadCadastro(tx: Tx, opts: { people: boolean; templates: "stubs" | "none" }): Promise<Cadastro> {
-  const types = await run<{ id: string; family: string; label: string; icon: string | null; system_key: string | null; active: boolean; color: string | null }>(
-    tx,
-    `select id, family, label, icon, system_key, active, color from ptw.type_def where unit_id = ptw.current_unit() order by lower(label), id`,
-  )
+  // Tipos e listas vão juntos (sem dependência entre si).
+  const [types, lists] = await Promise.all([
+    run<{ id: string; family: string; label: string; icon: string | null; system_key: string | null; active: boolean; color: string | null }>(
+      tx,
+      `select id, family, label, icon, system_key, active, color from ptw.type_def where unit_id = ptw.current_unit() order by lower(label), id`,
+    ),
+    run<{ id: string; name: string; revision: number; updated_at: Date; items: { id: string; label: string; active: boolean }[] }>(
+      tx,
+      `select l.id, l.name, l.revision, l.updated_at,
+              coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'label', i.label, 'active', i.active) order by i.position, i.id)
+                          from ptw.option_item i where i.unit_id = l.unit_id and i.list_id = l.id), '[]'::jsonb) as items
+         from ptw.option_list l where l.unit_id = ptw.current_unit() order by lower(l.name), l.id`,
+    ),
+  ])
   const of = (fam: string) => types.filter((t) => t.family === fam).map((t) => ({ id: t.id, label: t.label, icon: t.icon, systemKey: t.system_key, active: t.active, ...(t.color ? { color: t.color as NonNullable<Cadastro["roleTypes"][number]["color"]> } : {}) }))
-  const lists = await run<{ id: string; name: string; revision: number; updated_at: Date; items: { id: string; label: string; active: boolean }[] }>(
-    tx,
-    `select l.id, l.name, l.revision, l.updated_at,
-            coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'label', i.label, 'active', i.active) order by i.position, i.id)
-                        from ptw.option_item i where i.unit_id = l.unit_id and i.list_id = l.id), '[]'::jsonb) as items
-       from ptw.option_list l where l.unit_id = ptw.current_unit() order by lower(l.name), l.id`,
-  )
   const cadastro: Cadastro = {
     roleTypes: of("cargo"),
     locationTypes: of("local"),

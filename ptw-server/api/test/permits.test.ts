@@ -386,7 +386,7 @@ describe("Quadro, totais, Minha área e Histórico", () => {
     const q = calls(/from ptw\.v_permit_board b join ptw\.permit p/)[0]!.statement
     expect(q.text).toMatch(/b\.number is not null or b\.author_id = \$\d+::uuid/)
     expect(q.text).toMatch(/order by b\.window_start desc nulls last/)
-    expect(q.text).toMatch(/limit 10 offset 20$/)
+    expect(q.text).toMatch(/limit 10 offset 20\) as a\)/)
     expect(q.params).toContain(ANA)
     expect(q.params).toContain("bomba")
     expect(q.params).toContain("{ativa,suspensa,entregue}")
