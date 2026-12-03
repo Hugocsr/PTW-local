@@ -168,15 +168,25 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                 </button>
                 {/* Canto revelado no hover/foco: lixeira nas etapas livres, cadeado nas fixas (SPEC 030). */}
                 {st.kind ? (
-                  <span role="img" aria-label={t("fe.stageFixed")} title={t("fe.stageFixed")}
-                    className="pointer-events-none absolute top-1.5 right-1.5 flex size-7 items-center justify-center text-muted-foreground opacity-0 transition-opacity group-hover/chip:opacity-100 group-focus-within/chip:opacity-100 [&_svg]:size-3.5">
-                    <LockIcon aria-hidden />
-                  </span>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span role="img" tabIndex={0} aria-label={t("fe.stageFixed")}
+                        className="pointer-events-none absolute top-1.5 right-1.5 flex size-7 items-center justify-center text-muted-foreground opacity-0 transition-opacity group-hover/chip:pointer-events-auto group-hover/chip:opacity-100 group-focus-within/chip:pointer-events-auto group-focus-within/chip:opacity-100 [&_svg]:size-3.5">
+                        <LockIcon aria-hidden />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("fe.stageFixed")}</TooltipContent>
+                  </Tooltip>
                 ) : (
-                  <Button variant="ghost" size="icon" onClick={() => setRemoveTarget(st)} aria-label={t("fe.removeStage", { name: st.name })}
-                    className="pointer-events-none absolute top-1.5 right-1.5 size-7 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/chip:pointer-events-auto group-hover/chip:opacity-100 group-focus-within/chip:pointer-events-auto group-focus-within/chip:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 [&_svg]:size-3.5">
-                    <Trash2Icon />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon" onClick={() => setRemoveTarget(st)} aria-label={t("fe.removeStage", { name: st.name })}
+                        className="pointer-events-none absolute top-1.5 right-1.5 size-7 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/chip:pointer-events-auto group-hover/chip:opacity-100 group-focus-within/chip:pointer-events-auto group-focus-within/chip:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 [&_svg]:size-3.5">
+                        <Trash2Icon />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("fe.removeStageAction")}</TooltipContent>
+                  </Tooltip>
                 )}
               </li>
             </Fragment>
@@ -193,14 +203,17 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
           <Fragment key={st.id}>
             <li className="relative">
               <section aria-label={t("fe.stageNamed", { n: i + 1, name: st.name })} className={cn("@container flex flex-col gap-4 rounded-lg p-3 md:p-4", "border bg-card")}>
-                <header className="flex min-h-11 flex-wrap items-center gap-2">
-                  {/* SPEC 027: every stage's name can change (the rules follow `kind`); a mandatory stage keeps its place. */}
-                  <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} inputClassName="type-title" />
-                  {/* On a phone the badge and its ⓘ go under the name, so the name keeps the full width. */}
-                  {st.kind && <MandatoryStage kind={st.kind} name={st.name} className="max-sm:w-full" />}
-                  {!st.kind && stagePhase(tpl.stages, i) && <FreeStage phase={stagePhase(tpl.stages, i)!} name={st.name} className="max-sm:w-full" />}
+                {/* Cabeçalho no modelo das abas: título centralizado sobre uma linha; igual em todas as etapas.
+                    Os controles da etapa livre ficam à direita no desktop e abaixo no celular, sem tirar o título do centro. */}
+                <header className="relative flex min-h-11 flex-col items-center gap-2 border-b pb-3">
+                  <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
+                    {/* SPEC 027: every stage's name can change (the rules follow `kind`); a mandatory stage keeps its place. */}
+                    <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} className="flex-none" inputClassName="type-title text-center [field-sizing:content] min-w-24 max-w-full" />
+                    {st.kind && <MandatoryStage kind={st.kind} name={st.name} />}
+                    {!st.kind && stagePhase(tpl.stages, i) && <FreeStage phase={stagePhase(tpl.stages, i)!} name={st.name} />}
+                  </div>
                   {!st.kind && (
-                    <div className="flex shrink-0 items-center">
+                    <div className="flex shrink-0 items-center sm:absolute sm:top-0 sm:right-0">
                       <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveUp", { name: st.name })} disabled={i === 0 || !!tpl.stages[i - 1]?.kind} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
                       <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.kind} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
                       <Button variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("fe.removeStage", { name: st.name })} disabled={lockedHere} onClick={() => setRemoveTarget(st)}><Trash2Icon /></Button>
