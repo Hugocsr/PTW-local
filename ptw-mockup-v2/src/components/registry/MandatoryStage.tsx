@@ -11,8 +11,10 @@ import { cn } from "@/lib/utils"
  * Entrega, Aceite da área). The neutral "Obrigatória" badge (it describes the model, not a permit's
  * state) and an ⓘ that says what the stage is for, why every permit needs it and what may change in it.
  * Its role line keeps the stage recognisable after it is renamed: the rules follow `kind`, never the name.
+ * `kind="dados"` is the model editor's fixed first stage (Escopo, the permit header): not a
+ * stored stage, so it cannot be renamed either.
  */
-export function MandatoryStage({ kind, name, className }: { kind: StageKind; name: string; className?: string }) {
+export function MandatoryStage({ kind, name, className }: { kind: StageKind | "dados"; name: string; className?: string }) {
   const { t } = useT()
   return (
     <span className={cn("flex items-center gap-0.5", className)}>
@@ -21,7 +23,7 @@ export function MandatoryStage({ kind, name, className }: { kind: StageKind; nam
         <span className="flex flex-col gap-1.5">
           <span className="type-label">{t(`fe.role.${kind}`)}</span>
           <span>{t(`fe.why.${kind}`)}</span>
-          <span className="type-meta">{t("fe.whyCan")}</span>
+          <span className="type-meta">{t(kind === "dados" ? "fe.whyCanDados" : "fe.whyCan")}</span>
         </span>
       </InfoTip>
     </span>

@@ -296,7 +296,12 @@ export function PropertyList({ items, className, flow }: { items: { label: strin
  * Below xl the whole aside (actions, then properties) stacks above the content; the caller renders
  * the facts only here, never duplicated in the content.
  */
-export function SidePanel({ label, actions, properties, children, panelWidth = "20rem", below }: {
+/** A card of the side panel (facts, readiness): white, border, 24 px inside, rounded 16. One look for every panel card. */
+export function PanelCard({ children, className, ...rest }: React.ComponentProps<"div">) {
+  return <div {...rest} className={cn("flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-6 shadow-elev-2", className)}>{children}</div>
+}
+
+export function SidePanel({ label, actions, properties, children, panelWidth = "20rem", below, fitMain }: {
   /** Accessible name of the panel, e.g. "Estado e ações da PT". */
   label: string
   /** Order: state → next person → primary → secondaries (DESIGN.md). */
@@ -308,18 +313,28 @@ export function SidePanel({ label, actions, properties, children, panelWidth = "
   panelWidth?: string
   /** Extra card(s) under the facts card, in the same right column (and stacked above content below xl). */
   below?: ReactNode
+  /**
+   * From xl the right column is exactly as tall as the main content and does not grow it: the facts card keeps
+   * its height and `below` fills the rest (a card there takes `flex-1 min-h-0` and scrolls inside).
+   */
+  fitMain?: boolean
 }) {
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_var(--sp-aside)] xl:items-start xl:gap-6" style={{ "--sp-aside": panelWidth } as CSSProperties}>
       {(actions || properties || below) && (
-        <div className="flex min-w-0 flex-col gap-6 xl:sticky xl:top-20 xl:col-start-2 xl:row-start-1">
-          {(actions || properties) && (
-            <aside aria-label={label} className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2">
-              {actions}
-              {properties && <div className={cn(actions && "border-t pt-4")}>{properties}</div>}
-            </aside>
-          )}
-          {below}
+        <div className={cn("min-w-0 xl:col-start-2 xl:row-start-1", fitMain ? "xl:relative xl:self-stretch" : "xl:sticky xl:top-20")}>
+          {/* fitMain: the column is laid out over the row (absolute), so its height follows the main content. */}
+          <div className={cn("flex min-w-0 flex-col gap-6", fitMain && "xl:absolute xl:inset-0")}>
+            {(actions || properties) && (
+              <aside aria-label={label} className="shrink-0">
+                <PanelCard>
+                  {actions}
+                  {properties && <div className={cn(actions && "border-t pt-4")}>{properties}</div>}
+                </PanelCard>
+              </aside>
+            )}
+            {below && (fitMain ? <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6">{below}</div> : below)}
+          </div>
         </div>
       )}
       <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">{children}</div>

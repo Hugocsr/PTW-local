@@ -1,11 +1,12 @@
 /** The creation engine's common pieces: item kinds, labels, small list helpers, inline name. */
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { runAsUndo } from "@/audit/store"
 import { CalendarIcon, FileTextIcon, InfoIcon, ListChecksIcon, LockKeyholeIcon, PaperclipIcon, ClockIcon, HashIcon, SquareCheckIcon, Table2Icon, TextIcon, UserIcon, PencilIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { uuidv7 } from "@/lib/id"
 import { DeferredText } from "../DeferredText"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { answersLabel, dateRuleLabel, lineChoices, optionBlocks, optionsOf, rangeLabel } from "@/core/form"
 import { joinOr } from "@/core/eligibility"
 import { VISUAL_KIND, newVisualItem, visualSummary } from "@/features/visual-analysis"
@@ -138,18 +139,70 @@ export function KindIcon({ kind, className }: { kind: FormItemKind; className?: 
  * fixo: em repouso é texto limpo com um lápis fraquinho à direita, só para dizer que dá para editar. No
  * hover a caixa abre com borda e fundo cinza suaves e o lápis acende, cresce e desliza um tiquinho; no foco
  * (clicou para editar) a caixa troca para borda e halo azuis (anel `ring`) e o lápis some, deixando claro que
- * passou do "dá para editar" para "estou editando". Confirma no Enter ou ao sair. Respeita
+ * passou do "dá para editar" para "estou editando". Confirma no Enter ou ao sair; Esc cancela (volta ao texto de
+ * antes). O lápis tem tooltip com a ação (`editLabel`, ex.: "Editar descrição") e também abre a edição. Respeita
  * `prefers-reduced-motion`. É o componente único desse padrão: muda aqui, muda em todo lugar.
  */
-export function InlineName({ className, inputClassName, ...rest }: React.ComponentProps<typeof DeferredText> & { inputClassName?: string }) {
+/**
+ * `wrap`: a title that may wrap instead of pushing the row's actions down: it takes the room left in the row
+ * (give it `flex-1` there). At rest it shows at most two lines, with an ellipsis and the whole text in a
+ * tooltip (`fullText` shows it all instead, for longer text such as a description); a click (or focus) opens
+ * the whole text for editing, and the field grows down as the text grows. Enter still confirms; a pasted line
+ * break becomes a space.
+ */
+export function InlineName({ className, inputClassName, onKeyDown, editLabel, wrap, fullText, onCommit, ...rest }: React.ComponentProps<typeof DeferredText> & { inputClassName?: string; editLabel: string; wrap?: boolean; fullText?: boolean }) {
+  const [editing, setEditing] = useState(false)
+  // At rest (wrap only): the tooltip with the whole text opens only when the two-line clamp hides some of it.
+  const restRef = useRef<HTMLSpanElement>(null)
+  const [tip, setTip] = useState(false)
+  const openTip = (open: boolean) => { const el = restRef.current; setTip(open && !!el && el.scrollHeight > el.clientHeight + 1) }
+  // Enter confirms: leaving the field is what saves (DeferredText commits on blur), so Enter blurs it.
+  const keyDown = (e: React.KeyboardEvent<HTMLInputElement & HTMLTextAreaElement>) => {
+    onKeyDown?.(e)
+    if (e.key === "Enter" && !e.defaultPrevented && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() }
+  }
+  const atRest = wrap && !editing
+  const startEditing = () => (atRest ? setEditing(true) : undefined)
+  // One line of the text (font, line height, vertical padding), for the pencil's box in wrap mode.
+  const lineBox = cn("py-1.5 md:py-1", inputClassName)
+  const textClass = cn("field-sizing-content w-auto min-w-[4ch] max-w-full border-0 bg-transparent px-0 shadow-none focus-visible:outline-none focus-visible:ring-0", wrap && "min-h-0 resize-none py-1.5 break-words md:py-1", inputClassName)
   return (
     // A caixa (borda/fundo/sombra no hover e no foco) é o span interno e abraça o campo e o lápis juntos; o
     // input por dentro é transparente e sem borda. O span cresce com o texto (field-sizing) até o teto
     // (max-w-full). gap-4 mantém ao menos 16px entre o nome e o lápis. min-w-0 deixa encolher no celular.
     <div className={cn("flex min-w-0 items-center", className)}>
-      <span className="group/name inline-flex min-h-11 min-w-0 max-w-full items-center gap-4 rounded-md border border-transparent px-1.5 shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-input hover:bg-surface-row hover:shadow-elev-1 focus-within:border-ring focus-within:bg-surface-row focus-within:shadow-none focus-within:ring-[3px] focus-within:ring-ring/25 md:min-h-9">
-        <DeferredText {...rest} className={cn("field-sizing-content w-auto min-w-[4ch] max-w-full border-0 bg-transparent px-0 shadow-none focus-visible:outline-none focus-visible:ring-0", inputClassName)} />
-        <PencilIcon className="pointer-events-none size-3.5 shrink-0 text-muted-foreground/60 transition-all duration-150 group-hover/name:translate-x-0.5 group-hover/name:scale-110 group-hover/name:text-muted-foreground group-focus-within/name:opacity-0 motion-reduce:transition-none" aria-hidden />
+      <span onBlur={wrap ? () => setEditing(false) : undefined}
+        className={cn("group/name inline-flex min-h-11 min-w-0 max-w-full gap-4", wrap ? "items-start" : "items-center", " rounded-md border border-transparent px-1.5 shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-input hover:bg-surface-row hover:shadow-elev-1 focus-within:border-ring focus-within:bg-surface-row focus-within:shadow-none focus-within:ring-[3px] focus-within:ring-ring/25 md:min-h-9")}>
+        {/* wrap: text and pencil keep to the top, so the pencil stays on the first line (like the row's number and actions). */}
+        {atRest ? (
+          // At rest: the text clamped to two lines; focusing or clicking it swaps in the field.
+          <Tooltip open={tip} onOpenChange={openTip} delayDuration={1000}>
+            <TooltipTrigger asChild>
+              <span ref={restRef} role="button" tabIndex={0} aria-label={`${editLabel}: ${rest.value || rest.placeholder || ""}`}
+                onFocus={startEditing} onClick={startEditing}
+                className={cn(textClass, "cursor-text outline-none", !fullText && "line-clamp-2", !rest.value && "text-muted-foreground")}>
+                {rest.value || rest.placeholder}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-sm">{rest.value}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <DeferredText {...rest} autoFocus={wrap ? true : rest.autoFocus} long={wrap} onCommit={wrap ? (v) => onCommit(v.replace(/\s*\n\s*/g, " ")) : onCommit} escapeCancels onKeyDown={keyDown} className={textClass} />
+        )}
+        {/* The pencil names the action on hover ("Editar …") and starts editing like a click on the text; the
+            text itself is the keyboard stop, so the pencil stays out of the tab order. */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span aria-hidden onMouseDown={(e) => { e.preventDefault(); if (atRest) setEditing(true); else e.currentTarget.parentElement?.querySelector<HTMLElement>("input,textarea")?.focus() }}
+              className={cn("flex shrink-0 cursor-text items-center group-focus-within/name:pointer-events-none group-focus-within/name:opacity-0", wrap && lineBox)}>
+              {/* wrap: a zero-width character gives this box the text's own line height and padding, so the pencil
+                  is centered on the first line whatever the title's size. */}
+              {wrap && "\u200b"}
+              <PencilIcon className="size-3.5 text-muted-foreground/60 transition-all duration-150 group-hover/name:translate-x-0.5 group-hover/name:scale-110 group-hover/name:text-muted-foreground motion-reduce:transition-none" />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{editLabel}</TooltipContent>
+        </Tooltip>
       </span>
     </div>
   )

@@ -5,9 +5,8 @@ import { fmtDate } from "@/registry/store"
 import { type FormSection, type PermitTemplate, type RegistryState, type Stage, type TemplateContent, type VersionOrigin, type VersionStatus } from "@/registry/types"
 import { StatusBadge, type StatusTone } from "@/components/shell/Status"
 import { useT } from "@/components/shell/i18n"
-import type { Tab } from "./ModelDetail"
-import { signatureProblems } from "../FlowEditor"
-import { validateForm } from "@/core/form"
+import { signatureIssues, type SignatureIssueKind } from "@/core/templateChecks"
+import { validateFormIssues } from "@/core/form"
 
 /* =============================================================== */
 /*  Models: list (model A) -> model (model C) -> version (model C)  */
@@ -52,13 +51,29 @@ export function DateLabel({ children }: { children: ReactNode }) {
   return <span className="inline-flex items-center gap-2"><CalendarIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{children}</span>
 }
 
-/** What blocks activation, each with the tab where it is fixed. */
-export function problems(t: TemplateContent, state: RegistryState, today: string): { text: string; tab: Tab }[] {
-  const out: { text: string; tab: Tab }[] = []
-  if (t.locationTypeIds.length === 0) out.push({ text: "Escolha ao menos um tipo de local", tab: "escopo" })
-  if (t.assetTypeIds.length === 0) out.push({ text: "Escolha ao menos um tipo de ativo", tab: "escopo" })
-  if (t.workTypeIds.length === 0) out.push({ text: "Escolha ao menos um tipo de trabalho", tab: "escopo" })
-  out.push(...signatureProblems(t, state, today).map((text) => ({ text, tab: "fluxo" as const })))
-  out.push(...validateForm(t.form, t.stages, state.optionLists).map((p) => ({ text: `Formulário · ${p}`, tab: "fluxo" as const })))
-  return out
+/** One stage of the Etapas tab with what blocks activation there: "dados" (stage 1, the scope) or a stored stage id. */
+export interface StageIssues { key: string; n: number; name: string; items: string[] }
+/** Short form of an issue that names several stages, said once under each of them. */
+const PER_STAGE: Partial<Record<SignatureIssueKind, string>> = {
+  sem_assinatura: "Etapa sem assinatura",
+  sem_quem: "Assinatura sem cargo ou pessoa",
+  sem_descricao: "Assinatura sem descrição",
+}
+/** What blocks activation, grouped by the stage where it is fixed, in the stages' order (empty stages left out). */
+export function problems(t: TemplateContent, state: RegistryState, today: string): StageIssues[] {
+  const groups: StageIssues[] = [{ key: "dados", n: 1, name: "Escopo", items: [] }, ...t.stages.map((st, i) => ({ key: st.id, n: i + 2, name: st.name, items: [] as string[] }))]
+  const byKey = new Map(groups.map((g) => [g.key, g]))
+  const first = t.stages[0]?.id ?? "dados"
+  const put = (key: string | undefined, text: string) => { const g = byKey.get(key ?? first) ?? byKey.get(first)!; if (!g.items.includes(text)) g.items.push(text) }
+  if (t.locationTypeIds.length === 0) put("dados", "Escolha ao menos um tipo de local")
+  if (t.assetTypeIds.length === 0) put("dados", "Escolha ao menos um tipo de ativo")
+  if (t.workTypeIds.length === 0) put("dados", "Escolha ao menos um tipo de trabalho")
+  const stageOfSlot = new Map(t.stages.flatMap((st) => st.slots.map((sl) => [sl.id, st.id] as const)))
+  for (const issue of signatureIssues(t, state, today)) {
+    const short = PER_STAGE[issue.kind]
+    if (issue.stageIds && short) issue.stageIds.forEach((id) => put(id, short))
+    else put(issue.slotId ? stageOfSlot.get(issue.slotId) : undefined, issue.text)
+  }
+  for (const issue of validateFormIssues(t.form, t.stages, state.optionLists)) put(issue.stageId, issue.text)
+  return groups.filter((g) => g.items.length > 0)
 }

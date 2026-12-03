@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactNode } from "react"
 import { FileInputIcon, FileTextIcon, PlusIcon } from "lucide-react"
-import { Page, PageHeader, PageSection, PropertyList, ListToolbar } from "@/components/shell/Page"
+import { Page, PageHeader, PageSection, PanelCard, PropertyList, ListToolbar } from "@/components/shell/Page"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
@@ -95,6 +95,26 @@ export const Propriedades: Story = {
           { label: "Janela", value: "27/11 08:00 até 27/11 17:00" },
         ]}
       />
+    </div>
+  ),
+}
+
+/** Cartão do painel lateral (`PanelCard`): o mesmo para os fatos da versão e para "Para ativar, falta"; 24px por dentro. */
+export const CartaoDoPainel: Story = {
+  name: "PanelCard",
+  render: () => (
+    <div className="flex max-w-sm flex-col gap-6">
+      <PanelCard>
+        <PropertyList flow items={[
+          { label: "Origem", value: "Manual" },
+          { label: "Etapas", value: "7" },
+          { label: "Assinaturas", value: "6" },
+        ]} />
+      </PanelCard>
+      <PanelCard role="status">
+        <p className="type-section">Para ativar, falta:</p>
+        <p className="type-meta">Etapa 1 · Escopo: escolha ao menos um tipo de local</p>
+      </PanelCard>
     </div>
   ),
 }

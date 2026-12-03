@@ -126,10 +126,11 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
     // Cada seção é uma caixa própria. A etapa não tem mais caixa externa, então não há card dentro de card.
     <section className="flex min-w-0 flex-col gap-3 rounded-lg border border-l-4 border-l-border bg-card p-6 transition-colors focus-within:border-l-primary" aria-label={`Seção ${number}: ${title}`}>
       <span className="type-label tabular-nums">Seção {number} · {n} {n === 1 ? "item" : "itens"}</span>
-      {/* On a phone the title takes the whole row and its actions sit below, so the name stays readable. */}
-      <div className="flex flex-wrap items-center justify-end gap-1">
-        <InlineName value={section.title} onCommit={(t) => onChange({ ...section, title: t })} placeholder="Título da seção" aria-label="Título da seção" aria-invalid={!section.title.trim()}
-          className="basis-full sm:basis-0 sm:flex-1" inputClassName="text-[1rem] leading-[1.5rem] font-semibold md:text-[1rem]" />
+      {/* On a phone the title takes the whole row and its actions sit below, so the name stays readable; items-start
+          keeps the actions on the title's first line when it wraps. */}
+      <div className="flex flex-wrap items-start justify-end gap-1">
+        <InlineName editLabel="Editar título da seção" wrap maxLength={120} value={section.title} onCommit={(t) => onChange({ ...section, title: t })} placeholder="Título da seção" aria-label="Título da seção" aria-invalid={!section.title.trim()}
+          className="basis-full sm:basis-0 sm:flex-1" inputClassName="text-[1rem] leading-[1.5rem] font-semibold md:text-[1rem] py-1.75 md:py-1.75" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="min-h-11 md:min-h-9" aria-label={`Adicionar item em ${title}`}><PlusIcon data-icon="inline-start" />Item</Button>
