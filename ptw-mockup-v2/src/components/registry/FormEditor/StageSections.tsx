@@ -185,7 +185,8 @@ function SectionEditor({ section, number, canUp, canDown, onChange, onRemove, on
             removedToast("Item removido", name, () => setTpl((cur) => ({ form: { ...cur.form, sections: (cur.form?.sections ?? []).map((s) => (s.id === section.id ? { ...s, items: insertAt(s.items, i, item) } : s)) } })))
           }
           return (
-            <li key={item.id}>
+            // py-2: respiro vertical entre itens (token do DS); com o divide-y, dá ~16px entre um item e o próximo.
+            <li key={item.id} className="py-2">
               <div className="flex items-center gap-1">
                 <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : item.id)}
                   className="flex min-h-12 min-w-0 flex-1 items-start gap-2 rounded-md py-2 pr-1 text-left sm:gap-3 focus-visible:outline-2 focus-visible:outline-ring">

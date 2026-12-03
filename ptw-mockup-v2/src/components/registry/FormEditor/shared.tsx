@@ -136,17 +136,18 @@ export function KindIcon({ kind, className }: { kind: FormItemKind; className?: 
 /**
  * Nome editável na própria página (título de etapa, seção, assinatura), no estilo Notion. Sem sublinhado
  * fixo: em repouso é texto limpo com um lápis fraquinho à direita, só para dizer que dá para editar. No
- * hover a caixa abre (fundo e borda suaves entram com transição) e o lápis acende, cresce e desliza um
- * tiquinho; no foco a borda fica sólida e o lápis some (está editando). Confirma no Enter ou ao sair.
- * Respeita `prefers-reduced-motion`. É o componente único desse padrão: muda aqui, muda em todo lugar.
+ * hover a caixa abre com borda e fundo cinza suaves e o lápis acende, cresce e desliza um tiquinho; no foco
+ * (clicou para editar) a caixa troca para borda e halo azuis (anel `ring`) e o lápis some, deixando claro que
+ * passou do "dá para editar" para "estou editando". Confirma no Enter ou ao sair. Respeita
+ * `prefers-reduced-motion`. É o componente único desse padrão: muda aqui, muda em todo lugar.
  */
 export function InlineName({ className, inputClassName, ...rest }: React.ComponentProps<typeof DeferredText> & { inputClassName?: string }) {
   return (
     // A caixa (borda/fundo/sombra no hover e no foco) é o span interno e abraça o campo e o lápis juntos; o
     // input por dentro é transparente e sem borda. O span cresce com o texto (field-sizing) até o teto
-    // (max-w-full), então encosta no fim do nome, não na borda direita. min-w-0 deixa encolher no celular.
+    // (max-w-full). gap-4 mantém ao menos 16px entre o nome e o lápis. min-w-0 deixa encolher no celular.
     <div className={cn("flex min-w-0 items-center", className)}>
-      <span className="group/name inline-flex min-h-11 min-w-0 max-w-full items-center gap-0.5 rounded-md border border-transparent px-1.5 shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-input hover:bg-surface-row hover:shadow-elev-1 focus-within:border-input focus-within:bg-surface-row focus-within:shadow-elev-1 md:min-h-9">
+      <span className="group/name inline-flex min-h-11 min-w-0 max-w-full items-center gap-4 rounded-md border border-transparent px-1.5 shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-input hover:bg-surface-row hover:shadow-elev-1 focus-within:border-ring focus-within:bg-surface-row focus-within:shadow-none focus-within:ring-[3px] focus-within:ring-ring/25 md:min-h-9">
         <DeferredText {...rest} className={cn("field-sizing-content w-auto min-w-[4ch] max-w-full border-0 bg-transparent px-0 shadow-none focus-visible:outline-none focus-visible:ring-0", inputClassName)} />
         <PencilIcon className="pointer-events-none size-3.5 shrink-0 text-muted-foreground/60 transition-all duration-150 group-hover/name:translate-x-0.5 group-hover/name:scale-110 group-hover/name:text-muted-foreground group-focus-within/name:opacity-0 motion-reduce:transition-none" aria-hidden />
       </span>

@@ -127,7 +127,6 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
   // o Combo Box (popover em portal) abre, porque não limpamos no blur (pedido da usuária). Estilo Google Forms.
   const [activeSlot, setActiveSlot] = useState<string | null>(null)
   const open = tpl.stages.find((s) => s.id === openId) ?? tpl.stages[0]
-  const manyStages = tpl.stages.length > 6
   const insertAt = (k: number) => {
     const next = [...tpl.stages]
     const id = uuidv7()
@@ -138,13 +137,13 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
 
   return (
     <div className="flex max-w-4xl flex-col gap-4">
-    {/* Faixa das etapas sem fundo: os chips vão até as extremidades e rolam de lado. O primeiro alinha com
-        o card abaixo (sem recuo); ao rolar, a faixa chega à borda. SPEC 030: acima de 6 etapas rola de lado. */}
+    {/* Faixa das etapas sem fundo: cada chip guarda uma largura mínima legível (nunca encolhe até o nome
+        virar "S..."); quando não cabem, a faixa rola de lado (SPEC 030). O primeiro alinha com o card abaixo. */}
     {/* Rótulo pequeno acima do trilho: quantas etapas o fluxo tem (pedido da usuária). */}
     <span className="type-label text-muted-foreground">{t(tpl.stages.length === 1 ? "fe.stageCountOne" : "fe.stageCountMany", { n: tpl.stages.length })}</span>
     {/* Barra fina VISÍVEL (não escondida): afina a altura do padrão global (10px → 6px) e deixa folga embaixo para não sobrepor os cartões (pedido da usuária). */}
     <nav aria-label={t("fe.stepsNav")} className="overflow-x-auto pt-1 pb-4 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5">
-      <ol className={cn("flex min-w-max items-stretch", !manyStages && "xl:min-w-0")}>
+      <ol className="flex min-w-max items-stretch">
         {tpl.stages.map((st, i) => {
           const on = st.id === open?.id
           const items = (tpl.form?.sections ?? []).filter((x) => x.stageId === st.id).reduce((n, x) => n + x.items.length, 0)
@@ -159,14 +158,16 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                   </li>
                 // Trilho entre etapas que não aceitam inserção: só a linha.
                 : <li aria-hidden className="flex items-center px-1"><span className="h-px w-6 bg-border-strong" /></li>)}
-              <li className={cn("group/chip relative min-w-0", !manyStages && "xl:flex-1")}>
+              <li className="group/chip relative shrink-0">
+                {/* Largura fixa igual para toda etapa; nome e contagem truncam com reticências quando não cabem,
+                    e a faixa rola de lado. Largura estável também evita a faixa reflowar ao renomear a etapa. */}
                 <button type="button" aria-current={on ? "step" : undefined} onClick={() => setOpenId(st.id)}
-                  className={cn("flex min-h-14 w-full min-w-28 flex-col items-start gap-1 rounded-lg border py-2 pr-9 pl-3 text-left transition-[color,background-color,border-color,box-shadow]", !manyStages && "xl:min-w-0", "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  className={cn("flex min-h-14 w-36 shrink-0 flex-col items-start gap-1 rounded-lg border py-2 pr-9 pl-3 text-left transition-[color,background-color,border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     on ? "border-primary bg-primary/10 text-foreground shadow-elev-2" : "border-border-strong bg-background hover:border-primary hover:bg-surface-well")}>
                   {/* Geometria de type-label; a cor marca a seleção: ETAPA N em primário quando ativo, muted fora. */}
                   <span className={cn("text-[0.6875rem] leading-4 font-semibold tracking-[0.07em] uppercase tabular-nums", on ? "text-primary" : "text-muted-foreground")}>{t("fe.stage", { n: i + 1 })}</span>
                   <span className="type-section max-w-full truncate whitespace-nowrap">{st.name}</span>
-                  <span className="type-data text-muted-foreground">{t(items === 1 ? "jv.itemOne" : "jv.itemMany", { n: items })} · {t("fe.sigShort", { n: st.slots.length })}</span>
+                  <span className="type-data max-w-full truncate whitespace-nowrap text-muted-foreground">{t(items === 1 ? "jv.itemOne" : "jv.itemMany", { n: items })} · {t("fe.sigShort", { n: st.slots.length })}</span>
                 </button>
                 {/* Canto revelado no hover/foco: lixeira nas etapas livres, cadeado nas fixas (SPEC 030). */}
                 {st.kind ? (
@@ -220,7 +221,7 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                     <div className="flex shrink-0 items-center">
                       <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveUp", { name: st.name })} disabled={i === 0 || !!tpl.stages[i - 1]?.kind} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
                       <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.kind} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
-                      <Button variant="ghost" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("fe.removeStage", { name: st.name })} disabled={lockedHere} onClick={() => setRemoveTarget(st)}><Trash2Icon /></Button>
+                      <Button variant="ghost-destructive" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("fe.removeStage", { name: st.name })} disabled={lockedHere} onClick={() => setRemoveTarget(st)}><Trash2Icon /></Button>
                     </div>
                   )}
                 </header>
