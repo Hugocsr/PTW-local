@@ -6,7 +6,7 @@ import { cn } from "cn"
 
 /**
  * Combobox do DS: seleção a partir de uma lista num Popover. `SearchSelect` (um) e `PickList`
- * (vários) compõem estas peças, e a story `Components/Combobox` documenta as mesmas — uma fonte só.
+ * (vários) compõem estas peças, e a story `Components/Combobox` documenta as mesmas: uma fonte só.
  *
  * Regras do DS, no componente e não só na prosa:
  * - a **busca só aparece acima de 8 itens** (`SEARCH_THRESHOLD`): abaixo disso a lista inteira já cabe;
@@ -81,7 +81,7 @@ export function ComboboxOption({ checked, multi, icon: Icon, children, onSelect,
 }
 
 /**
- * Rodapé de ações do multi-select: abaixo da lista, separado por uma borda de ponta a ponta —
+ * Rodapé de ações do multi-select: abaixo da lista, separado por uma borda de ponta a ponta:
  * "Marcar todos" à esquerda e "Limpar" à direita. São botões terciários do DS (sem sublinhado no
  * hover; o hover é o do botão), e o Limpar só fica apagado quando está de fato desabilitado.
  * `onMouseDown` previne o foco (evita o scroll da página ao clicar).

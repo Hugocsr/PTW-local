@@ -58,9 +58,20 @@ export function PickList({
   const triggerId = useId()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState("")
+  // Ids em saída (animação de remoção): o chip segue renderizado até a transição terminar.
+  const [removing, setRemoving] = useState<Set<string>>(() => new Set())
   const add = addLabel ?? t("pl.add")
   const chosen = value.map((id) => options.find((o) => o.id === id)).filter((o): o is PickOption => !!o)
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
+  // Remoção animada: marca o id como saindo, espera a transição (200 ms) e só então tira do valor.
+  const removeChip = (id: string) => {
+    if (removing.has(id)) return
+    setRemoving((s) => new Set(s).add(id))
+    window.setTimeout(() => {
+      onChange(value.filter((x) => x !== id))
+      setRemoving((s) => { const n = new Set(s); n.delete(id); return n })
+    }, 200)
+  }
   const search = options.length > SEARCH_THRESHOLD
   const list = useMemo(
     () => (search && q ? options.filter((o) => `${o.label} ${o.detail ?? ""}`.toLowerCase().includes(q.toLowerCase())) : options),
@@ -111,18 +122,34 @@ export function PickList({
       ) : (
         // Cada escolhido é um chip numa lista (um por linha: fácil de contar e nenhum rótulo cortado).
         // Pílula arredondada: ocupa a linha toda no celular; do tablet pra cima encolhe até o nome.
-        <ul className="flex flex-col items-start gap-2">
-          {chosen.map((o) => (
-            <li key={o.id} className="flex min-w-0 max-w-full items-center gap-2 self-stretch rounded-full border border-border bg-surface-canvas py-1 pr-1 pl-3.5 type-body transition-colors hover:border-border-hover hover:bg-surface-well md:self-start">
-              {o.icon && <o.icon className="size-4 shrink-0 text-muted-foreground" />}
-              <span className="flex min-w-0 flex-1 flex-col"><OptionText o={o} /></span>
-              {/* X compacto como o do componente Chip do DS: mantém a pílula na altura de chip, não de campo. */}
-              <button type="button" aria-label={t("pl.remove", { label: o.label })} disabled={disabled} onClick={() => toggle(o.id)}
-                className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4">
-                <XIcon />
-              </button>
-            </li>
-          ))}
+        <ul className="flex flex-col items-start">
+          {chosen.map((o) => {
+            // Saída suave: o item colapsa a altura (grid-rows 1fr→0fr) e a margem junto, enquanto a pílula
+            // esmaece e encolhe. Os de baixo sobem na transição, sem salto. motion-reduce desliga o efeito.
+            const leaving = removing.has(o.id)
+            return (
+              <li key={o.id} className={cn(
+                "grid self-stretch transition-[grid-template-rows,opacity,margin-top] duration-200 ease-out motion-reduce:transition-none md:self-start",
+                "mt-2 first:mt-0",
+                leaving ? "mt-0 grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
+              )}>
+                <div className="min-h-0 overflow-hidden">
+                  <div className={cn(
+                    "flex min-w-0 max-w-full items-center gap-2 rounded-full border bg-surface-canvas py-1 pr-1 pl-3.5 type-body transition-[transform,border-color,background-color] duration-200 ease-out",
+                    leaving ? "scale-95 border-transparent" : "border-border hover:border-border-hover hover:bg-surface-well",
+                  )}>
+                    {o.icon && <o.icon className="size-4 shrink-0 text-muted-foreground" />}
+                    <span className="flex min-w-0 flex-1 flex-col"><OptionText o={o} /></span>
+                    {/* X compacto como o do componente Chip do DS: mantém a pílula na altura de chip, não de campo. */}
+                    <button type="button" aria-label={t("pl.remove", { label: o.label })} disabled={disabled} onClick={() => removeChip(o.id)}
+                      className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-90 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4">
+                      <XIcon aria-hidden />
+                    </button>
+                  </div>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

@@ -5,9 +5,9 @@ import { createCn } from "cn/config"
  * utilitários `type-*` (@utility em `index.css`), então não removia o `text-sm`/`font-medium`/
  * `leading-none` que componentes como o `Label` injetam: o token ficava, mas a classe base vencia na
  * cascata e o texto saía no tamanho/peso errado. Aqui os `type-*` viram um grupo próprio que **remove
- * as classes tipográficas base anteriores** — e só as anteriores (direcional): um override explícito
+ * as classes tipográficas base anteriores**, e só as anteriores (direcional): um override explícito
  * do autor depois do token (ex.: `type-meta text-foreground`, `type-meta leading-tight`) continua
- * valendo, como antes. Assim o DS alimenta o texto de verdade, sem workaround por componente.
+ * valendo. Assim o token tipográfico vence a cascata sem ajuste por componente.
  */
 const TYPE_TOKENS = [
   "type-page", "type-title", "type-heading", "type-subtitle", "type-section",

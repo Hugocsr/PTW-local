@@ -65,7 +65,7 @@ export const Escala: Story = {
         <div className="type-label">Fonte do Design System</div>
         <div className="text-4xl font-semibold tracking-tight">Noto Sans</div>
         <p className="type-meta max-w-prose leading-relaxed">
-          Toda a interface usa <strong>Noto Sans</strong> — texto e títulos (tokens <code className="type-data">--font-sans</code> e <code className="type-data">--font-heading</code>). Os números usam a <strong>mesma</strong> Noto Sans com algarismos tabulares (<code className="type-data">tabular-nums</code>), não uma fonte mono. A família é trocável pelo tema da planta.
+          Toda a interface usa <strong>Noto Sans</strong>: texto e títulos (tokens <code className="type-data">--font-sans</code> e <code className="type-data">--font-heading</code>). Os números usam a <strong>mesma</strong> Noto Sans com algarismos tabulares (<code className="type-data">tabular-nums</code>), não uma fonte mono. A família é trocável pelo tema da planta.
         </p>
         <div className="flex flex-wrap gap-x-6 gap-y-1 type-meta">
           <span className="font-normal">Regular 400</span>
@@ -87,7 +87,7 @@ export const Escala: Story = {
           ))}
         </div>
         <p className="type-meta max-w-prose leading-relaxed">
-          Só números pares — não há 13, 15, 17. Mudar um papel de tamanho é mexer no token em <code className="type-data">index.css</code>: o app inteiro acompanha, nunca um tamanho solto na tela.
+          Só números pares, não há 13, 15, 17. Mudar um papel de tamanho é mexer no token em <code className="type-data">index.css</code>: o app inteiro acompanha, nunca um tamanho solto na tela.
         </p>
       </section>
       <section className="flex flex-col">
@@ -122,7 +122,7 @@ export const RegraDoToken: Story = {
       <section className="flex flex-col gap-3">
         <h2 className="type-heading text-foreground">O token tipográfico manda</h2>
         <p className="type-body max-w-prose text-muted-foreground">
-          Componentes do DS (como o <code className="type-data">Label</code>) trazem classes próprias de texto (<code className="type-data">text-sm</code>, <code className="type-data">font-medium</code>, <code className="type-data">leading-none</code>). O <code className="type-data">cn</code> do DS conhece os <code className="type-data">type-*</code> e, ao juntar as classes, <strong>remove essas bases quando um token está presente</strong>. Resultado: você põe <code className="type-data">type-heading</code> num <code className="type-data">Label</code> e sai 16/600 de verdade — sem gambiarra por componente.
+          Componentes do DS (como o <code className="type-data">Label</code>) trazem classes próprias de texto (<code className="type-data">text-sm</code>, <code className="type-data">font-medium</code>, <code className="type-data">leading-none</code>). O <code className="type-data">cn</code> do DS conhece os <code className="type-data">type-*</code> e, ao juntar as classes, <strong>remove essas bases quando um token está presente</strong>. Resultado: você põe <code className="type-data">type-heading</code> num <code className="type-data">Label</code> e sai 16/600, sem classe solta por componente.
         </p>
       </section>
       <section className="flex flex-col gap-3">

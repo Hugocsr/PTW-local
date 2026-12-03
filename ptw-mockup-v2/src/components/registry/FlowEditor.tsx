@@ -137,8 +137,9 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
 
   return (
     <div className="flex max-w-4xl flex-col gap-4">
-    <nav aria-label={t("fe.stepsNav")} className="overflow-x-auto">
-      {/* SPEC 030: with more than 6 stages the rail keeps each chip readable and scrolls sideways, as on smaller screens. */}
+    {/* Faixa das etapas numa área própria (fundo leve, cantos redondos) com rolagem horizontal contida:
+        os chips não encostam na borda do cartão ao rolar. SPEC 030: acima de 6 etapas rola de lado. */}
+    <nav aria-label={t("fe.stepsNav")} className="overflow-x-auto rounded-xl border bg-muted/30 px-2 pt-2 pb-3 [scrollbar-width:thin]">
       <ol className={cn("flex min-w-max items-stretch", !manyStages && "xl:min-w-0")}>
         {tpl.stages.map((st, i) => {
           const on = st.id === open?.id
@@ -150,12 +151,12 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
                 : <li aria-hidden className="flex items-center px-1"><span className="h-px w-5 bg-border-strong" /></li>)}
               <li className={cn("min-w-0", !manyStages && "xl:flex-1")}>
                 <button type="button" aria-current={on ? "step" : undefined} onClick={() => setOpenId(st.id)}
-                  className={cn("flex min-h-14 w-full min-w-28 flex-col items-start gap-0.5 border px-3 py-2 text-left transition-colors", !manyStages && "xl:min-w-0", "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    on ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-background hover:border-primary")}>
-                  {/* Geometria de type-label, mas a cor marca a seleção (herda no chip ativo, muted fora): por isso não usa o token, que fixa a cor. */}
-                  <span className={cn("text-[0.6875rem] leading-4 font-semibold tracking-[0.07em] uppercase tabular-nums", !on && "text-muted-foreground")}>{t("fe.stage", { n: i + 1 })}</span>
+                  className={cn("flex min-h-14 w-full min-w-28 flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left transition-[color,background-color,border-color,box-shadow]", !manyStages && "xl:min-w-0", "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    on ? "border-primary bg-primary/10 text-foreground shadow-elev-2" : "border-border-strong bg-background hover:border-primary hover:bg-surface-well")}>
+                  {/* Geometria de type-label; a cor marca a seleção: ETAPA N em primário quando ativo, muted fora. */}
+                  <span className={cn("text-[0.6875rem] leading-4 font-semibold tracking-[0.07em] uppercase tabular-nums", on ? "text-primary" : "text-muted-foreground")}>{t("fe.stage", { n: i + 1 })}</span>
                   <span className="type-section max-w-full truncate whitespace-nowrap">{st.name}</span>
-                  <span className={cn("type-data", !on && "text-muted-foreground")}>{t(items === 1 ? "jv.itemOne" : "jv.itemMany", { n: items })} · {t("fe.sigShort", { n: st.slots.length })}</span>
+                  <span className="type-data text-muted-foreground">{t(items === 1 ? "jv.itemOne" : "jv.itemMany", { n: items })} · {t("fe.sigShort", { n: st.slots.length })}</span>
                 </button>
               </li>
             </Fragment>

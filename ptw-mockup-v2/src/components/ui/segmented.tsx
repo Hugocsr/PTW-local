@@ -3,7 +3,7 @@ import { type LucideIcon } from "lucide-react"
 import { cn } from "cn"
 
 /**
- * Segmented (switcher) — escolha única num trilho de cantos arredondados (`rounded-2xl`) com leve tom da marca
+ * Segmented (switcher): escolha única num trilho de cantos arredondados (`rounded-2xl`) com leve tom da marca
  * (segue `--primary`, muda com a identidade visual); o item ativo é uma pílula branca (`background`,
  * `rounded-xl`) embutida, com sombra leve. Um único formato, usado tanto para **alternar modos de exibição**
  * (ex.: "Lista de documentos" × "Linha do tempo") quanto para uma **escolha única em formulário** (ex.: "Quem

@@ -78,7 +78,7 @@ export const Tokens: Story = {
           </div>
         </div>
         <p className="type-meta max-w-prose leading-relaxed">
-          O hover do DS mora nos campos (<code className="type-data">Input</code>, <code className="type-data">Select</code>, <code className="type-data">InputGroup</code>): a borda vai de <code className="type-data">--border-strong</code> para <code className="type-data">--border-hover</code>. Antes os dois eram a mesma cor, então o hover era invisível; agora é um passo real.
+          O hover do DS mora nos campos (<code className="type-data">Input</code>, <code className="type-data">Select</code>, <code className="type-data">InputGroup</code>): a borda vai de <code className="type-data">--border-strong</code> para <code className="type-data">--border-hover</code>. São dois tokens distintos, para o hover ficar visível.
         </p>
       </section>
       <Group title="Menu lateral" tokens={["--sidebar", "--sidebar-foreground", "--sidebar-primary", "--sidebar-primary-foreground", "--sidebar-accent", "--sidebar-accent-foreground", "--sidebar-border"]} />

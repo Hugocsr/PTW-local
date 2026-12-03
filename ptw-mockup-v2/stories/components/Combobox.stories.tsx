@@ -42,7 +42,7 @@ const hasSearch = (options: Opt[]) => options.length > SEARCH_THRESHOLD
  * **Multi-select** quando vale escolher vários.
  *
  * Estas histórias compõem as **peças reais do DS** (`ComboboxSearch`, `ComboboxOption`, `comboTriggerClass`,
- * `SEARCH_THRESHOLD` de `ui/combobox`) — as mesmas que `SearchSelect` (um) e `PickList` (vários) usam no app.
+ * `SEARCH_THRESHOLD` de `ui/combobox`): as mesmas que `SearchSelect` (um) e `PickList` (vários) usam no app.
  * Assim a documentação e a aplicação não divergem. Regras do DS: a busca usa `InputGroup` de fundo branco, o
  * gatilho **espelha o Input** (mesma borda) e fica com a **borda primária** ao abrir, a opção mostra o estado
  * com uma **marca** (quadrado no multi, check no simples) e a **busca aparece só acima de 8 itens**.

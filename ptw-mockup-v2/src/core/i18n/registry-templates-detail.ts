@@ -13,7 +13,7 @@ export const templatesDetailDict: Dict = {
     "version.status.rascunho": "Rascunho",
     "version.status.arquivada": "Arquivada",
 
-    // version origin (shared.tsx) — permanent provenance, separate from status
+    // version origin (shared.tsx): permanent provenance, separate from status
     "version.origin.manual": "Manual",
     "version.origin.sugerida": "Importada",
 
@@ -42,7 +42,6 @@ export const templatesDetailDict: Dict = {
     "md.since": "desde {date}",
     "md.activeReadOnly": "Desde {date} · Somente leitura",
     "md.versionPanelAria": "Situação e ações da versão",
-    "md.fixIn": "Corrigir em {tab}",
     "md.readinessTitle": "Para ativar, falta:",
     "md.activateVersion": "Ativar versão",
     "md.activateExplainActive": "A versão {active} passa a arquivada e a {n} fica ativa.",
@@ -188,7 +187,6 @@ export const templatesDetailDict: Dict = {
     "md.since": "since {date}",
     "md.activeReadOnly": "Since {date} · read only",
     "md.versionPanelAria": "Version status and actions",
-    "md.fixIn": "Fix in {tab}",
     "md.readinessTitle": "To activate, still missing:",
     "md.activateVersion": "Activate version",
     "md.activateExplainActive": "Version {active} becomes archived and {n} becomes active.",

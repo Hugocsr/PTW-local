@@ -255,7 +255,7 @@ function placeProps(items: { wide?: boolean }[]): { row: number; right: boolean;
 
 /** Label/value grid (DESIGN.md): 2 colunas a partir de sm, só divisórias horizontais entre linhas
  * (sem caixa externa nem verticais). Um item `wide` ocupa a linha inteira.
- * `flow`: variação que acompanha a largura do container (auto-fill) — 2 colunas no painel estreito e
+ * `flow`: variação que acompanha a largura do container (auto-fill): 2 colunas no painel estreito e
  * mais quando o card vai para o topo em tela cheia; sem divisórias entre campos, só abaixo do `wide`
  * (ex.: a Descrição). Usada hoje só na página de versão; padronizar nas demais telas é decisão à parte. */
 export function PropertyList({ items, className, flow }: { items: { label: string; value: ReactNode; wide?: boolean }[]; className?: string; flow?: boolean }) {
@@ -358,7 +358,7 @@ export function ListToolbar({ search, filters, filtering, onClear, count, childr
     <div className="app-list-panel @container flex min-w-0 flex-col gap-6">
       <div className={cn("flex flex-col @3xl:flex-row @3xl:flex-wrap @3xl:items-end @3xl:gap-x-6 @3xl:gap-y-4", filtersBelow ? "gap-3" : "gap-4")}>
         <div className="flex flex-col gap-2 @3xl:w-80 @3xl:shrink-0">
-          {/* Rótulo discreto, caixa normal, menor que o texto do campo (12 vs 14) — igual aos filtros. */}
+          {/* Rótulo discreto, caixa normal, menor que o texto do campo (12 vs 14), igual aos filtros. */}
           <label htmlFor={searchId} className="text-xs leading-none font-medium text-muted-foreground">{t("common.search")}</label>
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -370,7 +370,7 @@ export function ListToolbar({ search, filters, filtering, onClear, count, childr
         </div>
         {/* Poucos filtros: a busca fica na sua linha e os filtros + "Limpar" + a contagem vão numa zona que reflui
             logo abaixo (reticências/quebra conforme a largura). De @3xl pra cima, `contents` devolve tudo à linha
-            única original — o desktop fica idêntico. A contagem gruda no fim da zona (ml-auto). */}
+            única original; o desktop fica idêntico. A contagem gruda no fim da zona (ml-auto). */}
         {!filtersBelow ? (
           <>
             {/* Filtros + "Limpar" numa zona que reflui; de @3xl pra cima `contents` devolve tudo à linha única. */}

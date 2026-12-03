@@ -130,8 +130,7 @@ export function HoldsEquipment({ holds, disabled, onChange }: { holds: boolean; 
   return (
     <PageSection title={t("ms.equipment")}>
       {disabled ? (
-        // Leitura espelha o card de edição (mesma gramática): o rótulo da reserva e o estado atual
-        // com a explicação, sem o toggle. Não reintroduzir o copy antigo "Prende o equipamento".
+        // Leitura espelha o card de edição: rótulo da reserva + estado atual e sua explicação, sem o toggle.
         <div className="flex flex-col gap-1">
           <p className="type-section text-foreground">{t("ms.holdsLabel")}</p>
           <p className="type-body text-muted-foreground">

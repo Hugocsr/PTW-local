@@ -118,33 +118,41 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
           }) : undefined} />
         {serverDown && <DownBanner now={simNow} />}
         <SidePanel label={t("md.versionPanelAria")} properties={properties} panelWidth="24rem"
-          below={canEditModels && draft && issues.length > 0 ? (
-            // Pendências como um card irmão do de Origem (mesmo fundo, borda, raio e padding): orientação, não
-            // alarme. Cada item leva um alerta âmbar + texto normal; agrupado por aba para dizer onde se corrige.
-            // A guarda de ativação não muda; isto só orienta.
-            <div className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2" role="status">
-              <p className="flex items-center gap-2 type-heading">
-                <ListChecksIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{t("md.readinessTitle")}
-              </p>
-              {(["escopo", "fluxo"] as const).filter((k) => issues.some((i) => i.tab === k)).map((k) => {
-                const GroupIcon = TABS[k].icon
-                return (
-                  <div key={k} className="flex flex-col gap-2">
-                    <p className="flex items-center gap-1.5 type-meta font-semibold text-muted-foreground">
-                      <GroupIcon className="size-3.5 shrink-0" aria-hidden />{t(TABS[k].titleKey)}
-                    </p>
-                    <ul className="flex flex-col gap-2">
-                      {issues.filter((i) => i.tab === k).map((i) => (
-                        <li key={i.text} className="flex items-start gap-2 type-body">
-                          <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-st-attention-fg" aria-hidden />
-                          <span className="min-w-0">{i.text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )
-              })}
-            </div>
+          below={canEditModels && draft ? (
+            issues.length > 0 ? (
+              // Card de pendências irmão do de Origem (mesmo fundo, borda, raio, padding); cada item é um
+              // alerta âmbar + texto, agrupado por aba. Display-only: não altera a guarda de ativação.
+              <div className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2" role="status">
+                <p className="flex items-center gap-2 type-heading">
+                  <ListChecksIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{t("md.readinessTitle")}
+                </p>
+                {(["escopo", "fluxo"] as const).filter((k) => issues.some((i) => i.tab === k)).map((k) => {
+                  const GroupIcon = TABS[k].icon
+                  return (
+                    <div key={k} className="flex flex-col gap-2">
+                      <p className="flex items-center gap-1.5 type-meta font-semibold text-muted-foreground">
+                        <GroupIcon className="size-3.5 shrink-0" aria-hidden />{t(TABS[k].titleKey)}
+                      </p>
+                      <ul className="flex flex-col gap-2">
+                        {issues.filter((i) => i.tab === k).map((i) => (
+                          <li key={i.text} className="flex items-start gap-2 type-body">
+                            <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-st-attention-fg" aria-hidden />
+                            <span className="min-w-0">{i.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              // Sem pendências: card "Pronta para ativar" (check verde). Display-only, não é um ato.
+              <div className="flex min-w-0 flex-col rounded-2xl border bg-card p-8 shadow-elev-2" role="status">
+                <p className="flex items-center gap-2 type-heading">
+                  <CheckCircle2Icon className="size-4 shrink-0 text-st-ok-fg" aria-hidden />{t("md.readyToActivate")}
+                </p>
+              </div>
+            )
           ) : undefined}>
           {/* Card recorta nos cantos (overflow-hidden rounded): a faixa de abas fica fixa no topo e o conteúdo rola DENTRO do card
               (não passa por baixo), então a borda, os cantos redondos e a linha ficam sempre. O card gruda na viewport (sticky). */}
