@@ -172,3 +172,30 @@ export function selectionCrumbs(locs: readonly Location[], assets: readonly Asse
   const ids = [...(locId ? locationChain(locs, locId) : []), ...eq, asset.id]
   return ids.map((x) => ({ id: x, label: label(x) }))
 }
+
+/**
+ * Nova PT: the assets of a place (and the places under it) as a forest by "é parte de", for picking. A node
+ * stays when `ok` says it can be chosen and it matches the search, or when something below it stays (then it
+ * shows only to keep the path). Children of a node are the loaded assets that are part of it, at any place.
+ */
+export function pickForest(items: readonly Asset[], parents: ReadonlyMap<string, string>, ok: (a: Asset) => boolean, keep: (a: Asset) => boolean): EquipNode[] {
+  const ids = new Set(items.map((a) => a.id))
+  const kids = new Map<string, Asset[]>()
+  for (const a of items) {
+    const p = parents.get(a.id)
+    if (p && ids.has(p)) kids.set(p, [...(kids.get(p) ?? []), a])
+  }
+  const seen = new Set<string>()
+  const grow = (a: Asset): EquipNode | null => {
+    seen.add(a.id)
+    const children = (kids.get(a.id) ?? []).filter((c) => !seen.has(c.id)).sort(byName).map(grow).filter((n): n is EquipNode => n !== null)
+    return (ok(a) && keep(a)) || children.length ? { asset: a, children } : null
+  }
+  const out: EquipNode[] = []
+  for (const a of items.filter((x) => { const p = parents.get(x.id); return !p || !ids.has(p) }).sort(byName)) {
+    if (seen.has(a.id)) continue
+    const n = grow(a)
+    if (n) out.push(n)
+  }
+  return out
+}

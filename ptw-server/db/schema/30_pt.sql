@@ -110,6 +110,9 @@ create index permit_board_ix on ptw.permit (unit_id, state, lower(work_window) d
 create index permit_open_ix on ptw.permit (unit_id, id) where holds;
 create index permit_author_ix on ptw.permit (unit_id, author_id, created_at desc);
 create index permit_location_ix on ptw.permit (unit_id, location_id);
+-- SPEC 034: a busca por modelo e a contagem de PTs por modelo/versão (Modelos, Cadastro) acham as PTs sem varrer a tabela.
+create index permit_template_ix on ptw.permit (unit_id, template_id);
+create index permit_version_ix on ptw.permit (unit_id, version_id);
 create index permit_changed_ix on ptw.permit (unit_id, changed_at);
 create index permit_search_trgm on ptw.permit using gin (search gin_trgm_ops);
 -- Expiração: janelas vencidas ainda em execução.

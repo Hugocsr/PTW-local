@@ -564,3 +564,11 @@
   .asset-label-code { font-family: var(--font-mono); font-size: 13pt; }
   .asset-label-where { font-size: 7pt; color: #333; }
 }
+
+/* SPEC 033: no celular, a barra fixa de Parar da PT (data-stop-bar) ocupa o rodapé; o aviso (toast, embaixo)
+   sobe acima dela para não cobrir o Parar nem o "Desfazer". */
+@media (max-width: 767px) {
+  body:has([data-stop-bar]) [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important;
+  }
+}

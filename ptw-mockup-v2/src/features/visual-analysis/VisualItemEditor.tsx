@@ -41,7 +41,7 @@ export function VisualItemEditor({ item, onChange }: { item: VisualItem; onChang
         {catalog && catalog.analyses.length > 1 ? (
           <ToggleGroup type="single" variant="outline" spacing={0} value={item.analysis} aria-labelledby={id("an")} className="w-full sm:w-fit"
             onValueChange={(v) => v && onChange({ ...item, analysis: v, policy: {} })}>
-            {catalog.analyses.map((a) => <ToggleGroupItem key={a.key} value={a.key} className={cn("min-h-11 flex-1 px-4 md:min-h-9", TOGGLE_ON)}>{a.label}</ToggleGroupItem>)}
+            {catalog.analyses.map((a) => <ToggleGroupItem key={a.key} value={a.key} className={cn("h-auto min-h-11 flex-1 basis-0 self-stretch px-2 py-1.5 text-center leading-tight whitespace-normal sm:flex-auto sm:basis-auto sm:px-4 sm:whitespace-nowrap md:min-h-9", TOGGLE_ON)}>{a.label}</ToggleGroupItem>)}
           </ToggleGroup>
         ) : <p className="type-body" aria-labelledby={id("an")}>{analysis?.label ?? item.analysis}</p>}
       </div>
@@ -63,8 +63,10 @@ export function VisualItemEditor({ item, onChange }: { item: VisualItem; onChang
                 <span className="type-field" id={id(`p-${c.key}`)}>{c.label}</span>
                 <ToggleGroup type="single" variant="outline" spacing={0} value={item.policy[c.key] ?? c.defaultPolicy} aria-labelledby={id(`p-${c.key}`)} className="w-full flex-wrap sm:w-fit"
                   onValueChange={(v) => v && onChange({ ...item, policy: { ...item.policy, [c.key]: v as CheckPolicy } })}>
+                  {/* Rótulos longos: abaixo de sm, colunas iguais com o texto quebrando dentro do botão (mesma altura);
+                      de sm para cima, cada botão do tamanho do seu texto. Com flex-1 + w-fit o texto passava do botão e se sobrepunha. */}
                   {(["info", "confirm", "block"] as const).filter((p) => p !== "block" || c.canBlock).map((p) => (
-                    <ToggleGroupItem key={p} value={p} className={cn("min-h-11 flex-1 px-3 md:min-h-9", TOGGLE_ON)}>{POLICY_TEXT[p]}</ToggleGroupItem>
+                    <ToggleGroupItem key={p} value={p} className={cn("h-auto min-h-11 flex-1 basis-0 self-stretch px-2 py-1.5 text-center leading-tight whitespace-normal sm:flex-auto sm:basis-auto sm:px-3 sm:whitespace-nowrap md:min-h-9", TOGGLE_ON)}>{POLICY_TEXT[p]}</ToggleGroupItem>
                   ))}
                 </ToggleGroup>
               </div>

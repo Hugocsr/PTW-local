@@ -13,7 +13,7 @@ import { RegistryProvider, useRegistry } from "@/registry/store"
 import { PermitProvider, usePermits } from "@/permit/store"
 import { SimProvider, useSim } from "@/sim/SimProvider"
 import { Page, PageHeader } from "@/components/shell/Page"
-import { DataProvider, useData, useDataMode } from "@/data/context"
+import { DataProvider, useCell, useData, useDataMode } from "@/data/context"
 import { AuditProvider } from "@/audit/store"
 import { QuadroView } from "@/components/work/QuadroView"
 import { DashboardView } from "@/components/work/Dashboard/DashboardView"
@@ -147,11 +147,14 @@ function Shell() {
   const access = useSim()
   const { t } = useT()
   const { session: sessionPort } = useData()
+  // Selo "Demonstração": dados em memória ou instalação que deixa trocar de pessoa sem senha (SPEC 022, decisão 3; mantido na SPEC 033).
+  const passwordless = useCell(sessionPort).devLogin
   // SPEC 002: groups grant permissions that change between calls; the menu follows on navigation,
-  // on focus and every 20 s (the API already decides by the current ones on every call).
+  // on focus, on the event stream's notice of groups/people (SPEC 034) and every 60 s as a fallback
+  // (the API already decides by the current ones on every call).
   useEffect(() => {
     const refresh = () => void sessionPort.refreshGrants?.()
-    const timer = window.setInterval(refresh, 20_000)
+    const timer = window.setInterval(refresh, 60_000)
     window.addEventListener("focus", refresh)
     window.addEventListener("hashchange", refresh)
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); window.removeEventListener("hashchange", refresh) }
@@ -222,6 +225,8 @@ function Shell() {
           </Breadcrumb>
           {/* Sem a trilha no celular, este espaçador empurra busca/idioma/pessoa para a direita. */}
           <div className="flex-1 md:hidden" aria-hidden="true" />
+          {/* Instalação que deixa entrar sem senha: o selo evita confundir com o ambiente real (SPEC 022, decisão 3). */}
+          {(demo || passwordless) && <span className="shrink-0 rounded bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">Demonstração</span>}
           <CommandPalette />
           {LANGUAGE_SWITCH && <LanguageToggle />}
           <SimControl />

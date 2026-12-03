@@ -3,7 +3,6 @@ import { AssetIcon } from "@/components/shell/TypeIcon"
 import { CircleAlertIcon, LoaderCircleIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -11,7 +10,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { RequiredLegend, RequiredMark } from "@/components/ui/required"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { useAssetPage, useLocationsWithAssets } from "@/data/hooks"
+import { useLocationsWithAssets } from "@/data/hooks"
 import { choosable, PLACE_LOST } from "@/core/locationPicker"
 import { addMinutes, instant, wallOf } from "@/core/time"
 import { eligibilityHint, eligiblePeople, NOBODY_ELIGIBLE, personIneligible } from "@/core/eligibility"
@@ -24,6 +23,7 @@ import { useSim } from "@/sim/SimProvider"
 import { Page, PageHeader } from "../shell/Page"
 import { TONE_BLOCK } from "../shell/Status"
 import { DownBanner } from "./state"
+import { AssetTreePicker } from "./AssetTreePicker"
 import { PlacePicker } from "./PlacePicker"
 import { QrScanButton, QrScanDialog } from "./QrScanDialog"
 import { FormSection } from "./FormSection"
@@ -58,8 +58,6 @@ export function NewPermitView({ permit, onBack }: { permit?: Permit; onBack?: ()
   const places = useLocationsWithAssets(version?.assetTypeIds ?? [])
   const chosenPlace = state.locations.find((l) => l.id === locationId)
   const placeLost = !!locationId && !!version && !places.loading && !places.error && !(chosenPlace && choosable(chosenPlace, state.locationTypes, version.locationTypeIds, places.counts))
-  const assets = useAssetPage({ q: query, filters: { locationId }, sort: { id: "code", dir: "asc" }, page: 0, pageSize: 25 })
-  const allowedAssets = assets.items.filter((a) => a.status === "ativo" && (!version?.assetTypeIds.length || version.assetTypeIds.includes(a.typeId)))
   const roleIds = [...new Set(version?.stages.flatMap((stage) => stage.slots.flatMap((slot) => slot.roleIds)) ?? [])]
   const placePath = locationId ? pathIds(state.locations, locationId) : null
   const locationName = state.locations.find((l) => l.id === locationId)?.name ?? null
@@ -128,8 +126,9 @@ export function NewPermitView({ permit, onBack }: { permit?: Permit; onBack?: ()
                 <FieldLabel htmlFor="draft-assets">Ativos</FieldLabel>
                 <Input id="draft-assets" placeholder="Buscar por código ou nome" value={query} onChange={(e) => setQuery(e.target.value)} className="min-h-11 md:min-h-9" />
                 {assetIds.length > 0 && <ul className="flex flex-col gap-1">{assetIds.map((assetId) => { const a = state.assets.find((x) => x.id === assetId); return <li key={assetId} className="flex items-center gap-2 type-body"><AssetIcon id={assetId} /><span className="min-w-0 flex-1 break-words">{a ? `${a.code} · ${a.name}` : "Ativo selecionado"}</span><Button type="button" variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Remover ${a?.code ?? "ativo"}`} onClick={() => setAssetIds((ids) => ids.filter((x) => x !== assetId))}><XIcon /></Button></li> })}</ul>}
-                {assets.loading ? <p role="status" className="type-meta">Buscando ativos…</p> : assets.error ? <p role="alert">{assets.error.message}</p> : <div className="flex max-h-64 flex-col overflow-y-auto rounded-md border px-3">{allowedAssets.map((a) => <label key={a.id} className="flex min-h-11 items-center gap-3 py-2 type-body"><Checkbox checked={assetIds.includes(a.id)} onCheckedChange={(checked) => setAssetIds((ids) => checked ? [...ids, a.id] : ids.filter((x) => x !== a.id))} /><AssetIcon id={a.id} /><span className="break-words">{a.code} · {a.name}</span></label>)}{!allowedAssets.length && <p className="py-3 type-meta">Nenhum ativo disponível nesta busca.</p>}</div>}
-                {assets.total > 25 && <FieldDescription>Primeiros 25 de {assets.total} ativos. Refine a busca para encontrar outro.</FieldDescription>}
+                {/* Árvore como em Gestão de Ativos: o equipamento que "é parte de" outro aparece abaixo dele e pode ser escolhido. */}
+                <AssetTreePicker id="draft-asset-tree" locationId={locationId} query={query} selected={assetIds} assetTypeIds={version?.assetTypeIds ?? []}
+                  onToggle={(assetId, checked) => setAssetIds((ids) => checked ? (ids.includes(assetId) ? ids : [...ids, assetId]) : ids.filter((x) => x !== assetId))} />
               </Field> : <p className="type-meta">Escolha o local para ver os ativos dele.</p>}
             </div>
           </FormSection>

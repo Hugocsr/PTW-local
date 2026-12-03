@@ -71,7 +71,7 @@ dialog#zoom .close{position:absolute;right:12px;top:10px;z-index:1;padding:6px 1
 @media print{.top,.tabs,#q{display:none}.panel{display:block!important;border:0;page-break-after:always}details{open:true}}
 </style></head>
 <body>
-<header class="top"><div class="brand"><span class="logo">PT</span><div><b>PTW · Guia do projeto</b><small>Guia, arquitetura e requisitos · 02/12/2026</small></div></div>
+<header class="top"><div class="brand"><span class="logo">PT</span><div><b>PTW · Guia do projeto</b><small>Guia, arquitetura e requisitos · 03/12/2026</small></div></div>
 <input id="q" type="search" placeholder="Buscar em todo o guia" aria-label="Buscar em todo o guia"></header>
 <nav class="tabs" role="tablist"><a role="tab" href="#inicio" data-tab="inicio">Início</a><a role="tab" href="#acessos" data-tab="acessos">Acessos</a><a role="tab" href="#arquitetura" data-tab="arquitetura">Arquitetura</a><a role="tab" href="#banco" data-tab="banco">Banco de dados</a><a role="tab" href="#workflows" data-tab="workflows">Workflows</a><a role="tab" href="#guia" data-tab="guia">Guia do usuário</a><a role="tab" href="#requisitos" data-tab="requisitos">Requisitos</a><a role="tab" href="#specs" data-tab="specs">Specs e mudanças</a></nav>
 <main><section class="panel" id="p-inicio" data-tab="inicio" hidden>
@@ -79,7 +79,7 @@ dialog#zoom .close{position:absolute;right:12px;top:10px;z-index:1;padding:6px 1
   <p class="eyebrow">PTW · Permissão de Trabalho com interface SGI</p>
   <h1>Guia do projeto</h1>
   <p class="lead">Um só documento para operar, entender e evoluir o sistema: acessos, arquitetura, banco de dados, fluxos, guia de uso, requisitos e o histórico de especificações.</p>
-  <p class="meta">Gerado em 02/12/2026 a partir do repositório (<code>specs/</code>, <code>deploy/releases/</code>, <code>ptw-server/db/schema</code>, <code>openapi.yaml</code>, README, OPERACAO, PRODUCT, DESIGN e AGENTS). Para atualizar, rode <code>python3 docs/tools/build_guia.py</code> conforme o README da pasta <code>docs/</code>.</p>
+  <p class="meta">Gerado em 03/12/2026 a partir do repositório (<code>specs/</code>, <code>deploy/releases/</code>, <code>ptw-server/db/schema</code>, <code>openapi.yaml</code>, README, OPERACAO, PRODUCT, DESIGN e AGENTS). Para atualizar, rode <code>python3 docs/tools/build_guia.py</code> conforme o README da pasta <code>docs/</code>.</p>
 </section>
 <div class="cards">
   <a class="card" href="#acessos"><b>Acessos</b><span>Ambientes, endereços, logins, permissões e variáveis.</span></a>
@@ -88,7 +88,7 @@ dialog#zoom .close{position:absolute;right:12px;top:10px;z-index:1;padding:6px 1
   <a class="card" href="#workflows"><b>Workflows</b><span>Ciclo da PT, etapas, assinatura, login, modelos, delegação.</span></a>
   <a class="card" href="#guia"><b>Guia do usuário</b><span>Passo a passo: cadastros, modelo de PT, criar e conduzir uma PT.</span></a>
   <a class="card" href="#requisitos"><b>Requisitos</b><span>Propósito, princípios, requisitos funcionais e não funcionais, regras.</span></a>
-  <a class="card" href="#specs"><b>Specs e mudanças</b><span>32 specs do produto, 28 da fábrica e 15 publicações.</span></a>
+  <a class="card" href="#specs"><b>Specs e mudanças</b><span>33 specs do produto, 28 da fábrica e 15 publicações.</span></a>
 </div>
 <h2>O sistema em uma página</h2>
 <div class="grid2">
@@ -1146,7 +1146,7 @@ npm run gen:api                                                    # regenera o 
 <ol class='steps'><li><b>Usuário:</b> Acesso › Usuários › novo. O <b>login</b> deve ser o do diretório (AD).</li><li><b>Cargos:</b> dê os cargos com escopo (local e abaixo) e validade; são eles que permitem assinar etapas.</li><li><b>Perfil:</b> Acesso › Perfis de acesso: um conjunto nomeado das permissões Cadastro, Modelos, Auditoria e Exportação.</li><li><b>Grupo:</b> Acesso › Grupos SGI: ligue perfis ao grupo e inclua membros. A pessoa recebe as permissões dos perfis.</li></ol>
 
 <h2 id="g-mod">Criar um modelo de PT</h2>
-<ol class='steps'><li><b>Novo modelo:</b> Configuração › Modelos de PT › <b>Novo modelo</b>. Nasce a versão 1 em rascunho (selo azul ao lado do título); as alterações salvam ao editar. O painel à direita mostra origem, datas, etapas, assinaturas e formulário.</li><li><b>Escopo:</b> escreva a <b>Descrição da versão</b> (o que muda nela) e escolha os tipos de local, de ativo e de trabalho aceitos, o <b>prazo máximo da janela</b> e se o modelo <b>prende o equipamento</b>.</li><li><b>Fluxo · etapas:</b> as cinco etapas obrigatórias já vêm prontas (renomeáveis, selo “Obrigatória”, ⓘ explica o papel). Use o <b>+</b> para criar etapas livres antes da Emissão, entre Emissão e Aceite no campo, ou entre Aceite no campo e Entrega. Cada etapa livre mostra o estado da PT enquanto ela estiver em curso.</li><li><b>Fluxo · Preencher:</b> em cada etapa, <b>+ Seção</b> e <b>+ Item</b>: texto, número (unidade, faixa), data, horário, marcação (opções que podem impedir a etapa), verificação (Sim/Não/N.A. ou lista), anexo, documento, pessoa, isolamento, grupo repetível, aviso, verificação visual. Itens podem aparecer só quando outra resposta tiver certo valor.</li><li><b>Fluxo · Assinar:</b> em cada etapa, <b>+ Assinatura</b>: o significado (“Emite a PT”), quem assina (um ou vários cargos, ou uma pessoa), quantas assinaturas e se é obrigatória sempre ou <b>só quando</b> uma resposta tiver certo valor. Separações garantem pessoas diferentes.</li><li><b>Status da PT (opcional):</b> rótulos do processo do cliente ao chegar e ao concluir cada etapa (não mudam regras).</li><li><b>Pré-visualização:</b> simule a PT etapa por etapa e veja o que bloqueia.</li><li><b>Ativar:</b> resolva as pendências do aviso vermelho (cada uma com “Corrigir em …”) e clique <b>Ativar versão</b>, no topo da página; confirme no balão. A versão anterior é arquivada; PTs novas usam a ativa. <b>Remover rascunho</b> (contorno vermelho) descarta a versão em rascunho.</li><li><b>Mudar depois:</b> <b>Nova versão</b> copia a atual em rascunho; versões ativas e arquivadas não mudam.</li></ol>
+<ol class='steps'><li><b>Novo modelo:</b> Configuração › Modelos de PT › <b>Novo modelo</b>. Nasce a versão 1 em rascunho (selo azul ao lado do título); as alterações salvam ao editar. O painel à direita mostra origem, datas, etapas, assinaturas e formulário.</li><li><b>Escopo:</b> escreva a <b>Descrição da versão</b> (o que muda nela) e escolha os tipos de local, de ativo e de trabalho aceitos, o <b>prazo máximo da janela</b> e se a PT <b>reserva o equipamento</b> (“Reservar equipamento para esta PT”: com ela aberta, o equipamento não entra em outra PT).</li><li><b>Fluxo · etapas:</b> as cinco etapas obrigatórias já vêm prontas (renomeáveis, selo “Obrigatória”, ⓘ explica o papel). O trilho no topo mostra “N etapas”; clique numa etapa para editá-la (nome com o lápis). Use o <b>+</b> entre as etapas para criar etapas livres antes da Emissão, entre Emissão e Aceite no campo, ou entre Aceite no campo e Entrega. Cada etapa livre mostra o estado da PT enquanto ela estiver em curso. Remover uma etapa livre abre uma confirmação; as obrigatórias mostram um cadeado.</li><li><b>Fluxo · Preencher:</b> em cada etapa, <b>+ Nova seção</b> e, dentro dela, <b>+ Item</b> (cada item tem “Ver mais”, duplicar e remover): texto, número (unidade, faixa), data, horário, marcação (opções que podem impedir a etapa), verificação (Sim/Não/N.A. ou lista), anexo, documento, pessoa, isolamento, grupo repetível, aviso, verificação visual. Itens podem aparecer só quando outra resposta tiver certo valor.</li><li><b>Fluxo · Assinar:</b> em cada etapa, <b>+ Nova assinatura</b>: o significado (“Emite a PT”), quem assina (um ou vários cargos, ou uma pessoa), quantas assinaturas e se é obrigatória sempre ou <b>só quando</b> uma resposta tiver certo valor. Separações garantem pessoas diferentes.</li><li><b>Status da PT (opcional):</b> rótulos do processo do cliente ao chegar e ao concluir cada etapa (não mudam regras).</li><li><b>Pré-visualização:</b> simule a PT etapa por etapa e veja o que bloqueia.</li><li><b>Ativar:</b> o card à direita mostra <b>Pronta para ativar</b> ou <b>Para ativar, falta:</b> com a lista do que corrigir. Pronta, clique <b>Ativar versão</b>, no topo da página, e confirme no balão. A versão anterior é arquivada; PTs novas usam a ativa. <b>Remover rascunho</b> (contorno vermelho) descarta a versão em rascunho.</li><li><b>Mudar depois:</b> <b>Nova versão</b> copia a atual em rascunho; versões ativas e arquivadas não mudam.</li></ol>
 <p class="note">Dica para etapas opcionais por PT: um item de marcação “Etapas desta PT” na Solicitação e, em cada etapa livre, a assinatura “Obrigatória só quando” a opção correspondente estiver marcada.</p>
 
 <h2 id="g-imp">Importar um modelo</h2>
@@ -1389,8 +1389,8 @@ npm run gen:api                                                    # regenera o 
 <input class="filter-specs" placeholder="Buscar nas specs (título e texto)">
 <label><input type="checkbox" class="only-pending"> Só pendentes</label>
 </div>
-<h2>Specs do produto (32)</h2>
-<p>Cada spec traz problema, proposta, critérios de aceite e, quando executada, os resultados. Status: 26 executadas, 1 em execução, 5 pendentes ou propostas.</p>
+<h2>Specs do produto (33)</h2>
+<p>Cada spec traz problema, proposta, critérios de aceite e, quando executada, os resultados. Status: 26 executadas, 1 em execução, 6 pendentes ou propostas.</p>
 <div class="spec-list"><details class="spec" id="s-001-dashboard-md" data-kind="ok"><summary><span class="b b-ok">Executada</span><span class="st">SPEC 001: Dashboard (une &quot;Minha área&quot; e &quot;Desabilitados agora&quot;)</span><small>24/11/2026</small></summary><p class="status">Implementada (aprovada em 24/11/2026 com as propostas da seção 11)</p><div class="md"><h1>SPEC 001: Dashboard (une "Minha área" e "Desabilitados agora")</h1>
 <table>
 <thead>
@@ -9121,7 +9121,7 @@ type ScanRefusal = &quot;nao_e_ativo&quot; | &quot;nao_encontrado&quot; | &quot;
   - 55 arquivos e 536 testes passando;
   - build ok;
   - sync-shared com 43 arquivos iguais.
-- <strong>Visual, no modo demo, em 1440 e 390:</strong> versão em rascunho (badge azul, Remover rascunho e Ativar versão no topo), versão ativa (Nova versão a partir desta, painel com Descrição) e página da PT sem mudança de comportamento.</p></div></details><details class="spec" id="s-032-abas-da-versao-cortadas-no-celular-md" data-kind="ok"><summary><span class="b b-ok">Executada</span><span class="st">SPEC 032: Abas da página de versão cortadas no celular</span><small>02/12/2026</small></summary><p class="status">Proposta (02/12/2026): aguarda &quot;execute&quot;</p><div class="md"><h1>SPEC 032: Abas da página de versão cortadas no celular</h1>
+- <strong>Visual, no modo demo, em 1440 e 390:</strong> versão em rascunho (badge azul, Remover rascunho e Ativar versão no topo), versão ativa (Nova versão a partir desta, painel com Descrição) e página da PT sem mudança de comportamento.</p></div></details><details class="spec" id="s-032-abas-da-versao-cortadas-no-celular-md" data-kind="pending"><summary><span class="b b-pending">Pendente</span><span class="st">SPEC 032: Abas da página de versão cortadas no celular</span><small>02/12/2026</small></summary><p class="status">Resolvida pela revisão de UI/UX (SPEC 033, 03/12/2026), sem implementação própria</p><div class="md"><h1>SPEC 032: Abas da página de versão cortadas no celular</h1>
 <table>
 <thead>
 <tr>
@@ -9132,7 +9132,7 @@ type ScanRefusal = &quot;nao_e_ativo&quot; | &quot;nao_encontrado&quot; | &quot;
 <tbody>
 <tr>
 <td>Status</td>
-<td><strong>Proposta (02/12/2026)</strong>: aguarda "execute"</td>
+<td><strong>Resolvida pela revisão de UI/UX (SPEC 033, 03/12/2026)</strong>, sem implementação própria</td>
 </tr>
 <tr>
 <td>Autor</td>
@@ -9228,7 +9228,110 @@ type ScanRefusal = &quot;nao_e_ativo&quot; | &quot;nao_encontrado&quot; | &quot;
 <li><strong>Checklist de ajustes:</strong> um item novo na seção B.1.</li>
 </ul>
 <h2>8. Resultados</h2>
-<p><em>A preencher na execução.</em></p></div></details></div>
+<p>Não foi preciso executar esta spec: a revisão de UI/UX da branch <code>revisao-ux-ui</code> (commit "Página da versão do modelo: abas com scroll interno"), integrada na SPEC 033, resolveu o problema por outro caminho. A faixa de abas e o conteúdo rolam dentro do card. No celular (390 px), a faixa abre em "Escopo", sem corte, e as demais abas são alcançadas rolando. Confirmado no modo demo em 03/12/2026.</p></div></details><details class="spec" id="s-033-merge-revisao-ux-ui-3-md" data-kind="ok"><summary><span class="b b-ok">Executada</span><span class="st">SPEC 033: Merge da terceira revisão de UI/UX (branch `revisao-ux-ui`)</span><small>03/12/2026</small></summary><p class="status">Executada (03/12/2026)</p><div class="md"><h1>SPEC 033: Merge da terceira revisão de UI/UX (branch <code>revisao-ux-ui</code>)</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status</td>
+<td><strong>Executada (03/12/2026)</strong></td>
+</tr>
+<tr>
+<td>Autor</td>
+<td>Claude (Cowork), a pedido de Hugo Silva</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>03/12/2026</td>
+</tr>
+<tr>
+<td>Origem</td>
+<td><code>github.com/Hugocsr/PTW-local</code>, branch <code>revisao-ux-ui</code> (22 commits sobre a <code>ptw-sgi</code> em <code>5a6ac5d</code>)</td>
+</tr>
+<tr>
+<td>Banco e API</td>
+<td>Sem mudança</td>
+</tr>
+</tbody>
+</table>
+<h2>1. Base</h2>
+<p>A branch parte do topo atual da <code>ptw-sgi</code>, o commit <code>5a6ac5d</code> "título PermitOne". Por isso todas as funcionalidades da última versão já estão nela: SPECs 025 a 031, etapas livres, Status da PT, QR, Editar dados, PermitOne. A revisão só muda o app (<code>ptw-mockup-v2</code>), o DESIGN.md e o esquema da skill. Antes do merge, conferi tipos, lint e os 536 testes também na branch.</p>
+<h2>2. O que entrou (visual)</h2>
+<ul>
+<li><strong>Página de versão:</strong></li>
+<li>card "Pronta para ativar", ou "Para ativar, falta:" com a lista;</li>
+<li>painel de dados reorganizado;</li>
+<li>aviso de documento de origem na versão importada;</li>
+<li>abas com rolagem interna, o que resolve a SPEC 032.</li>
+<li><strong>Escopo:</strong></li>
+<li>tipos em combobox, com os escolhidos em pílulas e obrigatórios com <code>*</code>;</li>
+<li>"Prende o equipamento" passa a se chamar "Reservar equipamento para esta PT", com a mesma regra;</li>
+<li>textos de ajuda mais curtos.</li>
+<li><strong>Fluxo (editor):</strong></li>
+<li>trilho com "N etapas", chips iguais e "+" em círculo;</li>
+<li>cabeçalho da etapa com número, título 20 px (<code>type-stage</code>) e lápis;</li>
+<li>seção em caixa, "PREENCHER/ASSINAR", "+ Nova seção" e "+ Nova assinatura";</li>
+<li>"Ver mais" e duplicar nos itens, lixeira vermelha (<code>ghost-destructive</code>);</li>
+<li>remover etapa em modal, separação de pessoas com combobox, validações em âmbar e ⓘ da etapa livre explicando a fase.</li>
+<li><strong>Componentes:</strong></li>
+<li>combobox único (<code>ui/combobox.tsx</code>);</li>
+<li>número com aumentar/diminuir, busca com "limpar";</li>
+<li>borda de hover dos campos (<code>--border-hover</code>), interruptor maior, segmentado refinado;</li>
+<li><code>type-heading</code> em 16 px;</li>
+<li>"Desfazer" do aviso em azul;</li>
+<li>tooltip "Expandir/Recolher painel" no menu.</li>
+<li><strong>Infra de estilo:</strong> <code>cn</code> do DS (<code>src/lib/cn.ts</code>, alias <code>cn</code> no Vite e no TS) faz os tokens <code>type-*</code> vencerem as classes tipográficas base.</li>
+<li><strong>Demo e Storybook:</strong> cenários novos no demo (<code>demo/celulose/cenarios.ts</code>) e páginas de Espaçamento, Raio, Rolagem e Acessibilidade.</li>
+</ul>
+<h2>3. Decisões tomadas no merge</h2>
+<table>
+<thead>
+<tr>
+<th>Ponto da revisão</th>
+<th>Decisão</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Selo "Demonstração" removido do topo</td>
+<td><strong>Mantido</strong> (volta em <code>App.tsx</code>)</td>
+<td>É uma regra de segurança da SPEC 022 (decisão 3): instalação que deixa trocar de pessoa sem senha não pode parecer o ambiente real.</td>
+</tr>
+<tr>
+<td>Aviso (toast) sempre embaixo à direita, também no celular</td>
+<td><strong>Aceito</strong>, com ajuste</td>
+<td>No celular, com a barra fixa de Parar da PT na tela, o aviso sobe acima dela (<code>index.css</code>, <code>body:has([data-stop-bar])</code>). Medido em 390 px: a base do aviso fica a 88 px do rodapé, acima da barra.</td>
+</tr>
+<tr>
+<td>Rolagem interna nas abas da versão</td>
+<td><strong>Aceito</strong></td>
+<td>É decisão de design da revisão e resolve a SPEC 032.</td>
+</tr>
+<tr>
+<td><code>IntegrationsView.tsx</code></td>
+<td><strong>Não levado</strong></td>
+<td>Arquivo solto, sem uso: o app tem a tela de Integrações real.</td>
+</tr>
+<tr>
+<td><code>docs/checklist-ajustes.md</code></td>
+<td><strong>Removido</strong>, como na revisão</td>
+<td>A própria revisão o tirou do Git.</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Resultados</h2>
+<ul>
+<li><strong>Verificação:</strong> <code>tsc</code> e <code>eslint</code> limpos (inclusive as stories), 55 arquivos e 536 testes, build ok e sync-shared com 43 arquivos iguais.</li>
+<li><strong>Visual:</strong> comparação no modo demo, <code>ptw-sgi</code> × revisão, em 1440 e 390 px: Escopo, Fluxo, versão, PT e Dashboard. A página da PT e o Dashboard não mudam de comportamento.</li>
+<li><strong>Guia do projeto:</strong> atualizado com os textos novos (Reservar equipamento, Nova seção e Nova assinatura, Pronta para ativar).</li>
+<li><strong>SPEC 032:</strong> fechada como resolvida pela revisão.</li>
+</ul></div></details></div>
 <h2>Publicações (15)</h2>
 <p>Notas de publicação em <code>deploy/releases/</code>. As marcadas com SQL precisam do script no banco antes do push.</p>
 <div class="spec-list"><details class="spec"><summary><span class="b b-none">sem SQL</span><span class="st">Release 02/12/2026: etapas livres depois da Emissão (SPEC 030)</span><small>2026-12-02</small></summary><div class="md"><h1>Release 02/12/2026: etapas livres depois da Emissão (SPEC 030)</h1>

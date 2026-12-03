@@ -1161,7 +1161,9 @@ paths:
         "abrir a PT": a abertura é registrada por `POST /permits/{id}/access`.
       parameters:
         - { name: finishedDays, in: query, schema: { type: integer, minimum: 0, maximum: 30, default: 2 } }
-        - { name: updatedSince, in: query, description: "Só o que mudou desde este instante (as demais continuam valendo); `gone` lista as que saíram do conjunto.", schema: { type: string, format: date-time } }
+        - { name: updatedSince, in: query, description: "Só o que mudou desde este instante (as demais continuam valendo); `gone` lista as que saíram do conjunto. Não é paginado.", schema: { type: string, format: date-time } }
+        - { name: pageSize, in: query, description: "SPEC 034: PTs por página, das que mudaram por último para as mais antigas. Sem ele vem o conjunto inteiro. Ignorado com `updatedSince`.", schema: { type: integer, minimum: 1, maximum: 500 } }
+        - { name: page, in: query, description: "SPEC 034: página (começa em 0); só com `pageSize`.", schema: { type: integer, minimum: 0, maximum: 100000 } }
       responses:
         "200":
           description: "PTs da pessoa."
@@ -1172,6 +1174,8 @@ paths:
                 required: [items, asOf]
                 properties:
                   items: { type: array, items: { $ref: "#/components/schemas/PermitDetail" } }
+                  total: { type: integer, description: "SPEC 034: tamanho do conjunto (só com `pageSize`)." }
+                  nextPage: { type: [integer, "null"], description: "SPEC 034: a próxima página, ou nulo na última (só com `pageSize`)." }
                   gone: { type: array, items: { $ref: "#/components/schemas/Uuid" } }
                   asOf: { type: string, format: date-time, description: "Hora do servidor; use como `updatedSince` na próxima leitura." }
         "403": { $ref: "#/components/responses/Forbidden" }

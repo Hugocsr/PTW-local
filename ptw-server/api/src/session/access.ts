@@ -11,6 +11,10 @@ export async function groupSources(tx: Tx, unitId: string, personId: string): Pr
   const rows = await tx<{ grant_key: Grant; group_id: string; profile_id: string }[]>`
     select grant_key, group_id, profile_id from ptw.person_access_sources(${unitId}::uuid, ${personId}::uuid)
      order by grant_key, group_id, profile_id`
+  return sourcesOf(rows)
+}
+
+export function sourcesOf(rows: readonly { grant_key: Grant; group_id: string; profile_id: string }[]): GrantSource[] {
   return rows.map((r) => ({ grant: r.grant_key, from: "grupo", groupId: r.group_id, profileId: r.profile_id }))
 }
 

@@ -34,6 +34,8 @@ interface Health { now: string; devLogin: boolean; passwordLogin: boolean; draft
 export interface ApiOptions extends Pick<HttpOptions, "fetch" | "base"> {
   /** Reading and event-stream intervals (ms); tests make them long. */
   statusEvery?: number
+  /** SPEC 034: `/status` interval while the event stream is open (a drop of the stream checks at once). */
+  statusEveryStreaming?: number
   syncEvery?: number
   /** `EventSource` constructor (absent in tests). */
   eventSource?: typeof EventSource
@@ -280,16 +282,38 @@ export async function createApiPort(opts: ApiOptions = {}): Promise<DataPort> {
       let pending: ReturnType<typeof setTimeout> | undefined
       const queued = new Set<Domain>()
       const soon = (event: Event) => {
-        noticeDomains((event as MessageEvent<string>).data).forEach(d => queued.add(d))
+        const domains = noticeDomains((event as MessageEvent<string>).data)
+        domains.forEach(d => queued.add(d))
         clearTimeout(pending); pending = setTimeout(() => { refresh([...queued]); queued.clear() }, 300)
+        // SPEC 034: grupos, perfis e pessoas mudam as permissões; o aviso substitui a leitura frequente de /session.
+        if (domains.includes("groups") || domains.includes("people")) void sessionPort.refreshGrants?.()
+      }
+      /**
+       * SPEC 034: com o fluxo de eventos aberto, a queda do servidor chega pelo próprio fluxo (`error`), então
+       * `/status` espaça para 30 s. Sem o fluxo, ou com Parar na fila, continua a cada 5 s.
+       */
+      const nextPoll = () => {
+        if (opts.statusEvery !== undefined) return opts.statusEvery
+        const streaming = source !== undefined && source.readyState === 1
+        return streaming && permits.waiting() === 0 ? opts.statusEveryStreaming ?? 30_000 : 5000
+      }
+      let polling = false
+      const pollNow = () => {
+        if (stopped || polling) return
+        clearTimeout(timer)
+        void poll()
       }
 
       const poll = async () => {
         if (stopped) return
+        polling = true
+        try { await pollOnce() } finally { polling = false }
+        if (!stopped) { clearTimeout(timer); timer = setTimeout(() => void poll(), nextPoll()) }
+      }
+      const pollOnce = async () => {
         if (session.get().status !== "aberta") {
           const error = await readHealth()
           if (!error && session.get().status === "carregando") await readSession()
-          if (!stopped) timer = setTimeout(() => void poll(), opts.statusEvery ?? 5000)
           return
         }
         const st = await http.request<{ now: string; devLogin?: boolean }>({ method: "GET", path: "/status" })
@@ -304,7 +328,6 @@ export async function createApiPort(opts: ApiOptions = {}): Promise<DataPort> {
           patch({ serverDown: true })
         }
         if (session.get().serverDown === false) void permits.flushStops()
-        if (!stopped) timer = setTimeout(() => void poll(), opts.statusEvery ?? 5000)
       }
 
       const tick = setInterval(() => { const n = nowIso(); patch({ now: n, today: dayOf(n, tz) }) }, 1000)
@@ -350,6 +373,8 @@ export async function createApiPort(opts: ApiOptions = {}): Promise<DataPort> {
           source = new ES(http.url("/events"), { withCredentials: true })
           source.addEventListener("ptw", soon)
           source.addEventListener("open", () => refresh(DOMAINS, true))
+          // Fluxo caiu: confere o servidor agora, sem esperar o intervalo longo.
+          source.addEventListener("error", pollNow)
         }
       }
       const offSession = session.subscribe(connect)

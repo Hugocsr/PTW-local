@@ -88,7 +88,8 @@ describe("contexto: toda transação começa por set_context", () => {
     await tick(t.app.ptw, { driftRecordedAt: null })
     await t.app.inject({ method: "POST", url: `${V1}/session/logout`, headers: s.headers })
 
-    expect(t.driver.transactions.length).toBeGreaterThan(10)
+    // A autenticação e a rota dividem a transação (SPEC 034 §3.1): menos transações, todas com set_context primeiro.
+    expect(t.driver.transactions.length).toBeGreaterThan(6)
     for (const [i, tx] of t.driver.transactions.entries()) {
       expect(tx.statements[0]?.text, `transação ${i}`).toMatch(SET_CONTEXT)
       expect(tx.statements[0]?.params[0], `unidade da transação ${i}`).toBe(UNIT)
@@ -570,6 +571,9 @@ describe("sessão", () => {
         return []
       })
       .on(/from ptw\.api_session where/, ([hash]) => (rows.has(String(hash)) ? [rows.get(String(hash))!] : []))
+      // SPEC 034 §3.1: a autenticação lê sessão, conta e grupos numa instrução.
+      .on(/from ptw\.api_session s where/, ([hash]) => (rows.has(String(hash))
+        ? [{ ...rows.get(String(hash))!, account: { login: "ana", enabled: true, account_expires: null, status: "ativo" }, groups: [] }] : []))
       .on(/update ptw\.api_session set ended_at/, ([hash]) => {
         const r = rows.get(String(hash))
         if (!r || r.ended_at) return []

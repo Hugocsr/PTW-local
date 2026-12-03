@@ -188,11 +188,17 @@ function boardWhere(q: Q, person: string, f: Filters): string[] {
   const term = f.q?.trim()
   if (term) {
     const like = (col: string) => `${col} like '%' || ptw.search_text(${q.p(likeEscape(term), "text")}) || '%'`
-    where.push(`(${like("b.search")}
-      or exists (select 1 from ptw.permit_asset pa join ptw.asset a on a.unit_id = pa.unit_id and a.id = pa.asset_id
-                  where pa.unit_id = b.unit_id and pa.permit_id = b.id and ${like("a.search")})
-      or ${like("ptw.search_text(b.template_name)")}
-      or ${like("ptw.search_text(b.location_name)")})`)
+    // SPEC 034 §3.3: os mesmos quatro critérios (escopo e número da PT, ativo, modelo, local), cada um num ramo
+    // que usa índice (trigram de permit.search e asset.search; template_id e location_id da PT), juntados por
+    // UNION. Com OR, o banco varria todas as PTs e avaliava o EXISTS e as funções linha a linha.
+    where.push(`b.id in (
+        select s.id from ptw.permit s where s.unit_id = ptw.current_unit() and ${like("s.search")}
+      union select pa.permit_id from ptw.asset a join ptw.permit_asset pa on pa.unit_id = a.unit_id and pa.asset_id = a.id
+        where a.unit_id = ptw.current_unit() and ${like("a.search")}
+      union select s.id from ptw.template t join ptw.permit s on s.unit_id = t.unit_id and s.template_id = t.id
+        where t.unit_id = ptw.current_unit() and ${like("ptw.search_text(t.name)")}
+      union select s.id from ptw.location l join ptw.permit s on s.unit_id = l.unit_id and s.location_id = l.id
+        where l.unit_id = ptw.current_unit() and ${like("ptw.search_text(l.name)")})`)
   }
   if (f.locationId !== undefined) {
     where.push(`b.location_path <@ (select l.path from ptw.location l where l.unit_id = b.unit_id and l.id = ${q.p(f.locationId, "uuid")})`)
@@ -287,17 +293,26 @@ export async function listBoard(tx: Tx, unit: string, person: string, query: OpQ
   }
   const page = query.page ?? 0
   const pageSize = query.pageSize ?? 50
-  const sql = `select b.id, ${HEADER_JSON} as h, b.state_label, b.released, b.author_name, b.location_name, b.location_path::text as location_path,
-         b.template_name, b.version_number, b.asset_codes${query.answers ? `, ${ANSWERS_JSON} as answers` : ""}, count(*) over () as _total
-    from ptw.v_permit_board b
+  // SPEC 034 §3.2: os ids da página primeiro (só filtro, ordem e LIMIT) e o JSON só para essas linhas; o total
+  // num count(*) à parte, na mesma instrução. Antes, `count(*) over ()` juntava e ordenava todas as linhas do
+  // filtro (com ordenação em disco) só para saber o total.
+  const filter = where.join(" and ")
+  // O filtro de Status da PT (STATUS_IDS_SQL) lê a PT como `p`: as três consultas juntam a PT.
+  const from = `ptw.v_permit_board b join ptw.permit p on p.unit_id = b.unit_id and p.id = b.id`
+  const sql = `with ids as (select array(select b.id from ${from} where ${filter}
+                                order by ${orderOf(query.sort)}
+                                limit ${Math.trunc(pageSize)} offset ${Math.trunc(page) * Math.trunc(pageSize)}) as a)
+  select b.id, ${HEADER_JSON} as h, b.state_label, b.released, b.author_name, b.location_name, b.location_path::text as location_path,
+         b.template_name, b.version_number, b.asset_codes${query.answers ? `, ${ANSWERS_JSON} as answers` : ""},
+         (select count(*) from ${from} where ${filter}) as _total
+    from ids cross join unnest(ids.a) with ordinality as u(id, ord)
+    join ptw.v_permit_board b on b.unit_id = ptw.current_unit() and b.id = u.id
     join ptw.permit p on p.unit_id = b.unit_id and p.id = b.id
-   where ${where.join(" and ")}
-   order by ${orderOf(query.sort)}
-   limit ${Math.trunc(pageSize)} offset ${Math.trunc(page) * Math.trunc(pageSize)}`
+   order by u.ord`
   const rows = await run<BoardDbRow>(tx, sql, q.params)
   let total = rows.length > 0 ? Number(rows[0]!._total) : 0
   if (rows.length === 0 && page > 0) {
-    const c = await run<{ n: number | string }>(tx, `select count(*) as n from ptw.v_permit_board b where ${where.join(" and ")}`, q.params)
+    const c = await run<{ n: number | string }>(tx, `select count(*) as n from ${from} where ${filter}`, q.params)
     total = Number(c[0]?.n ?? 0)
   }
   const next = await nextOf(tx, unit, person, rows.map((r) => r.id))
@@ -361,13 +376,25 @@ export async function countBoard(tx: Tx, unit: string, person: string, query: Op
  * então (a PT, as assinaturas, as respostas, os anexos); `gone` = as mexidas que não estão mais no
  * conjunto. Uma folga de 30 s cobre transações que confirmaram depois do `asOf` anterior.
  */
-export async function listMine(tx: Tx, unit: string, person: string, query: OpQuery<"listMyPermits">): Promise<{ items: PermitDetail[]; gone?: string[]; asOf: string }> {
+export async function listMine(tx: Tx, unit: string, person: string, query: OpQuery<"listMyPermits">): Promise<{ items: PermitDetail[]; gone?: string[]; asOf: string; total?: number; nextPage?: number | null }> {
   const q = new Q()
   const days = query.finishedDays ?? 2
   const mineIds = await run<{ id: string }>(tx, `select m as id from ptw.my_permits(${q.p(unit, "uuid")}, ${q.p(person, "uuid")}, ${q.p(days, "integer")}) m`, q.params)
   const now = await run<{ now: Date }>(tx, `select now() as now`)
   const asOf = iso(now[0]?.now ?? new Date())
   const set = mineIds.map((r) => r.id)
+  if (query.updatedSince === undefined && query.pageSize !== undefined) {
+    // SPEC 034 §3.5: a página das PTs do conjunto que mudaram por último; o detalhe só delas.
+    const size = Math.trunc(query.pageSize), page = Math.trunc(query.page ?? 0)
+    const o = new Q()
+    const ids = set.length === 0 ? [] : await run<{ id: string }>(
+      tx,
+      `select p.id from ptw.permit p where p.unit_id = ptw.current_unit() and p.id = any (${o.uuids(set)})
+        order by p.changed_at desc, p.id limit ${size} offset ${page * size}`,
+      o.params,
+    )
+    return { items: await loadDetails(tx, ids.map((r) => r.id)), asOf, total: set.length, nextPage: (page + 1) * size < set.length ? page + 1 : null }
+  }
   if (query.updatedSince === undefined) return { items: await loadDetails(tx, set), asOf }
 
   const c = new Q()

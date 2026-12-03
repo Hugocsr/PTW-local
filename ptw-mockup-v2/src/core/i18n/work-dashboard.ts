@@ -39,6 +39,9 @@ export const dashboardDict: Dict = {
     "dashboard.seeAllAria": "Ver todas: {title}",
     "dashboard.countUnverifiable": "contagem não verificável",
     "dashboard.showMore": "Mostrar mais {n}",
+    "dashboard.minePartial": "Mostrando {loaded} de {total} PTs da sua área, as que mudaram por último.",
+    "dashboard.mineLoadMore": "Carregar mais",
+    "dashboard.mineLoading": "Carregando…",
     "dashboard.blockPrefix": "Bloqueia: ",
     "dashboard.seeYourRoles": "Ver seus cargos",
 
@@ -92,6 +95,9 @@ export const dashboardDict: Dict = {
     "dashboard.seeAllAria": "See all: {title}",
     "dashboard.countUnverifiable": "count not verifiable",
     "dashboard.showMore": "Show {n} more",
+    "dashboard.minePartial": "Showing {loaded} of {total} permits of your area, the most recently changed.",
+    "dashboard.mineLoadMore": "Load more",
+    "dashboard.mineLoading": "Loading…",
     "dashboard.blockPrefix": "Blocks: ",
     "dashboard.seeYourRoles": "See your roles",
 

@@ -94,8 +94,9 @@ it("keeps context through HTTP authentication and refuses a revoked account", as
     const response = await app.inject({ url: "/api/v1/unit", headers: session.headers })
     expect(response.statusCode).toBe(200)
     const metric = records.find(r => r.requestId === response.headers["x-request-id"])
-    // SPEC 002: +1 na autenticação (permissões dos grupos) e +1 no contexto (ptw.grants).
-    expect(metric).toMatchObject({ transactions: 2, queries: 6, queryFailures: 0 })
+    // SPEC 034 §3.1: autenticação e rota numa transação; contexto e ptw.grants numa instrução.
+    // Consultas: contexto, conta e grupos (sessão em memória), contexto da rota e a consulta da rota.
+    expect(metric).toMatchObject({ transactions: 1, queries: 5, queryFailures: 0 })
     expect(Number(metric!.authMs)).toBeGreaterThan(0)
     people.get(ANA)!.enabled = false
     expect((await app.inject({ url: "/api/v1/unit", headers: session.headers })).statusCode).toBe(401)

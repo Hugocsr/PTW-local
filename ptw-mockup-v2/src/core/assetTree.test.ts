@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Asset, AssetRelation, Location, TypeDef } from "@/registry/types"
-import { selectionPath, selectionCrumbs, childLocations, equipmentChain, equipmentForest, forestIds, levelType, locationChain, locationKind, nextLevel, partOfKindIds, partParents, plantsOf, visibleLocations } from "./assetTree"
+import { selectionPath, selectionCrumbs, childLocations, equipmentChain, equipmentForest, forestIds, levelType, locationChain, locationKind, nextLevel, partOfKindIds, partParents, pickForest, plantsOf, visibleLocations } from "./assetTree"
 import { AREA_FIELDS, attrText, formValues, PLANT_FIELDS, protectionOf, SAP_HIDDEN, sheetFrom, sheetProblems, EQUIPMENT_FIELDS } from "./assetAttrs"
 
 const T = "2026-11-24T09:00:00-03:00"
@@ -116,5 +116,25 @@ describe("ficha (attrs)", () => {
     const dated = [{ key: "d", label: "Data", kind: "date" as const }]
     expect(sheetProblems(dated, { d: "2024-02-30" })).toEqual({ d: "Use uma data válida (AAAA-MM-DD)." })
     expect(sheetProblems(dated, { d: "2024-02-29" })).toEqual({})
+  })
+})
+
+describe("Nova PT: ativos do local em árvore (pickForest)", () => {
+  const parents = partParents(rels, ["kp"])
+  const shape = (ns: ReturnType<typeof pickForest>): unknown => ns.map((n) => [n.asset.id, shape(n.children)])
+  it("filho e neto aparecem sob o pai, a qualquer profundidade", () => {
+    expect(shape(pickForest(assets, parents, () => true, () => true))).toEqual([
+      ["bp201", [["m201", [["rotor", []]]], ["psh", []]]], ["ccm", []],
+    ])
+  })
+  it("pai de tipo não aceito fica só para levar ao filho aceito; folha não aceita sai", () => {
+    const ok = (a: Asset) => a.id === "rotor"
+    expect(shape(pickForest(assets, parents, ok, () => true))).toEqual([["bp201", [["m201", [["rotor", []]]]]]])
+  })
+  it("a busca mantém o caminho até o que casa", () => {
+    expect(shape(pickForest(assets, parents, () => true, (a) => a.name === "Pressostato"))).toEqual([["bp201", [["psh", []]]]])
+  })
+  it("pai fora do que foi lido: o filho vira raiz", () => {
+    expect(shape(pickForest(assets.filter((a) => a.id !== "bp201"), parents, () => true, () => true))).toEqual([["ccm", []], ["m201", [["rotor", []]]], ["psh", []]])
   })
 })

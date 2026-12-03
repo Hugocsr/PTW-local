@@ -169,6 +169,8 @@ export interface PermitPort extends Cell<PermitData> {
    * always there. Resolves with the PT, or null when it does not exist.
    */
   load(idOrNumber: string): Promise<Permit | null>
+  /** SPEC 034: the next page of Minha área's set (`GET /permits/mine?page=`); only in `api`. */
+  loadMoreMine?(): Promise<RuleError | null>
 }
 
 export interface PermitDraft {

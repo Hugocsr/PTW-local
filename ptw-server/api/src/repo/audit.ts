@@ -28,7 +28,9 @@ export async function listEvents(tx: Tx, filters: OpQuery<"listAuditEvents">): P
   if (filters.from) where.push(`e.at >= ${q.p(filters.from, "timestamptz")}`)
   if (filters.to) where.push(`e.at < ${q.p(filters.to, "timestamptz")}`)
   if (filters.q) where.push(`ptw.search_text(concat_ws(' ', e.text, e.permit_number, e.asset_code)) like '%' || ptw.search_text(${q.p(likeEscape(filters.q), "text")}) || '%'`)
-  const count = await run<{ n: string }>(tx, `select count(*) as n from ptw.v_audit e where ${where.join(" and ")}`, q.params)
+  // Sem busca por texto, nenhum filtro usa as colunas juntadas pela visão: a contagem lê a tabela.
+  const source = filters.q ? "ptw.v_audit" : "ptw.audit_event"
+  const count = await run<{ n: string }>(tx, `select count(*) as n from ${source} e where ${where.join(" and ")}`, q.params)
   if (filters.before !== undefined) where.push(`e.seq < ${q.p(filters.before, "bigint")}`)
   const limit = filters.limit ?? 100
   const rows = await run<{ event: Schemas["AuditEvent"] }>(tx,
@@ -55,16 +57,19 @@ export async function facets(tx: Tx, filter: OpQuery<"getAuditFacets">) {
   if (filter.from) where.push(`at >= ${q.p(filter.from, "timestamptz")}`)
   if (filter.to) where.push(`at < ${q.p(filter.to, "timestamptz")}`)
   const w = where.join(" and ")
-  const actors = await run<{ id: string; name: string }>(tx, `select distinct actor_id as id, actor_name as name from ptw.v_audit where ${w} and actor_id is not null order by name, id`, q.params)
-  const areas = await run<{ area: string }>(tx, `select distinct split_part(action, '.', 1) as area from ptw.v_audit where ${w} order by area`, q.params)
-  const head = await tx<{ n: string }[]>`select coalesce(max(seq), 0) as n from ptw.v_audit where unit_id = ptw.current_unit()`
+  // Lê a tabela da trilha; o nome vem só para as pessoas distintas, não para cada evento.
+  const actors = await run<{ id: string; name: string }>(tx,
+    `select a.id, pe.name from (select distinct actor_id as id from ptw.audit_event where ${w} and actor_id is not null) a
+       left join ptw.person pe on pe.unit_id = ptw.current_unit() and pe.id = a.id order by pe.name, a.id`, q.params)
+  const areas = await run<{ area: string }>(tx, `select distinct split_part(action, '.', 1) as area from ptw.audit_event where ${w} order by area`, q.params)
+  const head = await tx<{ n: string }[]>`select coalesce(max(seq), 0) as n from ptw.audit_event where unit_id = ptw.current_unit()`
   return { actors, areas: areas.map(r => r.area), total: Number(head[0]?.n ?? 0) }
 }
 
 export async function chain(tx: Tx): Promise<Schemas["ChainStatus"]> {
-  const head = await tx<{ last_seq: string; hash: string }[]>`select seq as last_seq, hash from ptw.v_audit where unit_id = ptw.current_unit() order by seq desc limit 1`
+  const head = await tx<{ last_seq: string; hash: string }[]>`select seq as last_seq, encode(hash, 'hex') as hash from ptw.audit_event where unit_id = ptw.current_unit() order by seq desc limit 1`
   const verified = await tx<{ at: Date; data: { ok: boolean; upToSeq: number; firstBroken: number | null } }[]>`
-    select at, data from ptw.v_audit where unit_id = ptw.current_unit() and action = 'sistema.verificacao' order by seq desc limit 1`
+    select at, data from ptw.audit_event where unit_id = ptw.current_unit() and action = 'sistema.verificacao' order by seq desc limit 1`
   const anchor = await tx<{ day: string; seq: string }[]>`select day::text, seq from ptw.audit_anchor where unit_id = ptw.current_unit() order by seq desc limit 1`
   const v = verified[0]
   return { headSeq: Number(head[0]?.last_seq ?? 0), headHash: head[0]?.hash ?? "0".repeat(64),

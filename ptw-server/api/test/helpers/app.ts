@@ -88,7 +88,9 @@ export function seedFake(driver: FakeDriver): { people: Map<string, FakePerson> 
   // ptw.idempotency_begin / _finish como o banco faz: a chave só vale se a transação for confirmada.
   const keys = new Map<string, { operation: unknown; hash: unknown; status: unknown; response: unknown }>()
   const pending = new WeakMap<object, Map<string, { operation: unknown; hash: unknown }>>()
-  const person = (tx: { statements: { params: unknown[] }[] }) => String(tx.statements[0]?.params[1])
+  // O contexto que vale é o último set_context (a transação da autenticação segue para a rota: SPEC 034 §3.1).
+  const person = (tx: { statements: { text: string; params: unknown[] }[] }) =>
+    String(tx.statements.filter((x) => /select ptw\.set_context\(/.test(x.text)).at(-1)?.params[1])
   driver
     .on(/from ptw\.idempotency_begin\(/, ([key, operation, hash], _st, tx) => {
       const id = `${person(tx)}:${String(key)}`
