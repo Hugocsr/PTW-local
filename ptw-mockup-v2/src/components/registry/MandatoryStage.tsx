@@ -41,6 +41,7 @@ export function FreeStage({ phase, name, className }: { phase: FreeStagePhase; n
       <InfoTip label={t("fe.freeAria", { name })}>
         <span className="flex flex-col gap-1.5">
           <span className="type-label">{t("fe.freeRole")}</span>
+          <span>{t(`fe.phaseWhy.${phase}`)}</span>
           <span>{t("fe.freeWhy")}</span>
           {phase !== "em_analise" && <span>{t("fe.freeElectrical")}</span>}
           {phase === "ativa" && <span className="type-meta">{t("fe.freeHandBack")}</span>}

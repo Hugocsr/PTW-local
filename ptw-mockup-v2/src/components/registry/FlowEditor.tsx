@@ -202,12 +202,12 @@ export function FlowEditor({ tpl, set }: { tpl: TemplateContent; set: SetTpl }) 
         return (
           <Fragment key={st.id}>
             <li className="relative">
-              <section aria-label={t("fe.stageNamed", { n: i + 1, name: st.name })} className={cn("@container flex flex-col gap-4 rounded-lg p-3 md:p-4", "border bg-card")}>
-                {/* Cabeçalho no modelo das abas: título à esquerda sobre uma linha que vai de ponta a ponta do
-                    card (o -mx quebra o padding; o px devolve o recuo do conteúdo). Igual em todas as etapas. */}
-                <header className="-mx-3 flex min-h-11 flex-wrap items-center gap-2 border-b px-3 pb-3 md:-mx-4 md:px-4">
+              <section aria-label={t("fe.stageNamed", { n: i + 1, name: st.name })} className="@container flex flex-col gap-4">
+                {/* Sem caixa externa na etapa: as caixas são por seção (abaixo). Cabeçalho no modelo das abas:
+                    título à esquerda sobre uma linha de ponta a ponta. Igual em todas as etapas. */}
+                <header className="flex min-h-11 flex-wrap items-center gap-2 border-b pb-3">
                   {/* SPEC 027: every stage's name can change (the rules follow `kind`); a mandatory stage keeps its place. */}
-                  <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} inputClassName="type-title" />
+                  <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} inputClassName="text-[1.25rem] leading-7 font-semibold tracking-[-0.01em]" />
                   {/* On a phone the badge and its ⓘ go under the name, so the name keeps the full width. */}
                   {st.kind && <MandatoryStage kind={st.kind} name={st.name} className="max-sm:w-full" />}
                   {!st.kind && stagePhase(tpl.stages, i) && <FreeStage phase={stagePhase(tpl.stages, i)!} name={st.name} className="max-sm:w-full" />}
