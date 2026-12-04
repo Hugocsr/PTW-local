@@ -71,7 +71,7 @@ dialog#zoom .close{position:absolute;right:12px;top:10px;z-index:1;padding:6px 1
 @media print{.top,.tabs,#q{display:none}.panel{display:block!important;border:0;page-break-after:always}details{open:true}}
 </style></head>
 <body>
-<header class="top"><div class="brand"><span class="logo">PT</span><div><b>PTW · Guia do projeto</b><small>Guia, arquitetura e requisitos · 03/12/2026</small></div></div>
+<header class="top"><div class="brand"><span class="logo">PT</span><div><b>PTW · Guia do projeto</b><small>Guia, arquitetura e requisitos · 04/12/2026</small></div></div>
 <input id="q" type="search" placeholder="Buscar em todo o guia" aria-label="Buscar em todo o guia"></header>
 <nav class="tabs" role="tablist"><a role="tab" href="#inicio" data-tab="inicio">Início</a><a role="tab" href="#acessos" data-tab="acessos">Acessos</a><a role="tab" href="#arquitetura" data-tab="arquitetura">Arquitetura</a><a role="tab" href="#banco" data-tab="banco">Banco de dados</a><a role="tab" href="#workflows" data-tab="workflows">Workflows</a><a role="tab" href="#guia" data-tab="guia">Guia do usuário</a><a role="tab" href="#requisitos" data-tab="requisitos">Requisitos</a><a role="tab" href="#specs" data-tab="specs">Specs e mudanças</a></nav>
 <main><section class="panel" id="p-inicio" data-tab="inicio" hidden>
@@ -79,7 +79,7 @@ dialog#zoom .close{position:absolute;right:12px;top:10px;z-index:1;padding:6px 1
   <p class="eyebrow">PTW · Permissão de Trabalho com interface SGI</p>
   <h1>Guia do projeto</h1>
   <p class="lead">Um só documento para operar, entender e evoluir o sistema: acessos, arquitetura, banco de dados, fluxos, guia de uso, requisitos e o histórico de especificações.</p>
-  <p class="meta">Gerado em 03/12/2026 a partir do repositório (<code>specs/</code>, <code>deploy/releases/</code>, <code>ptw-server/db/schema</code>, <code>openapi.yaml</code>, README, OPERACAO, PRODUCT, DESIGN e AGENTS). Para atualizar, rode <code>python3 docs/tools/build_guia.py</code> conforme o README da pasta <code>docs/</code>.</p>
+  <p class="meta">Gerado em 04/12/2026 a partir do repositório (<code>specs/</code>, <code>deploy/releases/</code>, <code>ptw-server/db/schema</code>, <code>openapi.yaml</code>, README, OPERACAO, PRODUCT, DESIGN e AGENTS). Para atualizar, rode <code>python3 docs/tools/build_guia.py</code> conforme o README da pasta <code>docs/</code>.</p>
 </section>
 <div class="cards">
   <a class="card" href="#acessos"><b>Acessos</b><span>Ambientes, endereços, logins, permissões e variáveis.</span></a>
@@ -88,7 +88,7 @@ dialog#zoom .close{position:absolute;right:12px;top:10px;z-index:1;padding:6px 1
   <a class="card" href="#workflows"><b>Workflows</b><span>Ciclo da PT, etapas, assinatura, login, modelos, delegação.</span></a>
   <a class="card" href="#guia"><b>Guia do usuário</b><span>Passo a passo: cadastros, modelo de PT, criar e conduzir uma PT.</span></a>
   <a class="card" href="#requisitos"><b>Requisitos</b><span>Propósito, princípios, requisitos funcionais e não funcionais, regras.</span></a>
-  <a class="card" href="#specs"><b>Specs e mudanças</b><span>33 specs do produto, 28 da fábrica e 15 publicações.</span></a>
+  <a class="card" href="#specs"><b>Specs e mudanças</b><span>37 specs do produto, 28 da fábrica e 18 publicações.</span></a>
 </div>
 <h2>O sistema em uma página</h2>
 <div class="grid2">
@@ -195,11 +195,11 @@ npm run gen:api                                                    # regenera o 
 <h2>Camadas</h2>
 <div class="grid3">
 <div class="box"><h3>App</h3><p>SPA React. Mostra o que a pessoa pode fazer e pré-confere regras no núcleo (<code>core</code>) para dar a mensagem antes do servidor, mas quem decide é o banco. Rotas por hash (<code>#solicitacoes</code>, <code>#pt/&lt;id&gt;</code>, <code>#modelos</code>…). Responsivo: 390, 768, 1024 e 1440 px.</p></div>
-<div class="box"><h3>API</h3><p>Fastify, sem regra de negócio própria além de sessão e contrato: abre a transação com <code>set_context</code> (unidade, pessoa, grants) e chama as funções do banco. Idempotency-Key em escritas, If-Match em edições, SSE para atualizar abas e aparelhos.</p></div>
+<div class="box"><h3>API</h3><p>Fastify, sem regra de negócio própria além de sessão e contrato: abre a transação com <code>set_context</code> (unidade, pessoa, grants) e chama as funções do banco. Conferência da sessão e trabalho da tela na <b>mesma transação</b> (SPEC 034: 4 idas e voltas ao banco por chamada, antes 11). Idempotency-Key em escritas, If-Match em edições, SSE para atualizar abas e aparelhos.</p></div>
 <div class="box"><h3>Banco</h3><p>Fonte da verdade: estados, assinaturas, elegibilidade, separação de funções, trava de equipamento, completude do formulário e auditoria ficam em funções e gatilhos. RLS isola a unidade. Erros de regra têm códigos <code>PTWnn</code>.</p></div>
 </div>
 <h2>Módulos do app (<code>ptw-mockup-v2</code>)</h2>
-<table><thead><tr><th>Pasta</th><th>Responsabilidade</th></tr></thead><tbody><tr><td><code>src/core</code></td><td>Núcleo de regras puro e testado (estados, assinatura, elegibilidade, formulário, modelos, pacotes, QR, Status da PT, regras do Fluxo). Espelhado na API por <code>sync-shared</code>.</td></tr><tr><td><code>src/components/work</code></td><td>Operação: Dashboard, Solicitações (Quadro), Nova PT, página da PT, assinaturas, parar/retomar, prorrogar, QR.</td></tr><tr><td><code>src/components/registry</code></td><td>Configuração: Ativos, Usuários, Catálogos, Modelos (Escopo, Fluxo, Importar/exportar, Pré-visualização), importação, Grupos, Perfis, Delegações.</td></tr><tr><td><code>src/components/audit</code></td><td>Auditoria: trilha, leitura humana dos eventos, verificação, exportação.</td></tr><tr><td><code>src/components/shell · ui</code></td><td>Menu lateral, cabeçalhos, Status, InfoTip; componentes shadcn/ui no padrão SGI Forces.</td></tr><tr><td><code>src/data</code></td><td>Portas de dados: <code>api</code> (servidor) e <code>memory</code> (demonstração); cache e sincronização por eventos.</td></tr><tr><td><code>src/registry · permit · audit</code></td><td>Tipos e lojas de estado (cadastro, PT, auditoria).</td></tr><tr><td><code>src/demo</code></td><td>Cenários fictícios (celulose, SGI) para demonstração.</td></tr><tr><td><code>src/features/visual-analysis</code></td><td>Verificação visual de painéis (SPEC 020).</td></tr></tbody></table>
+<table><thead><tr><th>Pasta</th><th>Responsabilidade</th></tr></thead><tbody><tr><td><code>src/core</code></td><td>Núcleo de regras puro e testado (estados, assinatura, elegibilidade, formulário, modelos, pacotes, QR, Status da PT, regras do Fluxo). Espelhado na API por <code>sync-shared</code>.</td></tr><tr><td><code>src/components/work</code></td><td>Operação: Dashboard, Solicitações (Quadro), Nova PT, página da PT, assinaturas, parar/retomar, prorrogar, QR.</td></tr><tr><td><code>src/components/registry</code></td><td>Configuração: Ativos, Usuários, Catálogos, Modelos (Etapas com o Escopo como etapa 1, Importar/exportar, Pré-visualização), importação, Grupos, Perfis, Delegações.</td></tr><tr><td><code>src/components/audit</code></td><td>Auditoria: trilha, leitura humana dos eventos, verificação, exportação.</td></tr><tr><td><code>src/components/shell · ui</code></td><td>Menu lateral, cabeçalhos, Status, InfoTip; componentes shadcn/ui no padrão SGI Forces.</td></tr><tr><td><code>src/data</code></td><td>Portas de dados: <code>api</code> (servidor) e <code>memory</code> (demonstração); cache e sincronização por eventos.</td></tr><tr><td><code>src/registry · permit · audit</code></td><td>Tipos e lojas de estado (cadastro, PT, auditoria).</td></tr><tr><td><code>src/demo</code></td><td>Cenários fictícios (celulose, SGI) para demonstração.</td></tr><tr><td><code>src/features/visual-analysis</code></td><td>Verificação visual de painéis (SPEC 020).</td></tr></tbody></table>
 <h2>Módulos da API (<code>ptw-server/api</code>)</h2>
 <table><thead><tr><th>Pasta</th><th>Responsabilidade</th></tr></thead><tbody><tr><td><code>src/routes</code></td><td>Rotas por domínio: sessão, cadastro, modelos, PTs, anexos, auditoria, governança, identidade, análise visual, sistema.</td></tr><tr><td><code>src/repo</code></td><td>Acesso ao banco por domínio (SQL parametrizado, contexto da sessão, If-Match).</td></tr><tr><td><code>src/contract</code></td><td>OpenAPI carregado e validado: entrada e (em teste) resposta conferidas contra o contrato.</td></tr><tr><td><code>src/session</code></td><td>Login LDAP, cookie e CSRF, grants (diretório + Grupos SGI), pessoa da sessão.</td></tr><tr><td><code>src/http</code></td><td>Idempotência, If-Match, request id, eventos (SSE a partir do LISTEN/NOTIFY).</td></tr><tr><td><code>src/storage</code></td><td>Cliente S3 (anexos por SHA-256).</td></tr><tr><td><code>src/vision</code></td><td>Provedores de verificação visual trocáveis, disjuntor e serviço.</td></tr><tr><td><code>src/shared</code></td><td>Cópia do núcleo do app (<code>node scripts/sync-shared.mjs</code>; <code>--check</code> confere).</td></tr></tbody></table>
 <h2>Esquema do banco (<code>ptw-server/db/schema</code>)</h2>
@@ -227,9 +227,20 @@ npm run gen:api                                                    # regenera o 
 <ul>
 <li><b>Trilha de auditoria:</b> toda escrita, recusa, acesso e evento do sistema entra numa cadeia SHA-256 por unidade; tabelas da trilha não aceitam alteração nem exclusão; âncora diária assinada e verificador independente.</li>
 <li><b>Registros só de inclusão:</b> assinaturas (só podem ser anuladas), anexos, revisões, prorrogações, formulário congelado.</li>
-<li><b>Sessão:</b> cookie com hash no banco, CSRF, expiração absoluta e por inatividade, grants congelados na sessão.</li>
+<li><b>Sessão:</b> cookie com hash no banco, CSRF, expiração absoluta e por inatividade, grants congelados na sessão. Conferida a cada requisição, na mesma transação do trabalho (sessão, conta e grupos numa consulta): conta desativada derruba na hora.</li>
 <li><b>Segredos:</b> só em variáveis/segredos do servidor; nunca no Git, no banco ou no navegador.</li>
 </ul>
+<h2>Desempenho (SPEC 034)</h2>
+<table><thead><tr><th>Ponto</th><th>Como funciona</th><th>Ganho medido</th></tr></thead><tbody>
+<tr><td>Transação por requisição</td><td>A autenticação deixa a transação aberta para a rota (<code>requestScope</code> em <code>db.ts</code>); contexto e primeira consulta vão juntos. Fluxo de eventos e envio de arquivo autenticam à parte.</td><td>11 → 4 idas e voltas (~0,45 s a menos por chamada entre regiões, estimado)</td></tr>
+<tr><td>Busca do Quadro</td><td>Ramos com índice juntados por UNION (PT, ativo, modelo, local)</td><td>1,5 s → ~0,1 s (100 mil PTs)</td></tr>
+<tr><td>Quadro</td><td>Página por ids e total à parte</td><td>437 → ~140 ms</td></tr>
+<tr><td>Minha área</td><td>Páginas de 200 (<code>GET /permits/mine?pageSize&amp;page</code>), "Carregar mais"; depois só o que mudou</td><td>9 s e 40 MiB → ~1 s e 0,7 MiB (pior caso)</td></tr>
+<tr><td>Auditoria</td><td>Leituras na tabela da trilha quando não precisam das colunas da visão</td><td>último evento ~90 → ~1 ms</td></tr>
+<tr><td>Modelos</td><td>As sete leituras de uma versão enviadas juntas</td><td>7 esperas → 1</td></tr>
+<tr><td>Índices</td><td><code>permit (unit_id, template_id)</code> e <code>(unit_id, version_id)</code> (script <code>2026-12-03-desempenho.sql</code>)</td><td>PTs de um modelo ~4 ms</td></tr>
+<tr><td>Consultas de fundo do app</td><td><code>/status</code> a cada 30 s com o fluxo de eventos aberto (5 s sem ele ou com Parar na fila); <code>/session</code> a cada 60 s e no aviso de grupos/pessoas</td><td>~1 020 → ~300 chamadas por hora por aba</td></tr>
+</tbody></table>
 <h2>API: 109 operações</h2>
 <p>Contrato em <code>ptw-server/api/openapi.yaml</code>, prefixo <code>/api/v1</code>.</p>
 <input class="filter" data-target="api-table" placeholder="Filtrar operações (ex.: permits, signatures, templates)">
@@ -1146,14 +1157,14 @@ npm run gen:api                                                    # regenera o 
 <ol class='steps'><li><b>Usuário:</b> Acesso › Usuários › novo. O <b>login</b> deve ser o do diretório (AD).</li><li><b>Cargos:</b> dê os cargos com escopo (local e abaixo) e validade; são eles que permitem assinar etapas.</li><li><b>Perfil:</b> Acesso › Perfis de acesso: um conjunto nomeado das permissões Cadastro, Modelos, Auditoria e Exportação.</li><li><b>Grupo:</b> Acesso › Grupos SGI: ligue perfis ao grupo e inclua membros. A pessoa recebe as permissões dos perfis.</li></ol>
 
 <h2 id="g-mod">Criar um modelo de PT</h2>
-<ol class='steps'><li><b>Novo modelo:</b> Configuração › Modelos de PT › <b>Novo modelo</b>. Nasce a versão 1 em rascunho (selo azul ao lado do título); as alterações salvam ao editar. O painel à direita mostra origem, datas, etapas, assinaturas e formulário.</li><li><b>Escopo:</b> escreva a <b>Descrição da versão</b> (o que muda nela) e escolha os tipos de local, de ativo e de trabalho aceitos, o <b>prazo máximo da janela</b> e se a PT <b>reserva o equipamento</b> (“Reservar equipamento para esta PT”: com ela aberta, o equipamento não entra em outra PT).</li><li><b>Fluxo · etapas:</b> as cinco etapas obrigatórias já vêm prontas (renomeáveis, selo “Obrigatória”, ⓘ explica o papel). O trilho no topo mostra “N etapas”; clique numa etapa para editá-la (nome com o lápis). Use o <b>+</b> entre as etapas para criar etapas livres antes da Emissão, entre Emissão e Aceite no campo, ou entre Aceite no campo e Entrega. Cada etapa livre mostra o estado da PT enquanto ela estiver em curso. Remover uma etapa livre abre uma confirmação; as obrigatórias mostram um cadeado.</li><li><b>Fluxo · Preencher:</b> em cada etapa, <b>+ Nova seção</b> e, dentro dela, <b>+ Item</b> (cada item tem “Ver mais”, duplicar e remover): texto, número (unidade, faixa), data, horário, marcação (opções que podem impedir a etapa), verificação (Sim/Não/N.A. ou lista), anexo, documento, pessoa, isolamento, grupo repetível, aviso, verificação visual. Itens podem aparecer só quando outra resposta tiver certo valor.</li><li><b>Fluxo · Assinar:</b> em cada etapa, <b>+ Nova assinatura</b>: o significado (“Emite a PT”), quem assina (um ou vários cargos, ou uma pessoa), quantas assinaturas e se é obrigatória sempre ou <b>só quando</b> uma resposta tiver certo valor. Separações garantem pessoas diferentes.</li><li><b>Status da PT (opcional):</b> rótulos do processo do cliente ao chegar e ao concluir cada etapa (não mudam regras).</li><li><b>Pré-visualização:</b> simule a PT etapa por etapa e veja o que bloqueia.</li><li><b>Ativar:</b> o card à direita mostra <b>Pronta para ativar</b> ou <b>Para ativar, falta:</b> com a lista do que corrigir. Pronta, clique <b>Ativar versão</b>, no topo da página, e confirme no balão. A versão anterior é arquivada; PTs novas usam a ativa. <b>Remover rascunho</b> (contorno vermelho) descarta a versão em rascunho.</li><li><b>Mudar depois:</b> <b>Nova versão</b> copia a atual em rascunho; versões ativas e arquivadas não mudam.</li></ol>
+<ol class='steps'><li><b>Novo modelo:</b> Configuração › Modelos de PT › <b>Novo modelo</b>. Nasce a versão 1 em rascunho (selo azul ao lado do título); as alterações salvam ao editar. O painel à direita mostra origem, datas, etapas, assinaturas e formulário.</li><li><b>Etapas · 1. Escopo:</b> a aba <b>Etapas</b> começa pelo <b>Escopo</b>, etapa 1 fixa (não sai nem se move): escolha os tipos de local, de ativo e de trabalho aceitos, o <b>prazo máximo da janela</b> e se a PT <b>reserva o equipamento</b> (“Reservar equipamento para esta PT”: com ela aberta, o equipamento não entra em outra PT). A <b>Descrição da versão</b> fica no painel da versão, editável no lugar.</li><li><b>Etapas · fluxo:</b> a partir da etapa 2, as cinco etapas obrigatórias já vêm prontas (renomeáveis, selo “Obrigatória”, ⓘ explica o papel). O trilho no topo mostra “N etapas”; clique numa etapa para editá-la (nome com o lápis). Use o <b>+</b> entre as etapas para criar etapas livres antes da Emissão, entre Emissão e Aceite no campo, ou entre Aceite no campo e Entrega. Cada etapa livre mostra o estado da PT enquanto ela estiver em curso. Remover uma etapa livre abre uma confirmação; as obrigatórias mostram um cadeado.</li><li><b>Etapas · Preencher:</b> em cada etapa, <b>+ Nova seção</b> e, dentro dela, <b>+ Item</b> (cada item tem “Ver mais”, duplicar e remover): texto, número (unidade, faixa), data, horário, marcação (opções que podem impedir a etapa), verificação (Sim/Não/N.A. ou lista), anexo, documento, pessoa, isolamento, grupo repetível, aviso, verificação visual. Itens podem aparecer só quando outra resposta tiver certo valor.</li><li><b>Etapas · Assinar:</b> em cada etapa, <b>+ Nova assinatura</b>: o significado (“Emite a PT”), quem assina (um ou vários cargos, ou uma pessoa), quantas assinaturas e se é obrigatória sempre ou <b>só quando</b> uma resposta tiver certo valor. Separações garantem pessoas diferentes.</li><li><b>Status da PT (opcional):</b> rótulos do processo do cliente ao chegar e ao concluir cada etapa (não mudam regras).</li><li><b>Pré-visualização:</b> simule a PT etapa por etapa e veja o que bloqueia.</li><li><b>Ativar:</b> o card à direita mostra <b>Pronta para ativar</b> ou <b>Para ativar, falta:</b> com o que corrigir agrupado por etapa (recolhível); “Ativar versão” leva à etapa da primeira pendência. Pronta, clique <b>Ativar versão</b>, no topo da página, e confirme no balão. A versão anterior é arquivada; PTs novas usam a ativa. <b>Remover rascunho</b> (contorno vermelho) descarta a versão em rascunho.</li><li><b>Mudar depois:</b> <b>Nova versão</b> copia a atual em rascunho; versões ativas e arquivadas não mudam.</li></ol>
 <p class="note">Dica para etapas opcionais por PT: um item de marcação “Etapas desta PT” na Solicitação e, em cada etapa livre, a assinatura “Obrigatória só quando” a opção correspondente estiver marcada.</p>
 
 <h2 id="g-imp">Importar um modelo</h2>
 <ol class='steps'><li><b>Gerar o pacote:</b> use a skill <code>ptw-modelo-de-formulario</code> sobre o formulário da planta; ela gera o JSON <code>ptw.modelo/1</code> com página e trecho de origem.</li><li><b>Importar:</b> Modelos de PT › <b>Importar modelo</b> (arquivo ou texto colado). O app lista tudo e as pendências antes de criar.</li><li><b>Revisar e ativar:</b> a versão nasce “Sugerida pela importação”, em rascunho; revise e ative.</li><li><b>Exportar:</b> a aba <b>Importar/exportar</b> da versão mostra o pacote; Copiar/Baixar pedem motivo e ficam na trilha.</li></ol>
 
 <h2 id="g-pt">Criar uma PT</h2>
-<ol class='steps'><li><b>Nova PT:</b> Operação › Solicitações de PT › <b>Nova PT</b>.</li><li><b>Modelo, local e ativos:</b> escolha o modelo, o local e os ativos na árvore, ou leia o <b>QR Code</b> do equipamento. Se o modelo não aceita aquele tipo de ativo, o app mostra qual ativo foi lido e o motivo.</li><li><b>Serviço e janela:</b> descreva o serviço e informe início e fim (respeitando o prazo máximo do modelo).</li><li><b>Rascunho:</b> a PT nasce em Rascunho e salva sozinha. Na faixa da PT, <b>Editar dados</b> muda modelo, local, ativos, janela e equipe enquanto estiver em rascunho ou devolvida.</li><li><b>Enviar:</b> <b>Preencher e enviar a PT</b>: responda os itens da Solicitação e envie. O envio assina a Solicitação, dá o número e prende o equipamento.</li></ol>
+<ol class='steps'><li><b>Nova PT:</b> Operação › Solicitações de PT › <b>Nova PT</b>.</li><li><b>Modelo, local e ativos:</b> escolha o modelo, o local e os ativos na árvore, ou leia o <b>QR Code</b> do equipamento. A árvore é a mesma da Gestão de Ativos: o equipamento que é parte de outro fica abaixo dele e pode ser escolhido (SPEC 035). Só os tipos aceitos pelo modelo têm caixa; um pai de outro tipo aparece desabilitado para levar ao filho, e uma linha diz quantos ativos do local não aparecem e quais tipos o modelo aceita. Se o modelo não aceita o tipo lido pelo QR, o app mostra qual ativo foi lido e o motivo.</li><li><b>Serviço e janela:</b> descreva o serviço e informe início e fim (respeitando o prazo máximo do modelo).</li><li><b>Rascunho:</b> a PT nasce em Rascunho e salva sozinha. Na faixa da PT, <b>Editar dados</b> muda modelo, local, ativos, janela e equipe enquanto estiver em rascunho ou devolvida.</li><li><b>Enviar:</b> <b>Preencher e enviar a PT</b>: responda os itens da Solicitação e envie. O envio assina a Solicitação, dá o número e prende o equipamento.</li></ol>
 
 <h2 id="g-cond">Conduzir a PT até o encerramento</h2>
 <table><thead><tr><th>Ação</th><th>Quem</th><th>Quando</th></tr></thead><tbody>
@@ -1189,9 +1200,9 @@ npm run gen:api                                                    # regenera o 
 <tr><td>RF03</td><td>Pessoas com login do diretório, cargos com escopo e validade; grupos e perfis de acesso</td><td>Acesso · SPEC 002, 007</td></tr>
 <tr><td>RF04</td><td>Modelos de PT versionados: escopo, etapas, formulário com 13 tipos de item, assinaturas condicionais, separações</td><td>Modelos · SPEC 012, 013, 027, 030</td></tr>
 <tr><td>RF05</td><td>Importação e exportação de modelos no formato <code>ptw.modelo/1</code>, com origem por página e trecho</td><td>Modelos</td></tr>
-<tr><td>RF06</td><td>Criação de PT com seleção de local/ativos em árvore ou por QR Code, rascunho com salvamento automático</td><td>Nova PT · SPEC 014, 015, 017, 018, 019, 028</td></tr>
+<tr><td>RF06</td><td>Criação de PT com seleção de local/ativos em árvore (pai e filhos “parte de”) ou por QR Code, rascunho com salvamento automático</td><td>Nova PT · SPEC 014, 015, 017, 018, 019, 028, 035</td></tr>
 <tr><td>RF07</td><td>Condução da PT por etapas com assinatura, devolução, prorrogação, parada/retomada, entrega e encerramento</td><td>PT · SPEC 008, 023, 029</td></tr>
-<tr><td>RF08</td><td>Dashboard pessoal e lista de solicitações com filtros e Status da PT</td><td>Operação · SPEC 001, 011, 016</td></tr>
+<tr><td>RF08</td><td>Dashboard pessoal (Minha área paginada) e lista de solicitações com filtros e Status da PT</td><td>Operação · SPEC 001, 011, 016, 034</td></tr>
 <tr><td>RF09</td><td>Delegação administrativa nominal, com período e escopo</td><td>Delegações · SPEC 003</td></tr>
 <tr><td>RF10</td><td>Auditoria consultável, verificável e exportável; histórico por PT</td><td>Auditoria</td></tr>
 <tr><td>RF11</td><td>Identidade visual da planta (nome, logotipo, cores) sem mudar as cores de estado</td><td>Identidade</td></tr>
@@ -1207,6 +1218,7 @@ npm run gen:api                                                    # regenera o 
 <tr><td>RNF06</td><td>Interface responsiva (390 a 1440 px), acessível (teclado, leitores de tela), padrão SGI Forces</td></tr>
 <tr><td>RNF07</td><td>Várias instâncias da API sem duplicar o trabalho periódico (SPEC 021); sincronização entre abas por eventos</td></tr>
 <tr><td>RNF08</td><td>Escritas idempotentes e concorrência otimista (If-Match)</td></tr>
+<tr><td>RNF09</td><td>Desempenho: uma transação por requisição, respostas paginadas (Quadro, Minha área), busca indexada e consultas de fundo espaçadas (SPEC 034)</td></tr>
 </tbody></table>
 <h2>Regras de negócio e códigos de recusa</h2>
 <div class="md"><table>
@@ -1389,8 +1401,8 @@ npm run gen:api                                                    # regenera o 
 <input class="filter-specs" placeholder="Buscar nas specs (título e texto)">
 <label><input type="checkbox" class="only-pending"> Só pendentes</label>
 </div>
-<h2>Specs do produto (33)</h2>
-<p>Cada spec traz problema, proposta, critérios de aceite e, quando executada, os resultados. Status: 26 executadas, 1 em execução, 6 pendentes ou propostas.</p>
+<h2>Specs do produto (37)</h2>
+<p>Cada spec traz problema, proposta, critérios de aceite e, quando executada, os resultados. Status: 29 executadas, 1 em execução, 7 pendentes ou propostas.</p>
 <div class="spec-list"><details class="spec" id="s-001-dashboard-md" data-kind="ok"><summary><span class="b b-ok">Executada</span><span class="st">SPEC 001: Dashboard (une &quot;Minha área&quot; e &quot;Desabilitados agora&quot;)</span><small>24/11/2026</small></summary><p class="status">Implementada (aprovada em 24/11/2026 com as propostas da seção 11)</p><div class="md"><h1>SPEC 001: Dashboard (une "Minha área" e "Desabilitados agora")</h1>
 <table>
 <thead>
@@ -9331,10 +9343,1092 @@ type ScanRefusal = &quot;nao_e_ativo&quot; | &quot;nao_encontrado&quot; | &quot;
 <li><strong>Visual:</strong> comparação no modo demo, <code>ptw-sgi</code> × revisão, em 1440 e 390 px: Escopo, Fluxo, versão, PT e Dashboard. A página da PT e o Dashboard não mudam de comportamento.</li>
 <li><strong>Guia do projeto:</strong> atualizado com os textos novos (Reservar equipamento, Nova seção e Nova assinatura, Pronta para ativar).</li>
 <li><strong>SPEC 032:</strong> fechada como resolvida pela revisão.</li>
+</ul>
+<h2>5. Atualização da revisão (03/12/2026, commit <code>d719e77</code>)</h2>
+<p>A branch <code>revisao-ux-ui</code> recebeu mais um commit depois do merge. Ele foi aplicado em cima da <code>ptw-sgi</code> sem conflito, e as decisões da seção 3 seguem valendo (selo "Demonstração" e aviso acima da barra de Parar).</p>
+<ul>
+<li><strong>Menu da conta:</strong></li>
+<li>o botão mostra o nome com o cargo embaixo, a partir de lg;</li>
+<li>o menu abre com um cabeçalho de identidade (avatar, nome, cargo e "Agora na sessão" com a hora) e "Sair" como linha de menu;</li>
+<li><strong>trocar de pessoa</strong> vira um menu no próprio nome, com o cargo de cada pessoa;</li>
+<li>no demo, a troca volta a funcionar em memória.</li>
+<li><strong>Segurança da troca:</strong> a lista só aparece quando a sessão permite trocar sem senha (<code>devLogin</code>). No servidor continua passando por <code>POST /session/dev-login</code>, e o atalho em memória só existe na porta do demo.</li>
+<li><strong>Barras de rolagem:</strong> saem do estilo global (<code>*</code>). A página usa a barra do navegador, e as áreas com rolagem interna usam <code>.scroll-thin</code> ou <code>.scroll-auto-hide</code>.</li>
+<li><strong>Fluxo:</strong></li>
+<li>acabamento do editor de etapas, seções e itens (<code>FlowEditor</code>, <code>FormEditor/*</code>);</li>
+<li>marcação de erros (textos novos em <code>registry-flow</code>);</li>
+<li>ajustes em <code>ModelDetail</code>, <code>ModelSettings</code>, <code>PickList</code> e <code>NumberInput</code>.</li>
+<li><strong>Solicitações de PT:</strong> o cabeçalho ganha a linha "Abra, acompanhe e filtre as permissões de trabalho da planta."</li>
+<li><strong>Breadcrumb:</strong> os links mostram a mãozinha (<code>cursor-pointer</code>).</li>
+</ul>
+<p><strong>Esquema da skill:</strong> o repositório tinha o <code>.claude/skills/ptw-modelo-de-formulario/ptw-modelo.schema.json</code> antigo, porque ele não foi junto no commit da SPEC 033 (daqui não dá para gravar em <code>.claude</code>). Por isso o teste "the schema file in the skill folder is the one in code" falhava. A versão certa vem da própria branch, pelo comando da publicação.</p>
+<p><strong>Verificação:</strong>
+- <code>tsc</code> e <code>eslint</code> limpos;
+- 536 testes passando, com o esquema atualizado;
+- build ok;
+- no modo demo, em 1440 e 390 px, o menu da conta abre e a troca de pessoa funciona (de Ricardo para Aline, 17 pessoas na lista).</p>
+<h2>6. Correção: rótulos sobrepostos em "Ajustes avançados" da verificação visual (03/12/2026)</h2>
+<p><strong>Problema:</strong> no editor do item "Verificação visual" (Modelos › Fluxo), em "Ajustes avançados: o que fazer com cada verificação", os botões "Só informar · Exigir conferência · Impedir se confirmado" passavam por cima uns dos outros. O texto saía do botão: medido, "Impedir se confirmado" tinha 143 px de texto num botão de 134 px.</p>
+<p><strong>Causa:</strong> os botões tinham largura igual (<code>flex-1</code>, base 0) dentro de um grupo que encolhe até o conteúdo (<code>sm:w-fit</code>), com texto sem quebra. O grupo dividia a largura por três sem respeitar o rótulo mais longo.</p>
+<p><strong>Correção</strong> (<code>features/visual-analysis/VisualItemEditor.tsx</code>, também no seletor "Tipo de análise"):
+- <strong>De <code>sm</code> para cima:</strong> cada botão fica do tamanho do seu texto (<code>flex-auto</code>, sem quebra), o que dá 95, 138 e 169 px, sem sobra nem corte.
+- <strong>Abaixo de <code>sm</code>:</strong> colunas iguais, com o texto quebrando dentro do botão (<code>whitespace-normal</code>, <code>h-auto</code>) e todos os botões da linha com a mesma altura (<code>self-stretch</code>). O alvo de toque continua com no mínimo 44 px.</p>
+<p><strong>Verificação:</strong> medido num cenário de teste com o mesmo componente, em 640 e 330 px de largura: nenhum botão com texto maior que a largura. O <code>tsc</code> e o <code>eslint</code> passam limpos, e os 536 testes também.</p></div></details><details class="spec" id="s-034-otimizacoes-de-desempenho-md" data-kind="ok"><summary><span class="b b-ok">Executada</span><span class="st">SPEC 034: Otimizações de desempenho (API, SQL e índices)</span><small>03/12/2026</small></summary><p class="status">Executada (03/12/2026): lotes 1 e 2 (recortes 0b, 1, 2 a 6 e 3.5). Pendentes: 3.4 (contagem &quot;Minhas&quot; do Quadro), 3.9 (medição contínua) e a região Vercel × Supabase (0).</p><div class="md"><h1>SPEC 034: Otimizações de desempenho (API, SQL e índices)</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status</td>
+<td><strong>Executada (03/12/2026)</strong>: lotes 1 e 2 (recortes 0b, 1, 2 a 6 e 3.5). Pendentes: 3.4 (contagem "Minhas" do Quadro), 3.9 (medição contínua) e a região Vercel × Supabase (0).</td>
+</tr>
+<tr>
+<td>Autor</td>
+<td>Claude (Cowork), a pedido de Hugo Silva</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>03/12/2026</td>
+</tr>
+<tr>
+<td>Base</td>
+<td><code>ptw-sgi</code> com as SPECs 030 a 033. Continua o programa <code>fabrica/specs/otimizacao-carregamento</code> (PERF-01 a 08), sem repetir o que já foi feito lá.</td>
+</tr>
+</tbody>
+</table>
+<h2>1. Como foi medido</h2>
+<ul>
+<li><strong>Banco:</strong> PostgreSQL local com o esquema atual, carregado com <code>db/tests/invariants.sql</code> e <code>db/tests/bench.sql</code>: 100 mil PTs (10 mil abertas), 20 mil ativos e 300 mil eventos de auditoria encadeados.</li>
+<li><strong>API:</strong> a API real (Fastify), apontada para esse banco, chamada endpoint por endpoint como a Marina (administradora), com o log do PostgreSQL ligado (<code>log_min_duration_statement = 0</code>). Para cada chamada, medi o tempo total, o número de instruções SQL, o tempo no banco e o tamanho da resposta.</li>
+<li><strong>Planos:</strong> <code>EXPLAIN (ANALYZE, BUFFERS)</code> das consultas lentas, com o mesmo contexto da API (<code>set_context</code>, papel <code>ptw_api</code>), comparadas com a versão proposta.</li>
+<li><strong>Limites:</strong></li>
+<li>medição local, sem rede entre a API e o banco. Na Vercel + Supabase cada ida e volta ao banco custa a latência da rede (seção 3.1);</li>
+<li>o <code>bench.sql</code> não gera assinaturas, respostas nem anexos (seção 3.9).</li>
+</ul>
+<h2>2. Resultado da sondagem (2ª chamada de cada endpoint, ambiente aquecido)</h2>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th style="text-align: right;">Tempo</th>
+<th style="text-align: right;">SQL*</th>
+<th style="text-align: right;">No banco</th>
+<th style="text-align: right;">Resposta</th>
+<th>Observação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/session</code>, <code>/unit</code>, <code>/types</code>, <code>/people</code>…</td>
+<td style="text-align: right;">3–8 ms</td>
+<td style="text-align: right;">13–20</td>
+<td style="text-align: right;">~1 ms</td>
+<td style="text-align: right;">≤ 4 KiB</td>
+<td>Rápido no banco, mas com <strong>11 idas e voltas</strong> (3.1)</td>
+</tr>
+<tr>
+<td><code>/assets</code></td>
+<td style="text-align: right;">14 ms</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">10 ms</td>
+<td style="text-align: right;">16 KiB</td>
+<td>ok</td>
+</tr>
+<tr>
+<td><code>/templates</code></td>
+<td style="text-align: right;">22 ms</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: right;">4 ms</td>
+<td style="text-align: right;">22 KiB</td>
+<td>Filhos da versão em <strong>8 consultas seguidas</strong> (3.6)</td>
+</tr>
+<tr>
+<td><code>/permits</code> (Quadro, todas)</td>
+<td style="text-align: right;"><strong>409 ms</strong></td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">395 ms</td>
+<td style="text-align: right;">63 KiB</td>
+<td><code>count(*) over ()</code> materializa as 100 mil (3.2)</td>
+</tr>
+<tr>
+<td><code>/permits?state=ativa</code></td>
+<td style="text-align: right;">81 ms</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">65 ms</td>
+<td style="text-align: right;">64 KiB</td>
+<td>Mesmo padrão, menor</td>
+</tr>
+<tr>
+<td><code>/permits?q=…</code> (busca)</td>
+<td style="text-align: right;"><strong>1.623 ms</strong></td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">1.618 ms</td>
+<td style="text-align: right;">63 KiB</td>
+<td><code>OR</code> com <code>EXISTS</code> e funções sem índice (3.3)</td>
+</tr>
+<tr>
+<td><code>/permits/counts</code></td>
+<td style="text-align: right;"><strong>928 ms</strong></td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">924 ms</td>
+<td style="text-align: right;">0 KiB</td>
+<td>"Minhas" recalcula <code>my_permits</code> inteiro (3.4)</td>
+</tr>
+<tr>
+<td><code>/permits/mine</code></td>
+<td style="text-align: right;"><strong>9.242 ms</strong></td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">8.634 ms</td>
+<td style="text-align: right;"><strong>40 MiB</strong></td>
+<td>Detalhe completo de cada PT do conjunto (3.5)</td>
+</tr>
+<tr>
+<td><code>/audit/events?limit=50</code></td>
+<td style="text-align: right;">87 ms</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">82 ms</td>
+<td style="text-align: right;">36 KiB</td>
+<td><code>count(*)</code> na visão (3.7)</td>
+</tr>
+<tr>
+<td><code>/audit/facets</code></td>
+<td style="text-align: right;">202 ms</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">198 ms</td>
+<td style="text-align: right;">0 KiB</td>
+<td><code>distinct</code> e <code>max(seq)</code> na visão (3.7)</td>
+</tr>
+<tr>
+<td>Detalhe da PT, histórico, delegações, grupos, perfis, aparência, catálogo</td>
+<td style="text-align: right;">3–6 ms</td>
+<td style="text-align: right;">14–39</td>
+<td style="text-align: right;">≤ 2 ms</td>
+<td style="text-align: right;">≤ 2 KiB</td>
+<td>ok</td>
+</tr>
+</tbody>
+</table>
+<p>* O log conta <code>bind</code> e <code>execute</code> em separado. As idas e voltas reais são cerca de metade, e o mínimo por requisição é 11 (3.1).</p>
+<p>O pior caso de <code>/permits/mine</code> e <code>/permits/counts</code> é da Marina no <code>bench</code>: ela tem cargo para assinar nas 10 mil abertas. Uma pessoa comum tem poucas dezenas, mas o custo cresce com o número de PTs em que a pessoa pode agir.</p>
+<h2>3. Achados e propostas, por impacto</h2>
+<h3>3.1 Toda requisição faz 11 idas e voltas ao banco (o maior ganho na Vercel)</h3>
+<p><strong>O que acontece hoje</strong> (registro do <code>GET /unit</code>):</p>
+<ol>
+<li>Transação de autenticação (<code>session/auth.ts</code>): <code>begin</code> → <code>set_context</code> → leitura da sessão → situação da conta (<code>accountState</code>) → grupos e perfis (<code>person_access_sources</code>) → <code>commit</code>.</li>
+<li>Transação dos dados (<code>db.withContext</code>): <code>begin</code> → <code>set_context</code> → <code>set_config('ptw.grants')</code> → consulta → <code>commit</code>.</li>
+</ol>
+<p><strong>Por que pesa:</strong> localmente, as 11 idas e voltas somam cerca de 1 ms. Mas o diagnóstico de 18/11 registrou a Vercel em <code>iad1</code> e o Supabase em <code>us-west-2</code>. Com cerca de 60–70 ms por ida e volta entre essas regiões, <strong>só a estrutura da requisição custa ~700 ms</strong>, antes de qualquer consulta.</p>
+<p><strong>Tráfego de fundo, por aba aberta, mesmo sem interação</strong> (<code>data/api/index.ts</code> e <code>App.tsx</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Chamada</th>
+<th>Frequência</th>
+<th style="text-align: right;">Por hora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/status</code> (servidor no ar e relógio)</td>
+<td>a cada <strong>5 s</strong></td>
+<td style="text-align: right;">720</td>
+</tr>
+<tr>
+<td><code>/session</code> (atualiza as permissões)</td>
+<td>a cada 20 s</td>
+<td style="text-align: right;">180</td>
+</tr>
+<tr>
+<td>Sincronização completa</td>
+<td>a cada 30 s</td>
+<td style="text-align: right;">120</td>
+</tr>
+</tbody>
+</table>
+<p>Cada uma dessas chamadas paga as 11 idas e voltas. Proposta: com o canal de eventos (SSE) aberto, <code>/status</code> pode ir para 15–30 s, porque a queda da conexão já avisa. Ele também pode ser respondido com uma única instrução, sem a transação de sessão. As permissões podem vir no mesmo canal de eventos em vez do <code>/session</code> periódico. Isso não muda a regra de que, sem servidor, nada é gravado (Parar preservado).</p>
+<p><strong>Proposta:</strong></p>
+<ul>
+<li><strong>A. Uma função de entrada no banco</strong> (<code>ptw.api_enter(unidade, hash_do_cookie, agora, inatividade, …)</code>, <code>security definer</code>): numa só instrução, faz o <code>set_context</code>, lê a sessão, confere prazo, inatividade e situação da conta e devolve as permissões de grupos e perfis. A regra continua a mesma: sessão vencida ou conta indisponível encerra a sessão e grava <code>sessao.expirada</code>, na mesma chamada.</li>
+<li><strong>B. Autenticação e dados na mesma transação</strong>, e <code>ptw.grants</code> gravado dentro de <code>api_enter</code>, sem a instrução separada.</li>
+</ul>
+<p>Resultado: <strong>11 → 4 idas e voltas</strong> (<code>begin</code>, <code>api_enter</code>, consulta, <code>commit</code>). Com o <code>begin</code> enviado junto da primeira instrução (pipeline do driver), seriam 3. Na Vercel isso dá <strong>~450–550 ms a menos em toda chamada</strong>.</p>
+<p><strong>Antes de tudo, confirmar a região (PERF-05):</strong> se a Vercel e o Supabase estiverem em regiões diferentes, colocá-los na mesma região reduz cada ida e volta de ~65 ms para ~2 ms. É a mudança de maior efeito, e não exige código.</p>
+<h3>3.2 Quadro: o total da página custa tanto quanto a página inteira</h3>
+<p><strong>Hoje:</strong> <code>listBoard</code> usa <code>count(*) over ()</code> para o total. Para contar, o PostgreSQL junta e ordena <strong>todas</strong> as linhas do filtro, com ordenação em disco (<code>external merge</code>, ~13 MB), e só depois aplica o <code>LIMIT</code>. Medido: <strong>437 ms</strong> sem filtro de estado.</p>
+<p><strong>Proposta:</strong></p>
+<ol>
+<li><strong>Página:</strong> ids da página primeiro, só com <code>permit</code>, ordem e <code>LIMIT</code>. Depois, as junções e o JSON (<code>HEADER_JSON</code>, nomes, ativos) apenas para essas 50 linhas.</li>
+<li><strong>Total:</strong> um <code>count(*)</code> separado, só no filtro, sem junções nem ordenação.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">Hoje</th>
+<th style="text-align: right;">Proposta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Página "todas"</td>
+<td style="text-align: right;">437 ms</td>
+<td style="text-align: right;">52 ms</td>
+</tr>
+<tr>
+<td>Página "Em andamento"</td>
+<td style="text-align: right;">65 ms</td>
+<td style="text-align: right;">6 ms</td>
+</tr>
+<tr>
+<td>Total de "Em andamento"</td>
+<td style="text-align: right;">junto, no <code>count over</code></td>
+<td style="text-align: right;">9 ms</td>
+</tr>
+</tbody>
+</table>
+<p>O total pode ser omitido quando a página já veio menor que o tamanho pedido.</p>
+<h3>3.3 Busca do Quadro: 1,6 s por causa de um <code>OR</code> que impede os índices</h3>
+<p><strong>Hoje:</strong> o filtro <code>q</code> junta quatro condições com <code>OR</code>: <code>b.search like</code>, <code>EXISTS</code> em ativos, <code>search_text(template_name)</code> e <code>search_text(location_name)</code>. Com o <code>OR</code>, o PostgreSQL varre todas as PTs e, para cada uma, avalia o <code>EXISTS</code> e as funções. O índice trigram de <code>permit.search</code> fica sem uso.</p>
+<p><strong>Proposta:</strong> quatro ramos que usam índice, juntados com <code>UNION</code>:</p>
+<ul>
+<li>PTs pelo trigram de <code>permit.search</code>;</li>
+<li>ativos pelo trigram de <code>asset.search</code> → PTs via <code>permit_asset (unit_id, asset_id)</code>;</li>
+<li>modelos e locais pelo nome (tabelas pequenas) → PTs por <code>template_id</code>/<code>location_id</code>, que têm índice.</li>
+</ul>
+<p>O resultado entra como <code>b.id in (…)</code>. Medido: <strong>1.507 ms → 44 ms</strong>. Ver também o índice de <code>template_id</code> em 3.8.</p>
+<h3>3.4 <code>/permits/counts</code>: o "Minhas" recalcula o conjunto inteiro</h3>
+<p><strong>Hoje:</strong> <code>count(*) filter (where b.id in MINE_IDS)</code> executa <code>my_permits</code> e <code>permit_next_rows</code> sobre todas as PTs da pessoa a cada contagem: <strong>922 ms</strong> no pior caso. O app pede as contagens a cada sincronização.</p>
+<p><strong>Proposta:</strong></p>
+<ul>
+<li><strong>Uma vez só:</strong> contar o "Minhas" num CTE <code>materialized</code>, uma vez, e reaproveitar o resultado de <code>/permits/mine</code> quando a mesma tela já o pediu.</li>
+<li><strong>Função mais leve:</strong> trocar <code>my_permits</code> + <code>permit_next_rows</code> por uma função <code>my_turn_ids(unidade, pessoa)</code> só de ids. Ela usa o mesmo critério de <code>permit_mine</code>, sem montar os rótulos de "quem move".</li>
+</ul>
+<p>Meta: ≤ 50 ms no pior caso do <code>bench</code>.</p>
+<h3>3.5 <code>/permits/mine</code> devolve o detalhe completo de cada PT (40 MiB no pior caso)</h3>
+<p><strong>Hoje:</strong> <code>listMine</code> monta o <code>PermitDetail</code> completo de cada PT do conjunto (assinaturas, respostas, anexos, revisões, prorrogações, ativos com ficha). O conjunto inclui as abertas em que a pessoa pode assinar. No <code>bench</code>, 10 mil PTs viraram 40 MiB em 9 s. O <code>updatedSince</code> ajuda nas sincronizações seguintes, mas não na primeira carga nem no reload.</p>
+<p><strong>Proposta:</strong></p>
+<ul>
+<li><strong>Resumo na lista:</strong> a Minha área recebe o mesmo resumo do Quadro (<code>PermitBoardRow</code>), que é o que os cartões mostram. O detalhe só vem ao abrir a PT, por <code>/permits/{id}</code>, como já acontece na tela da PT.</li>
+<li><strong>Teto por resposta:</strong> paginar ou limitar, por exemplo 200 itens, com "ver todas" levando ao Quadro filtrado por "Minhas".</li>
+<li><strong>Contrato:</strong> é uma mudança de contrato (<code>openapi.yaml</code>) e do app (<code>useMyWork</code>). O app ainda precisa de alguns campos do detalhe para decidir a "vez", como a etapa em curso e quem move, e esses campos já estão no <code>PermitBoardRow</code> (<code>currentStageId</code>, <code>next</code>, <code>mine</code>).</li>
+</ul>
+<h3>3.6 Modelos: filhos da versão em 8 consultas seguidas</h3>
+<p><strong>Hoje:</strong> <code>loadChildren</code> (<code>repo/templates/read.ts</code>) busca etapas, assinaturas, Status da PT, separações e os três tipos de escopo uma consulta depois da outra. Na Vercel isso dá 8 idas e voltas, ~500 ms.</p>
+<p><strong>Proposta:</strong></p>
+<ul>
+<li><strong>Uma consulta:</strong> uma só, com <code>jsonb_agg</code> por versão;</li>
+<li><strong>Ou em paralelo:</strong> disparar as 8 juntas (<code>Promise.all</code>) na mesma transação. O driver as envia em pipeline, numa ida e volta.</li>
+</ul>
+<p>O mesmo vale para <code>loadCadastro</code> (importação e exportação) e para outros lugares com consultas seguidas e independentes.</p>
+<h3>3.7 Auditoria: contagem e filtros leem a visão com junções</h3>
+<p><strong>Hoje:</strong> <code>count(*)</code>, <code>max(seq)</code> e <code>distinct split_part(action, '.', 1)</code> são feitos em <code>ptw.v_audit</code>. Ela junta pessoa, cargo, PT e ativo; o PostgreSQL não elimina essas junções (RLS nas tabelas juntadas) e varre as 300 mil linhas.</p>
+<table>
+<thead>
+<tr>
+<th>Consulta</th>
+<th style="text-align: right;">Na visão</th>
+<th style="text-align: right;">Na tabela</th>
+<th>Proposta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max(seq)</code></td>
+<td style="text-align: right;">137 ms</td>
+<td style="text-align: right;"><strong>0,1 ms</strong> (índice)</td>
+<td>Ler <code>ptw.audit_event</code> ou <code>audit_head</code></td>
+</tr>
+<tr>
+<td><code>count(*)</code> sem filtro</td>
+<td style="text-align: right;">79–130 ms</td>
+<td style="text-align: right;">103 ms</td>
+<td>Usar <code>audit_head</code> (a sequência não tem lacunas, então o total é o último <code>seq</code> menos o marcador de arquivamento)</td>
+</tr>
+<tr>
+<td>Áreas (<code>distinct</code>)</td>
+<td style="text-align: right;">108–157 ms</td>
+<td style="text-align: right;">—</td>
+<td>Lista fixa no código (cadastro, pt, modelo, acesso, sessao, sistema, delegacao…), conferida por teste contra os gatilhos</td>
+</tr>
+</tbody>
+</table>
+<p>Com filtros, a contagem continua necessária, mas na tabela e sem as junções.</p>
+<h3>3.8 Índices</h3>
+<table>
+<thead>
+<tr>
+<th>Índice proposto</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>permit (unit_id, template_id)</code></td>
+<td>Filtro do Quadro por modelo, busca pelo nome do modelo (3.3) e "versão usada por PT" ao remover rascunho. Hoje é varredura de todas as PTs.</td>
+</tr>
+<tr>
+<td><code>permit (unit_id, version_id)</code></td>
+<td>Chave estrangeira sem índice: remover uma versão em rascunho confere as 100 mil PTs.</td>
+</tr>
+<tr>
+<td>Nenhum para a ordem "por estado"</td>
+<td>A ordem usa <code>CASE</code> (posição do estado). Com a página por ids (3.2), a ordenação das abertas custa ~6 ms; não compensa um índice de expressão.</td>
+</tr>
+</tbody>
+</table>
+<p>Também há chaves estrangeiras sem índice em <code>signature (unit_id, slot_id)</code>, <code>signature (unit_id, delegation_id)</code>, <code>permit (hold_by)</code>, <code>permit (resumed_by)</code>, <code>permit_team (role_id)</code>, <code>asset (type_id)</code> e outras. Elas só pesam quando o registro-pai é removido, o que é raro: pessoa e cargo são desativados, não apagados. <strong>Não recomendo criá-las agora</strong>, porque cada índice custa espaço e escrita. A exceção são as duas de <code>permit</code>, acima.</p>
+<h3>3.9 Medição contínua</h3>
+<ul>
+<li><strong>Ampliar o <code>bench.sql</code>:</strong> gerar assinaturas, respostas e anexos para as 100 mil PTs. Sem isso, <code>permit_current_stage</code>, <code>pending_slot</code> e <code>permit_missing</code> não são medidos com volume, e o <code>signature</code> (que vai a milhões de linhas) parece sempre pequeno.</li>
+<li><strong>Ativar <code>pg_stat_statements</code> no Supabase</strong> (já disponível lá) e acompanhar as 20 consultas que mais somam tempo, antes e depois de cada mudança.</li>
+<li><strong>Repetir a sondagem desta spec</strong> depois de cada recorte, com a mesma tabela.</li>
+</ul>
+<h2>4. Ordem recomendada</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>O quê</th>
+<th>Esforço</th>
+<th>Ganho esperado</th>
+<th>Risco</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Confirmar e alinhar a região Vercel × Supabase (PERF-05)</td>
+<td>Configuração</td>
+<td>Maior de todos, em toda chamada</td>
+<td>Baixo</td>
+</tr>
+<tr>
+<td>0b</td>
+<td>Espaçar <code>/status</code> e <code>/session</code> com o SSE aberto (3.1)</td>
+<td>Pequeno (app)</td>
+<td>Menos 80% das chamadas de fundo</td>
+<td>Baixo: a detecção de queda vem do SSE</td>
+</tr>
+<tr>
+<td>1</td>
+<td>3.1: <code>api_enter</code> e uma transação por requisição</td>
+<td>Médio (API + 1 função SQL)</td>
+<td>~450–550 ms por chamada na Vercel</td>
+<td>Médio: mexe na autenticação; precisa dos testes de sessão</td>
+</tr>
+<tr>
+<td>2</td>
+<td>3.3: busca por ramos indexados</td>
+<td>Pequeno</td>
+<td>1,6 s → 44 ms</td>
+<td>Baixo</td>
+</tr>
+<tr>
+<td>3</td>
+<td>3.2: Quadro com página por ids e total separado</td>
+<td>Pequeno</td>
+<td>437 → ~60 ms</td>
+<td>Baixo</td>
+</tr>
+<tr>
+<td>4</td>
+<td>3.7: auditoria na tabela e no <code>audit_head</code></td>
+<td>Pequeno</td>
+<td>~200 ms → &lt; 10 ms</td>
+<td>Baixo</td>
+</tr>
+<tr>
+<td>5</td>
+<td>3.6: consultas em paralelo nos modelos</td>
+<td>Pequeno</td>
+<td>~8 → 1 ida e volta</td>
+<td>Baixo</td>
+</tr>
+<tr>
+<td>6</td>
+<td>3.8: dois índices em <code>permit</code></td>
+<td>Pequeno (script SQL)</td>
+<td>Filtros e remoção de rascunho</td>
+<td>Baixo</td>
+</tr>
+<tr>
+<td>7</td>
+<td>3.4 e 3.5: Minhas e contagens</td>
+<td>Médio (contrato + app)</td>
+<td>9 s / 40 MiB → resumo paginado</td>
+<td>Médio: muda o contrato e o app</td>
+</tr>
+<tr>
+<td>8</td>
+<td>3.9: <code>bench</code> com assinaturas e <code>pg_stat_statements</code></td>
+<td>Pequeno</td>
+<td>Visibilidade</td>
+<td>Nenhum</td>
+</tr>
+</tbody>
+</table>
+<h2>5. O que não muda</h2>
+<ul>
+<li><strong>Regras no banco:</strong> RLS por unidade, regras de PT no banco, auditoria encadeada, sessão conferida a cada requisição e revogação imediata. Nenhum cache de autorização, como exige o programa PERF.</li>
+<li><strong>Contrato:</strong> respostas iguais, exceto em 3.5, que precisa de decisão e de mudança no app.</li>
+</ul>
+<h2>6. Critérios de aceite (por recorte)</h2>
+<ol>
+<li>A mesma sondagem da seção 2 mostra o ganho do recorte, com o mesmo <code>bench</code>.</li>
+<li>A API passa nos testes com banco (272) e o app nos dele (536). Os invariantes do banco continuam passando.</li>
+<li>No Preview, o tempo das chamadas no log da Vercel cai como previsto. O recorte 1 é medido antes e depois, no mesmo deploy de referência.</li>
+</ol>
+<h2>7. Resultados</h2>
+<h3>Lote 1 (03/12/2026): recortes 2 a 6, sem mudança de funcionalidade</h3>
+<p>Executados: 3.3 (busca), 3.2 (Quadro), 3.7 (auditoria), 3.6 (modelos) e 3.8 (índices). As respostas da API são as mesmas.</p>
+<table>
+<thead>
+<tr>
+<th>Recorte</th>
+<th>Antes</th>
+<th>Depois</th>
+<th>Como foi conferido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.3 Busca do Quadro</td>
+<td>1 507 ms</td>
+<td>~105 ms (página de 25, termo "bomba")</td>
+<td>Mesmo número de PTs que a busca antiga para 10 termos (inclusive "a" e "painel", ~100 mil PTs)</td>
+</tr>
+<tr>
+<td>3.2 Quadro, "Todas"</td>
+<td>437 ms</td>
+<td>~75 ms (ids) + ~61 ms (total)</td>
+<td>Teste do contrato ajustado ao SQL novo</td>
+</tr>
+<tr>
+<td>3.7 Auditoria, último evento</td>
+<td>~90 ms</td>
+<td>~1 ms</td>
+<td>Lê <code>ptw.audit_event</code></td>
+</tr>
+<tr>
+<td>3.7 Auditoria, pessoas do filtro</td>
+<td>~5–21 ms</td>
+<td>~2,5 ms</td>
+<td>Nome buscado só para as pessoas distintas</td>
+</tr>
+<tr>
+<td>3.7 Auditoria, contagem sem busca</td>
+<td>~76–128 ms</td>
+<td>~65–96 ms</td>
+<td>Ganho pequeno: a contagem ainda percorre os eventos do período</td>
+</tr>
+<tr>
+<td>3.6 Modelos</td>
+<td>7 consultas seguidas</td>
+<td>7 consultas enviadas juntas</td>
+<td>Mesmo resultado; <code>loadCadastro</code> também junta tipos e listas</td>
+</tr>
+<tr>
+<td>3.8 Índices</td>
+<td>varredura</td>
+<td>~4 ms (PTs de um modelo)</td>
+<td><code>permit_template_ix</code> e <code>permit_version_ix</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Arquivos:</strong> <code>api/src/repo/permits/read.ts</code>, <code>api/src/repo/audit.ts</code>, <code>api/src/repo/templates/read.ts</code>, <code>db/schema/30_pt.sql</code>, <code>deploy/releases/2026-12-03-desempenho.sql</code>, <code>api/test/permits.test.ts</code>.</li>
+<li><strong>Testes:</strong> API com banco 272 aprovados; <code>tsc</code> e <code>eslint</code> limpos; <code>sync-shared --check</code> 43 arquivos iguais; invariantes do banco 714 OK. O script de publicação foi rodado duas vezes no banco de teste (pode ser repetido).</li>
+<li><strong>Auditoria:</strong> a busca por texto continua na visão <code>v_audit</code>, porque usa o número da PT e o código do ativo.</li>
+<li><strong>Próximo:</strong> recorte 1 (<code>api_enter</code>, uma transação por requisição), com os testes de sessão. Os recortes 0b, 3.4 e 3.5 aguardam decisão.</li>
+</ul>
+<h3>Lote 2 (03/12/2026): recortes 1, 0b e 3.5</h3>
+<p><strong>3.1 · Uma transação por requisição.</strong></p>
+<ul>
+<li><strong>Sem função nova no banco:</strong> a proposta previa <code>ptw.api_enter</code>. Ela não foi necessária: a sessão, a situação da conta e as fontes de permissão dos grupos vêm numa única consulta (<code>DbSessionStore.enter</code>), com o <code>set_context</code> enviado junto.</li>
+<li><strong>Transação retida:</strong> a autenticação deixa a transação aberta para a rota (<code>requestScope</code> em <code>db.ts</code>). A primeira <code>withContext</code> da requisição a usa, com o próprio <code>set_context</code> (pessoa, cargo, motivo, <code>ptw.grants</code>). Esse contexto é uma instrução só, enviada junto com a primeira consulta da rota.</li>
+<li><strong>Idas e voltas por requisição:</strong> 11 → 4 (<code>begin</code>; contexto + sessão; contexto + consulta; <code>commit</code>), duas delas com duas instruções enviadas juntas. Medido no banco local: <code>GET /unit</code> com 1 transação e 4 instruções. Com ~65 ms por ida e volta entre regiões, a estimativa é ~450 ms a menos por chamada; confirmar no log de desempenho do Preview.</li>
+<li><strong>Regras mantidas:</strong> a sessão é conferida a cada requisição. Conta desativada derruba a sessão na hora, com <code>sessao.expirada</code> na trilha. Erro na rota desfaz tudo. Repetição por <code>40001</code>/<code>40P01</code>/<code>PTW12</code> abre uma transação nova. A negação gravada usa a transação retida quando a rota não chegou a usá-la.</li>
+<li><strong>Proteções:</strong> fluxo de eventos e envio de arquivo não retêm a transação. A transação retida que ninguém pega em 250 ms é desfeita.</li>
+</ul>
+<p><strong>3.5 · Minha área paginada.</strong> <code>GET /permits/mine?pageSize=&amp;page=</code> devolve as PTs que mudaram por último primeiro, com <code>total</code> e <code>nextPage</code>; sem <code>pageSize</code> o comportamento é o de antes. O app lê páginas de 200 e mostra "Mostrando N de M PTs da sua área · Carregar mais". Depois da primeira leitura, a sincronização segue por <code>updatedSince</code>, sem página.</p>
+<table>
+<thead>
+<tr>
+<th>Pior caso do <code>bench</code> (11 825 PTs no conjunto)</th>
+<th style="text-align: right;">Antes</th>
+<th style="text-align: right;">Depois</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Primeira leitura da Minha área</td>
+<td style="text-align: right;">9 s, 40 MiB</td>
+<td style="text-align: right;">~0,7–1,2 s, 0,67 MiB (200 PTs)</td>
+</tr>
+<tr>
+<td>Cada "Carregar mais"</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">~0,7 s, 0,67 MiB</td>
+</tr>
+</tbody>
+</table>
+<p>O tempo restante é o cálculo do conjunto (<code>my_permits</code>, ~0,8 s nesse caso), feito a cada página. As contagens dos blocos refletem as PTs lidas. O Quadro no segmento "Minhas" continua completo.</p>
+<p><strong>0b · Consultas de fundo.</strong></p>
+<ul>
+<li><strong><code>/status</code>:</strong> a cada 30 s com o fluxo de eventos aberto; continua a cada 5 s sem o fluxo ou com Parar na fila. A queda do fluxo confere o servidor na hora.</li>
+<li><strong><code>/session</code>:</strong> a cada 60 s, em vez de 20 s. O aviso de <code>groups</code>/<code>people</code> no fluxo relê as permissões na hora; o foco e a navegação também.</li>
+<li><strong>Efeito por aba aberta:</strong> <code>/status</code> + <code>/session</code> de 900 para 180 chamadas por hora; com a sincronização de 30 s (inalterada), o total de fundo vai de ~1 020 para ~300.</li>
+</ul>
+<p><strong>Testes:</strong></p>
+<ul>
+<li><strong>API:</strong> 276 aprovados com banco, incluindo <code>session-tx.test.ts</code> (uma transação, escrita com a pessoa da sessão, erro desfaz, conta desativada derruba) e a paginação em <code>permits.test.ts</code>.</li>
+<li><strong>App:</strong> 538 aprovados, incluindo <code>mine-paging.test.ts</code> (páginas, delta sem página, intervalo de <code>/status</code>, queda do fluxo, aviso de grupos).</li>
+<li><strong>Verificações:</strong> <code>tsc</code>, <code>eslint</code>, <code>vite build</code>, <code>sync-shared --check</code> (43).</li>
+<li><strong>Banco:</strong> este lote não muda o banco.</li>
+</ul>
+<p><strong>Fica para depois (3.4):</strong> a contagem "Minhas" do Quadro (<code>/permits/counts</code>, ~0,9 s no pior caso).</p></div></details><details class="spec" id="s-035-nova-pt-ativos-em-arvore-md" data-kind="ok"><summary><span class="b b-ok">Executada</span><span class="st">SPEC 035: Nova PT com os ativos do local em árvore</span><small>03/12/2026</small></summary><p class="status">Executada (03/12/2026)</p><div class="md"><h1>SPEC 035: Nova PT com os ativos do local em árvore</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status</td>
+<td><strong>Executada (03/12/2026)</strong></td>
+</tr>
+<tr>
+<td>Autor</td>
+<td>Claude (Cowork), a pedido de Hugo Silva</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>03/12/2026</td>
+</tr>
+<tr>
+<td>Base</td>
+<td><code>ptw-sgi</code> com as SPECs 030 a 034</td>
+</tr>
+<tr>
+<td>Banco e API</td>
+<td>Sem mudança</td>
+</tr>
+</tbody>
+</table>
+<h2>1. Problema</h2>
+<p>Na Nova PT, o campo <strong>Ativos</strong> mostrava uma lista plana com os 25 primeiros ativos do local, já filtrados pelos tipos de ativo que o modelo aceita. No Preview, com o modelo "Inspeção detalhada painéis BT CM4" e o local Showroom, só apareciam dois painéis. Os equipamentos que, em Ativos, ficam aninhados sob o "Painel de Baixa Tensão CM4" não apareciam: disjuntores, interruptor, inversor, multimedidor e relé. A impressão era que filho de outro ativo não podia ser escolhido.</p>
+<p>Houve dois motivos:</p>
+<ol>
+<li><strong>Tipo não aceito (a causa do sumiço):</strong> o modelo só aceita os tipos de ativo marcados nele (SPEC 017). Os tipos dos filhos não estavam na lista, e a tela os escondia sem dizer por quê. O "Ar Condicionado MGE AIR", que não é filho de ninguém, também sumia pelo mesmo motivo.</li>
+<li><strong>Lista plana:</strong> mesmo com o tipo aceito, a hierarquia "é parte de" não aparecia. A pessoa não via o pai e os filhos como na Gestão de Ativos, e a lista parava nos 25 primeiros.</li>
+</ol>
+<h2>2. Decisões</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Decisão</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>Ativos do local em árvore, com a mesma forma da Gestão de Ativos: o equipamento que "é parte de" outro fica abaixo dele, em qualquer profundidade</td>
+<td>Pedido do usuário; a mesma leitura do cadastro em toda a aplicação</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>Pai e filho podem ser escolhidos, cada um pela sua caixa</td>
+<td>A trava de equipamento já considera "é parte de" (<code>core/equipmentLock</code>); escolher o filho não exige o pai</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>A regra de tipos do modelo continua valendo: só tipos aceitos e ativos têm caixa ativa</td>
+<td>É uma trava de segurança do modelo (SPEC 017); afrouxar fica para decisão do dono do produto</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>Um pai de tipo não aceito aparece <strong>desabilitado</strong>, com "tipo não aceito pelo modelo", quando leva a um filho aceito. Folha não aceita sai da lista.</td>
+<td>Mantém o caminho visível sem encher a lista do que não pode ser escolhido</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>Abaixo da árvore, uma linha diz quantos ativos do local não aparecem e quais tipos o modelo aceita</td>
+<td>Quem cria a PT entende o sumiço e sabe onde ajustar (tipos aceitos do modelo)</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>A árvore lê até 1 000 ativos do local (<code>useLocationAssets</code>, a mesma leitura da Gestão de Ativos) e a busca filtra no app, mantendo o caminho até o que casa</td>
+<td>Fim do corte em 25 sem mudar a API</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>O pai que está fora do que foi lido, por exemplo em outro local, não aparece; o filho vira raiz</td>
+<td>Não inventa pai que não é do local escolhido</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Implementação</h2>
+<ul>
+<li><strong><code>core/assetTree.ts</code>:</strong> função pura <code>pickForest(itens, pais, ok, busca)</code> que monta a floresta: raízes são os ativos cujo pai não está entre os lidos, os filhos vêm de "é parte de", não há laço e a ordem é por nome.</li>
+<li><strong><code>components/work/AssetTreePicker.tsx</code></strong> (novo): árvore com seta para abrir e recolher, recuo por nível, caixa por ativo, ícone do tipo e motivo quando desabilitado. Abre sozinha o caminho até os ativos já escolhidos e, durante a busca, tudo o que ficou.</li>
+<li><strong><code>components/work/NewPermitView.tsx</code>:</strong> troca a lista plana (<code>useAssetPage</code>, 25 itens) pela árvore. O QR Code e a lista dos escolhidos ficam como estavam.</li>
+<li><strong>Acessibilidade:</strong> <code>role="tree"</code>/<code>treeitem</code>/<code>group</code>, <code>aria-expanded</code>, <code>aria-selected</code> e <code>aria-describedby</code> para o motivo; botão de abrir com nome ("Expandir CÓDIGO"); alvos de 44 px no celular.</li>
+</ul>
+<h2>4. Critérios de aceite</h2>
+<ol>
+<li>Num local com pai e filhos de tipos aceitos, a árvore mostra o pai e, ao abrir, os filhos; pai e filho podem ser marcados.</li>
+<li>Com o pai de tipo não aceito e o filho aceito, o pai aparece desabilitado com o motivo, e o filho pode ser marcado.</li>
+<li>Folha de tipo não aceito não aparece; a linha de rodapé informa a quantidade e os tipos aceitos.</li>
+<li>A busca mantém o caminho até o ativo que casa.</li>
+<li>Sem mudança no banco, na API nem na trava de equipamento.</li>
+</ol>
+<h2>5. Resultados (03/12/2026)</h2>
+<ul>
+<li><strong>Testes:</strong> os testes do app passam (542), incluindo quatro novos em <code>core/assetTree.test.ts</code>: filho e neto sob o pai, pai não aceito só como caminho, busca com caminho e pai fora do que foi lido. <code>tsc</code>, <code>eslint</code> e build passam.</li>
+<li><strong>Demonstração:</strong> em "Base do digestor e bombas de circulação", o modelo "PT geral" mostra "DG-01 · Digestor contínuo" com as duas bombas de circulação abaixo dele, todas selecionáveis. O mesmo vale com o modelo "Trabalho a quente".</li>
+<li><strong>Preview, para o modelo "Inspeção detalhada painéis BT CM4":</strong> os disjuntores e demais filhos passam a aparecer quando os tipos deles forem incluídos nos tipos de ativo aceitos do modelo, numa nova versão. Até lá, aparecem contados na linha de rodapé.</li>
+</ul>
+<h2>6. Fora do escopo</h2>
+<ul>
+<li><strong>Filho de ativo aceito escolhível qualquer que seja o tipo:</strong> tornar escolhível o filho de um ativo aceito, mesmo de tipo não aceito, afrouxa a trava por tipo. Fica para decisão.</li>
+<li><strong>Locais com mais de 1 000 ativos:</strong> a árvore mostra os 1 000 primeiros. A busca por QR Code continua achando qualquer um.</li>
+</ul></div></details><details class="spec" id="s-036-multi-idioma-ingles-md" data-kind="pending"><summary><span class="b b-pending">Pendente</span><span class="st">SPEC 036: Multi-idioma, começando pelo inglês</span><small>04/12/2026</small></summary><p class="status">Proposta (04/12/2026): análise feita, nada implementado; aguarda as decisões do §9</p><div class="md"><h1>SPEC 036: Multi-idioma, começando pelo inglês</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status</td>
+<td><strong>Proposta (04/12/2026)</strong>: análise feita, nada implementado; aguarda as decisões do §9</td>
+</tr>
+<tr>
+<td>Autor</td>
+<td>Claude (Cowork), a pedido de Hugo Silva</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>04/12/2026</td>
+</tr>
+<tr>
+<td>Base</td>
+<td><code>ptw-sgi</code> com as SPECs 030 a 035. Continua a decisão 1 da SPEC 022 (seletor de idioma escondido até a tradução cobrir tudo).</td>
+</tr>
+<tr>
+<td>Banco e API</td>
+<td>Mudança pequena e aditiva (fase 3): chave de mensagem nos erros; nada muda em dados gravados</td>
+</tr>
+</tbody>
+</table>
+<h2>1. Resposta curta</h2>
+<p>O app <strong>já tem a base de idiomas</strong>, e ela foi bem desenhada. Foi trazida pela revisão de UI/UX (SPEC 022):</p>
+<ul>
+<li><strong>Dicionário por área:</strong> <code>core/i18n/*.ts</code>, com 1 421 chaves em pt e as mesmas 1 421 em en (o teste de paridade já existe).</li>
+<li><strong>Tradução embutida:</strong> <code>useT()</code> e <code>translate()</code> usam o pt como reserva e funcionam sem rede.</li>
+<li><strong>Seletor pronto:</strong> o seletor de idioma existe, escondido por <code>LANGUAGE_SWITCH = false</code>.</li>
+</ul>
+<p>O que falta não é arquitetura nova, é <strong>cobertura</strong>. Os textos que ainda não passam pelo dicionário são:</p>
+<ul>
+<li><strong>Telas:</strong> cerca de 800 textos fixos em 92 telas. Só 47 dos 165 componentes usam <code>useT</code>.</li>
+<li><strong>Núcleo de regras:</strong> cerca de 790 mensagens em <code>core/</code> (regras, importação de modelo, assinaturas), parte delas compartilhada com a API.</li>
+<li><strong>Servidor:</strong> 181 mensagens de recusa no banco (<code>raise exception</code>) e cerca de 40 na API, todas em português.</li>
+<li><strong>Trilha de auditoria:</strong> o texto de cada evento é gravado em português e entra no hash da cadeia, então não pode ser traduzido no registro.</li>
+<li><strong>Folha impressa e verificação visual.</strong></li>
+</ul>
+<p>O caminho de menor impacto:</p>
+<ol>
+<li><strong>Não trocar a biblioteca</strong> (nada de i18next agora). Manter <code>core/i18n</code> e estendê-lo com duas peças pequenas: um <strong>glossário de termos</strong> (§3) e <strong>mensagens com chave e parâmetros</strong> (§4).</li>
+<li><strong>Traduzir na exibição, nunca no dado.</strong> O que está gravado continua como está: número da PT, texto da trilha, conteúdo dos modelos e cadastros. O app traduz só a moldura e as mensagens do sistema.</li>
+<li><strong>Ir por fases, com o seletor escondido</strong> até a última fase. Cada fase é publicável sozinha e não muda nada para quem usa em português.</li>
+</ol>
+<h2>2. O que já existe e o que falta</h2>
+<table>
+<thead>
+<tr>
+<th>Camada</th>
+<th>Hoje</th>
+<th>Falta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Infraestrutura (app)</td>
+<td><code>core/i18n</code> com tipos <code>pt</code>/<code>en</code>, <code>translate</code> com <code>{param}</code>, <code>LanguageProvider</code>, <code>useT</code>, <code>LOCALE</code>, teste de paridade, seletor atrás de <code>LANGUAGE_SWITCH</code></td>
+<td>Glossário (§3), mensagem com chave (§4), formatação de data por idioma (§6)</td>
+</tr>
+<tr>
+<td>Dicionário</td>
+<td>1 421 chaves nas duas línguas</td>
+<td>Uso inconsistente de "permit" e "PTW" no inglês; 13 chaves com o inglês igual ao pt; "PTW" usado como nome do produto em pt (<code>us.pageMeta</code>)</td>
+</tr>
+<tr>
+<td>Telas (<code>components</code>, <code>features</code>, <code>App.tsx</code>)</td>
+<td>47 de 165 componentes com <code>useT</code></td>
+<td>~800 textos fixos em 92 arquivos. Os maiores: Auditoria, Hierarquia, página da PT, editor de formulário, Ativos, Importação, Nova PT</td>
+</tr>
+<tr>
+<td>Núcleo (<code>core</code>, <code>permit</code>, <code>registry</code>)</td>
+<td>Mensagens em pt dentro das regras</td>
+<td>~790 textos em 51 arquivos. Parte vai para a API pelo <code>sync-shared</code></td>
+</tr>
+<tr>
+<td>Banco</td>
+<td>181 <code>raise exception</code> com código <code>PTWnn</code> e mensagem em pt</td>
+<td>Chave da mensagem e parâmetros (§4)</td>
+</tr>
+<tr>
+<td>API</td>
+<td>Erros <code>PTAnn</code> e <code>PTWnn</code> com mensagem em pt</td>
+<td>Repassar a chave e os parâmetros no corpo do erro</td>
+</tr>
+<tr>
+<td>Trilha</td>
+<td>Texto do evento em pt, dentro do hash</td>
+<td>Exibir pela ação e pelos dados do evento (§5)</td>
+</tr>
+<tr>
+<td>Dados do cliente</td>
+<td>Nomes de modelos, itens de formulário, catálogos, locais, ativos</td>
+<td><strong>Não se traduz</strong> (§7)</td>
+</tr>
+</tbody>
+</table>
+<h2>3. PT em português, PTW em inglês: a abordagem</h2>
+<p><strong>O termo.</strong> Em inglês, o nome consagrado é <strong>Permit to Work</strong>, sigla <strong>PTW</strong>. A forma "permission to work" não é a usada na indústria. Nos textos, a convenção é:</p>
+<ul>
+<li><strong>Siglas e rótulos curtos</strong> (títulos, botões, colunas, selos): "PTW", "New PTW", "PTW templates".</li>
+<li><strong>Frases:</strong> "permit", como em "The permit is active" ou "This permit has no assets". Repetir a sigla em toda frase deixa o texto pesado, e é assim que os sistemas de PTW em inglês escrevem.</li>
+</ul>
+<p><strong>Como implementar sem espalhar a decisão por 1 400 textos: glossário com marcadores.</strong></p>
+<ul>
+<li><strong>Um arquivo de termos:</strong> <code>core/i18n/glossary.ts</code>, com uma entrada por idioma para cada termo do domínio:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Marcador</th>
+<th>pt</th>
+<th>en</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{@pt}</code></td>
+<td>PT</td>
+<td>PTW</td>
+</tr>
+<tr>
+<td><code>{@pts}</code></td>
+<td>PTs</td>
+<td>PTWs</td>
+</tr>
+<tr>
+<td><code>{@permit}</code></td>
+<td>PT</td>
+<td>permit</td>
+</tr>
+<tr>
+<td><code>{@permits}</code></td>
+<td>PTs</td>
+<td>permits</td>
+</tr>
+<tr>
+<td><code>{@ptLong}</code></td>
+<td>Permissão de Trabalho</td>
+<td>Permit to Work</td>
+</tr>
+<tr>
+<td><code>{@product}</code></td>
+<td>PermitOne</td>
+<td>PermitOne</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Textos com marcador:</strong> o dicionário usa o marcador no lugar da sigla, por exemplo <code>"Nova {@pt}"</code> / <code>"New {@pt}"</code> e <code>"A {@permit} está ativa"</code> / <code>"The {@permit} is active"</code>. O <code>translate()</code> resolve os marcadores depois dos parâmetros.</li>
+<li><strong>Por que assim:</strong>
+  1. A decisão "PTW ou permit" fica num lugar só. Se o cliente preferir "Work Permit", muda uma linha.
+  2. O mesmo mecanismo permite, depois, que cada planta troque o termo, por exemplo "PET" ou "APR" (fora do escopo, §10).
+  3. Em português nada muda para quem usa: <code>{@pt}</code> vira "PT". A concordância ("a PT", "emitida") continua escrita no texto pt, porque o termo é fixo por idioma.</li>
+<li><strong>Teste de proteção:</strong></li>
+<li>nenhum texto en contém "PT" ou "PTs" soltos;</li>
+<li>nenhum texto pt usa "PTW" como nome do produto (deve ser <code>{@product}</code>);</li>
+<li>nenhum marcador fica sem resolver.</li>
+</ul>
+<p><strong>O que não muda com o idioma:</strong></p>
+<ul>
+<li><strong>Número da PT</strong> (<code>PT-UN01-2026-00001</code>): é um identificador gravado, impresso e citado em documentos e na trilha. Fica igual nos dois idiomas, como um número de nota fiscal (decisão 2, §9).</li>
+<li><strong>Códigos de regra <code>PTWnn</code>:</strong> já são neutros.</li>
+<li><strong>Nome do produto:</strong> PermitOne.</li>
+</ul>
+<h2>4. Mensagens com chave e parâmetros (núcleo, API e banco)</h2>
+<p>Hoje uma recusa chega assim: <code>{ code: "PTW14", message: "Campo obrigatório sem resposta: Isolamento" }</code>. Traduzir só pelo código não basta, porque o <code>PTW14</code> é usado em 38 lugares com textos diferentes. A mudança é aditiva:</p>
+<ul>
+<li><strong>Banco:</strong> cada <code>raise exception</code> ganha a chave da mensagem e os parâmetros no <code>hint</code>, em JSON: <code>using errcode = 'PTW14', hint = '{"key":"rule.answerMissing","params":{"item":"Isolamento"}}'</code>. A mensagem em pt continua no <code>message</code>, para logs, scripts e o SQL Editor.</li>
+<li><strong>API:</strong></li>
+<li><code>dbError.ts</code> lê o <code>hint</code> e devolve <code>key</code> e <code>params</code> no corpo do erro, ao lado de <code>message</code>. O contrato <code>Error</code> ganha <code>key</code> e <code>params</code> opcionais.</li>
+<li>Os erros <code>PTAnn</code> da própria API ganham chave do mesmo jeito.</li>
+<li><strong>Núcleo compartilhado (<code>core</code>):</strong> o <code>RuleError</code> ganha <code>key</code> e <code>params</code> opcionais. As regras passam a devolver chave e parâmetros, sem apagar a mensagem pt de uma vez: arquivo por arquivo, com <code>sync-shared</code>.</li>
+<li><strong>App:</strong></li>
+<li><code>toastFor</code> e as telas de erro mostram <code>t(key, params)</code> quando há chave.</li>
+<li>Sem chave, mostram a <code>message</code>, como hoje. Uma mensagem esquecida aparece em português, nunca quebra.</li>
+<li><strong>Parâmetros que são dados do cliente</strong> (nome do item, do ativo, do local) entram como estão, sem tradução.</li>
+</ul>
+<h2>5. Trilha de auditoria</h2>
+<ul>
+<li><strong>O registro não muda.</strong> O <code>text</code> gravado fica em pt e continua no hash, e a exportação e o verificador continuam iguais (requisito legal).</li>
+<li><strong>Exibição:</strong> a tela de Auditoria e o Histórico da PT mostram <code>t("audit.action.&lt;ação&gt;", dados)</code> quando a ação tem chave, e o texto gravado quando não tem. Isso cobre as cerca de 120 ações conhecidas.</li>
+<li><strong>Detalhe do evento:</strong> sempre mostra também o texto original gravado ("Texto registrado"), para não haver dúvida sobre o que foi assinado na cadeia.</li>
+</ul>
+<h2>6. Datas, números e layout</h2>
+<ul>
+<li><strong>Datas:</strong> hoje a exibição é dd/mm. Em inglês, mês e dia trocados (<code>04/12</code> lido como 12 de abril) são um risco real numa PT de segurança. Proposta: formato sem ambiguidade nos dois idiomas, com o mês por extenso abreviado ("04 Dec 2026, 14:30" / "04 dez 2026, 14:30"), ou manter dd/mm também em inglês (decisão 5). O fuso continua o da unidade.</li>
+<li><strong>Números:</strong> <code>Intl.NumberFormat(LOCALE[lang])</code>.</li>
+<li><strong>Layout:</strong> o inglês costuma ser mais curto que o pt, mas rótulos técnicos podem crescer. A conferência visual é feita nas quatro larguras (390, 768, 1024 e 1440 px) com o idioma em inglês.</li>
+</ul>
+<h2>7. O que não se traduz</h2>
+<ul>
+<li><strong>Conteúdo do cliente:</strong> nomes de modelos, etapas, itens e opções de formulário; catálogos (tipos, cargos, Status da PT); locais e ativos; nomes de grupos e perfis. São dados que a planta escreve. Uma planta com equipes de outra língua escreve os próprios modelos nessa língua.</li>
+<li><strong>Formulário congelado da PT e respostas:</strong> é o que foi assinado.</li>
+<li><strong>Pacote <code>ptw.modelo/1</code>:</strong> continua no idioma em que foi escrito.</li>
+<li><strong>Dados de demonstração:</strong> ficam em pt na primeira entrega. Uma demonstração em inglês é uma tarefa à parte.</li>
+</ul>
+<h2>8. Plano por fases</h2>
+<p>Em todas as fases o seletor continua escondido, e quem usa em pt não vê diferença.</p>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>O quê</th>
+<th>Tamanho</th>
+<th>Muda banco/API?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Glossário e marcadores (§3); trocar "PTW" de produto por <code>{@product}</code>; uniformizar o inglês (PTW em rótulos, permit em frases); corrigir as 13 chaves en iguais ao pt; formatação de data por idioma; testes de glossário e de "en sem pt"</td>
+<td>Pequeno</td>
+<td>Não</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Telas: levar os ~800 textos fixos para o dicionário, área por área (Operação, depois Configuração, Acesso e Governança), com uma regra de lint contra texto fixo em JSX, ligada pasta a pasta</td>
+<td>Grande, mecânico</td>
+<td>Não</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Núcleo: <code>RuleError</code> com <code>key</code>/<code>params</code>; regras do app e do núcleo compartilhado (~790 textos), arquivo por arquivo, com <code>sync-shared</code></td>
+<td>Médio a grande</td>
+<td>Não (só a cópia do núcleo)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Servidor: chave no <code>hint</code> dos 181 <code>raise exception</code>; API repassa <code>key</code>/<code>params</code>; contrato <code>Error</code></td>
+<td>Médio</td>
+<td>Sim, aditivo: funções do banco (script de publicação) e OpenAPI</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Auditoria por ação (§5); folha impressa; verificação visual; assistente de importação</td>
+<td>Médio</td>
+<td>Não</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Ligar o seletor (<code>LANGUAGE_SWITCH = true</code>); idioma padrão por unidade (decisão 3); conferência visual em inglês nas quatro larguras; release</td>
+<td>Pequeno</td>
+<td>Talvez (decisão 3)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ordem e entrega:</strong> as fases 0 a 2 são só app e podem ir em vários PRs pequenos. A fase 3 tem script de banco, como as outras publicações. Uma fase parada no meio não estraga nada: o que não tem tradução aparece em português.</p>
+<h2>9. Pontos a decidir</h2>
+<ol>
+<li><strong>Termo em inglês.</strong>
+   - (A) "PTW" em siglas e rótulos curtos, "permit" nas frases (recomendado).
+   - (B) "PTW" em todo lugar.
+   - (C) "Permit" em todo lugar.
+   - (D) "Work Permit" / "WP".</li>
+<li><strong>Número da PT</strong> (<code>PT-UN01-2026-00001</code>).
+   - (A) Igual nos dois idiomas, porque é identificador (recomendado).
+   - (B) Exibir com "PTW-" no inglês e gravar "PT-". Isso confunde busca, impressão e trilha.</li>
+<li><strong>Onde fica o idioma escolhido.</strong>
+   - (A) Por navegador, como hoje, com padrão da unidade (<code>unit.locale</code>, script aditivo) (recomendado).
+   - (B) Só por navegador.
+   - (C) Por pessoa, gravado no cadastro: segue a pessoa em qualquer aparelho, mas exige mais mudança.</li>
+<li><strong>Idioma da folha impressa.</strong>
+   - (A) O padrão da unidade, porque é documento da planta (recomendado).
+   - (B) O de quem imprime.</li>
+<li><strong>Formato de data em inglês.</strong>
+   - (A) Sem ambiguidade, "04 Dec 2026, 14:30", nos dois idiomas (recomendado).
+   - (B) dd/mm/aaaa também em inglês.
+   - (C) Padrão americano (mm/dd).</li>
+<li><strong>Mensagens do servidor.</strong>
+   - (A) Chave e parâmetros no <code>hint</code> do banco, repassados pela API (recomendado).
+   - (B) Só mapear pelo código no app, aceitando mensagens genéricas em inglês para os códigos usados em vários lugares.</li>
+</ol>
+<h2>10. Fora do escopo</h2>
+<ul>
+<li><strong>Outros idiomas</strong> (espanhol etc.): a estrutura comporta, mas cada um é uma tradução à parte. Somar um idioma é mudar o tipo <code>Lang</code> e incluir uma coluna nos dicionários.</li>
+<li><strong>Termo por planta</strong> (por exemplo "PET" ou "APR" no lugar de "PT"): o glossário já prepara; a configuração na tela fica para depois.</li>
+<li><strong>Tradução de conteúdo do cliente</strong> (modelos multilíngues).</li>
+<li><strong>Textos de e-mail ou notificações:</strong> não existem hoje.</li>
+</ul>
+<h2>11. Critérios de aceite (da entrega completa)</h2>
+<ol>
+<li>Com o inglês escolhido, nenhuma tela do roteiro de homologação mostra texto do sistema em português. O roteiro é o da SPEC 022 §7.4: login, Dashboard, Nova PT, PT (assinar, Parar, Retomar, Prorrogar, Revalidar), Solicitações, Ativos, Modelos, Catálogos, Acesso, Delegações, Auditoria, Integrações, empresa, servidor fora do ar. Dados do cliente continuam como foram escritos.</li>
+<li>As recusas do servidor aparecem em inglês, com os nomes do cliente dentro da frase.</li>
+<li>"PT" não aparece solto em nenhum texto em inglês; os testes de glossário e de paridade passam.</li>
+<li>Em português, nenhuma tela muda de texto, salvo correções combinadas.</li>
+<li>A trilha gravada, o hash, a exportação e o verificador continuam idênticos.</li>
+<li>Datas sem ambiguidade nos dois idiomas, no fuso da unidade.</li>
+</ol></div></details><details class="spec" id="s-037-merge-revisao-ux-ui-4-md" data-kind="ok"><summary><span class="b b-ok">Executada</span><span class="st">SPEC 037: Merge da quarta revisão de UI/UX (branch `revisao-ux-ui`) com ponto de restauração</span><small>04/12/2026</small></summary><p class="status">Executada (04/12/2026): merge conferido; publicação com ponto de restauração</p><div class="md"><h1>SPEC 037: Merge da quarta revisão de UI/UX (branch <code>revisao-ux-ui</code>) com ponto de restauração</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status</td>
+<td><strong>Executada (04/12/2026)</strong>: merge conferido; publicação com ponto de restauração</td>
+</tr>
+<tr>
+<td>Autor</td>
+<td>Claude (Cowork), a pedido de Hugo Silva</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>04/12/2026</td>
+</tr>
+<tr>
+<td>Origem</td>
+<td><code>origin/revisao-ux-ui</code> em <code>19b6dc8</code> (sobre a <code>ptw-sgi</code> em <code>bd18d2f</code>)</td>
+</tr>
+<tr>
+<td>Banco e API</td>
+<td>Sem mudança no banco nem no contrato. O núcleo compartilhado muda (<code>form/validate.ts</code>, <code>templateChecks.ts</code>), com a cópia da API igual</td>
+</tr>
+</tbody>
+</table>
+<h2>1. Situação</h2>
+<p>A revisão já trazia a <code>ptw-sgi</code> mais recente (merge <code>c2e7278</code>, que inclui as SPECs 034 e 035). Por cima, vieram dois commits:</p>
+<ul>
+<li><strong><code>b517f6a</code>, Fluxo:</strong> dicas (tooltips) nas ações do cabeçalho da etapa (mover, remover).</li>
+<li><strong><code>19b6dc8</code>, Modelos de PT:</strong></li>
+<li><strong>Etapas:</strong> Escopo e Fluxo viram uma aba só, <strong>Etapas</strong> (Etapas, Importar/exportar, Pré-visualização). O Escopo é a etapa 1 fixa, e as etapas do fluxo seguem a partir da 2.</li>
+<li><strong>Descrição da versão:</strong> passa para o painel da versão, editável no lugar.</li>
+<li><strong>"Para ativar, falta":</strong> as pendências aparecem agrupadas por etapa e recolhíveis; "Ativar versão" abre a etapa da primeira pendência.</li>
+<li><strong>Componentes do design system:</strong> <code>StageChip</code>, <code>DisclosureButton</code>, <code>ReadinessCard</code>, <code>PanelCard</code> e <code>InlineName</code> com lápis.</li>
+</ul>
+<p>A revisão foi marcada pelo autor como <strong>não totalmente testada</strong>. Por isso a publicação leva um <strong>ponto de restauração</strong> (§4).</p>
+<h2>2. O que muda de funcionalidade</h2>
+<table>
+<thead>
+<tr>
+<th>Ponto</th>
+<th>Antes</th>
+<th>Depois</th>
+<th>Conferência</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problemas do formulário (<code>core/form/validate.ts</code>)</td>
+<td>Lista de textos</td>
+<td><code>validateFormIssues</code> devolve cada problema com a etapa onde se corrige; <code>validateForm</code> continua devolvendo os mesmos textos</td>
+<td>Os mesmos textos, sem repetição (leitura do código e <code>formRules.test.ts</code>)</td>
+</tr>
+<tr>
+<td>Assinatura sem cargo (<code>core/templateChecks.ts</code>)</td>
+<td>"etapas 1. Solicitação…"</td>
+<td>Numeração a partir de 2, porque a etapa 1 é o Escopo na tela</td>
+<td>Só muda o texto mostrado no editor de modelos</td>
+</tr>
+<tr>
+<td>Abas da versão</td>
+<td>Escopo, Fluxo, Importar/exportar, Pré-visualização</td>
+<td>Etapas (1. Escopo, 2…), Importar/exportar, Pré-visualização</td>
+<td>Conferido na demonstração (1440 e 390 px)</td>
+</tr>
+</tbody>
+</table>
+<p>Banco, OpenAPI, regras de ativação (<code>activationDenied</code>, PTW15) e a PT em si não mudam.</p>
+<h2>3. Verificação (04/12/2026)</h2>
+<ul>
+<li><strong>App:</strong> <code>tsc -b</code> e <code>eslint</code> limpos; <strong>543 testes</strong> passando (56 arquivos).</li>
+<li><strong>API:</strong> <code>tsc</code> e <code>eslint</code> limpos; <code>sync-shared --check</code> com 43 arquivos iguais; <strong>276 testes com o banco real</strong>.</li>
+<li><strong>Merge simulado:</strong> o merge com as mudanças locais ainda não enviadas (SPECs 034 a 036, guia) entra sem conflito.</li>
+<li><strong>Demonstração (1440 e 390 px):</strong> a página da versão abre com Etapas, Importar/exportar e Pré-visualização. "Nova versão a partir desta" cria o rascunho e mostra "Pronta para ativar". Sem erros de página.</li>
+<li><strong>Observado e já existente antes (não é desta revisão):</strong> na demonstração, o endereço direto de uma versão (<code>#modelos/&lt;id&gt;/&lt;versão&gt;</code>) não abre a versão numa página recém-carregada, porque os ids das versões de demonstração mudam a cada carga. Com a API, os ids são fixos.</li>
+</ul>
+<h2>4. Ponto de restauração</h2>
+<p>Antes do merge, a <code>ptw-sgi</code> atual ganha uma <strong>tag anotada</strong> e uma <strong>branch de backup</strong>, enviadas ao GitHub:</p>
+<ul>
+<li>tag <code>restauro/2026-12-04-antes-ux-4</code>;</li>
+<li>branch <code>backup/ptw-sgi-2026-12-04</code>.</li>
+</ul>
+<p>As duas apontam para o último commit sem a revisão, incluindo as SPECs 034 a 036 e o guia. Para voltar:</p>
+<ul>
+<li><strong>Já publicado (recomendado):</strong> <code>git revert -m 1 &lt;commit do merge&gt;</code>, depois push. Desfaz o merge sem reescrever o histórico, e a Vercel publica a volta.</li>
+<li><strong>Antes de publicar, ou se combinarem reescrever:</strong> <code>git reset --hard restauro/2026-12-04-antes-ux-4</code> e <code>git push --force-with-lease origin ptw-sgi</code>.</li>
+</ul>
+<p>Nenhum script de banco entra nesta publicação, então voltar não exige nada no Supabase.</p>
+<h2>5. Ajuste junto com o merge</h2>
+<ul>
+<li><strong>Remover <code>components/registry/IntegrationsView.tsx</code>:</strong> a revisão trouxe de volta essa tela "em breve" que não está ligada a nada. Ela já tinha sido removida nas SPECs 022 e 033, e a rota de Integrações usa <code>features/visual-analysis</code>.</li>
+<li><strong>Atualizar o guia do projeto:</strong> aba Etapas, Escopo como etapa 1 e pendências por etapa.</li>
 </ul></div></details></div>
-<h2>Publicações (15)</h2>
+<h2>Publicações (18)</h2>
 <p>Notas de publicação em <code>deploy/releases/</code>. As marcadas com SQL precisam do script no banco antes do push.</p>
-<div class="spec-list"><details class="spec"><summary><span class="b b-none">sem SQL</span><span class="st">Release 02/12/2026: etapas livres depois da Emissão (SPEC 030)</span><small>2026-12-02</small></summary><div class="md"><h1>Release 02/12/2026: etapas livres depois da Emissão (SPEC 030)</h1>
+<div class="spec-list"><details class="spec"><summary><span class="b b-none">sem SQL</span><span class="st">Publicação 03/12/2026 · Nova PT: ativos em árvore (SPEC 035)</span><small>2026-12-03</small></summary><div class="md"><h1>Publicação 03/12/2026 · Nova PT: ativos em árvore (SPEC 035)</h1>
+<ul>
+<li><strong>Mesma árvore da Gestão de Ativos:</strong> na Nova PT, os ativos do local aparecem em árvore. O equipamento que "é parte de" outro fica abaixo dele, em qualquer profundidade, e pode ser escolhido, seja pai ou filho. A busca mantém o caminho até o que casa.</li>
+<li><strong>Tipos aceitos pelo modelo continuam valendo:</strong> o modelo de PT só aceita os tipos de ativo marcados nele. Um pai de outro tipo aparece desabilitado, com "tipo não aceito pelo modelo", quando leva a um filho aceito.</li>
+<li><strong>Ativos ocultos explicados:</strong> uma linha abaixo da lista diz quantos ativos do local não aparecem e quais tipos o modelo aceita.</li>
+<li><strong>Até 1 000 ativos por local:</strong> a lista lê até 1 000 ativos do local, em vez dos 25 primeiros.</li>
+</ul>
+<p>Sem mudança no banco nem na API. App: 542 testes aprovados.</p></div></details><details class="spec"><summary><span class="b b-sql">SQL</span><span class="st">Publicação 03/12/2026 · Desempenho, lote 1 (SPEC 034)</span><small>2026-12-03</small></summary><div class="md"><h1>Publicação 03/12/2026 · Desempenho, lote 1 (SPEC 034)</h1>
+<p><strong>Nada muda para quem usa:</strong> as telas e as respostas da API são as mesmas, só mais rápidas.</p>
+<ul>
+<li><strong>Busca do Quadro:</strong> de ~1,5 s para ~0,1 s com 100 mil PTs. Acha exatamente as mesmas PTs (escopo e número, ativo, modelo e local).</li>
+<li><strong>Quadro:</strong> a página e o total são consultados separadamente; "Todas" cai de ~440 ms para ~140 ms.</li>
+<li><strong>Auditoria:</strong> o último evento e a lista de pessoas do filtro passam a ler a tabela da trilha (de ~90 ms para ~1 ms e de ~20 ms para ~3 ms).</li>
+<li><strong>Modelos:</strong> as sete leituras de uma versão (etapas, assinaturas, status, segregação e tipos) são enviadas juntas ao banco.</li>
+<li><strong>Banco:</strong> dois índices novos em PTs, por modelo e por versão.</li>
+</ul>
+<h2>Antes do push</h2>
+<p>Rode no editor SQL do Supabase, como <code>postgres</code>: <code>deploy/releases/2026-12-03-desempenho.sql</code>. O script só cria os índices e pode ser rodado de novo. A conferência no fim deve listar <code>permit_template_ix</code> e <code>permit_version_ix</code>.</p>
+<h2>Testes</h2>
+<p>API com banco: 272 aprovados. <code>tsc</code> e <code>eslint</code> limpos. <code>sync-shared --check</code>: 43 arquivos iguais. Invariantes do banco: 714 OK.</p></div></details><details class="spec"><summary><span class="b b-none">sem SQL</span><span class="st">Publicação 03/12/2026 · Desempenho, lote 2 (SPEC 034)</span><small>2026-12-03</small></summary><div class="md"><h1>Publicação 03/12/2026 · Desempenho, lote 2 (SPEC 034)</h1>
+<ul>
+<li><strong>Uma transação por requisição:</strong> a API confere a sessão e faz o trabalho da tela na mesma transação. As idas e voltas ao banco por chamada caem de 11 para 4. Na Vercel, com o banco em outra região, a estimativa é de ~0,45 s a menos em cada chamada. As regras de sessão não mudam: conta desativada derruba na hora, e erro desfaz tudo.</li>
+<li><strong>Minha área em páginas:</strong> chegam primeiro as 200 PTs que mudaram por último. Uma faixa "Mostrando N de M PTs da sua área" oferece "Carregar mais". No pior caso medido, a abertura caiu de 9 s e 40 MiB para ~1 s e 0,7 MiB. Quem tem menos de 200 PTs na área não vê diferença.</li>
+<li><strong>Menos consultas de fundo:</strong> com o canal de eventos aberto, a verificação do servidor passa de 5 s para 30 s (cai para 5 s se o canal cair ou houver Parar na fila). As permissões são relidas quando grupos ou pessoas mudam, e no mais a cada 60 s. Cada aba aberta faz ~300 chamadas de fundo por hora em vez de ~1 020.</li>
+</ul>
+<h2>Banco</h2>
+<p>Este lote não tem script. O script do lote 1 (<code>2026-12-03-desempenho.sql</code>, índices) continua necessário se ainda não foi rodado.</p>
+<h2>Testes</h2>
+<ul>
+<li><strong>API:</strong> 276 aprovados com banco.</li>
+<li><strong>App:</strong> 538 aprovados.</li>
+<li><strong>Verificações:</strong> <code>tsc</code>, <code>eslint</code>, build e <code>sync-shared --check</code> sem erros.</li>
+</ul></div></details><details class="spec"><summary><span class="b b-none">sem SQL</span><span class="st">Release 02/12/2026: etapas livres depois da Emissão (SPEC 030)</span><small>2026-12-02</small></summary><div class="md"><h1>Release 02/12/2026: etapas livres depois da Emissão (SPEC 030)</h1>
 <p><strong>Banco:</strong> sem mudança. Não há script para rodar no Supabase.</p>
 <h2>O que muda para quem usa</h2>
 <ul>

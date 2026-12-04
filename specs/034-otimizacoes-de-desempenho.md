@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Proposta (03/12/2026)**: análise feita, nada implementado; aguarda escolha do que executar |
+| Status | **Executada (03/12/2026)**: lotes 1 e 2 (recortes 0b, 1, 2 a 6 e 3.5). Pendentes: 3.4 (contagem "Minhas" do Quadro), 3.9 (medição contínua) e a região Vercel × Supabase (0). |
 | Autor | Claude (Cowork), a pedido de Hugo Silva |
 | Data | 03/12/2026 |
 | Base | `ptw-sgi` com as SPECs 030 a 033. Continua o programa `fabrica/specs/otimizacao-carregamento` (PERF-01 a 08), sem repetir o que já foi feito lá. |

@@ -193,7 +193,7 @@ def folder_table(rows):
 app_rows = [
     ("src/core", "Núcleo de regras puro e testado (estados, assinatura, elegibilidade, formulário, modelos, pacotes, QR, Status da PT, regras do Fluxo). Espelhado na API por <code>sync-shared</code>."),
     ("src/components/work", "Operação: Dashboard, Solicitações (Quadro), Nova PT, página da PT, assinaturas, parar/retomar, prorrogar, QR."),
-    ("src/components/registry", "Configuração: Ativos, Usuários, Catálogos, Modelos (Escopo, Fluxo, Importar/exportar, Pré-visualização), importação, Grupos, Perfis, Delegações."),
+    ("src/components/registry", "Configuração: Ativos, Usuários, Catálogos, Modelos (Etapas com o Escopo como etapa 1, Importar/exportar, Pré-visualização), importação, Grupos, Perfis, Delegações."),
     ("src/components/audit", "Auditoria: trilha, leitura humana dos eventos, verificação, exportação."),
     ("src/components/shell · ui", "Menu lateral, cabeçalhos, Status, InfoTip; componentes shadcn/ui no padrão SGI Forces."),
     ("src/data", "Portas de dados: <code>api</code> (servidor) e <code>memory</code> (demonstração); cache e sincronização por eventos."),
@@ -235,7 +235,7 @@ arquitetura = f"""
 <h2>Camadas</h2>
 <div class="grid3">
 <div class="box"><h3>App</h3><p>SPA React. Mostra o que a pessoa pode fazer e pré-confere regras no núcleo (<code>core</code>) para dar a mensagem antes do servidor, mas quem decide é o banco. Rotas por hash (<code>#solicitacoes</code>, <code>#pt/&lt;id&gt;</code>, <code>#modelos</code>…). Responsivo: 390, 768, 1024 e 1440 px.</p></div>
-<div class="box"><h3>API</h3><p>Fastify, sem regra de negócio própria além de sessão e contrato: abre a transação com <code>set_context</code> (unidade, pessoa, grants) e chama as funções do banco. Idempotency-Key em escritas, If-Match em edições, SSE para atualizar abas e aparelhos.</p></div>
+<div class="box"><h3>API</h3><p>Fastify, sem regra de negócio própria além de sessão e contrato: abre a transação com <code>set_context</code> (unidade, pessoa, grants) e chama as funções do banco. Conferência da sessão e trabalho da tela na <b>mesma transação</b> (SPEC 034: 4 idas e voltas ao banco por chamada, antes 11). Idempotency-Key em escritas, If-Match em edições, SSE para atualizar abas e aparelhos.</p></div>
 <div class="box"><h3>Banco</h3><p>Fonte da verdade: estados, assinaturas, elegibilidade, separação de funções, trava de equipamento, completude do formulário e auditoria ficam em funções e gatilhos. RLS isola a unidade. Erros de regra têm códigos <code>PTWnn</code>.</p></div>
 </div>
 <h2>Módulos do app (<code>ptw-mockup-v2</code>)</h2>
@@ -267,9 +267,20 @@ arquitetura = f"""
 <ul>
 <li><b>Trilha de auditoria:</b> toda escrita, recusa, acesso e evento do sistema entra numa cadeia SHA-256 por unidade; tabelas da trilha não aceitam alteração nem exclusão; âncora diária assinada e verificador independente.</li>
 <li><b>Registros só de inclusão:</b> assinaturas (só podem ser anuladas), anexos, revisões, prorrogações, formulário congelado.</li>
-<li><b>Sessão:</b> cookie com hash no banco, CSRF, expiração absoluta e por inatividade, grants congelados na sessão.</li>
+<li><b>Sessão:</b> cookie com hash no banco, CSRF, expiração absoluta e por inatividade, grants congelados na sessão. Conferida a cada requisição, na mesma transação do trabalho (sessão, conta e grupos numa consulta): conta desativada derruba na hora.</li>
 <li><b>Segredos:</b> só em variáveis/segredos do servidor; nunca no Git, no banco ou no navegador.</li>
 </ul>
+<h2>Desempenho (SPEC 034)</h2>
+<table><thead><tr><th>Ponto</th><th>Como funciona</th><th>Ganho medido</th></tr></thead><tbody>
+<tr><td>Transação por requisição</td><td>A autenticação deixa a transação aberta para a rota (<code>requestScope</code> em <code>db.ts</code>); contexto e primeira consulta vão juntos. Fluxo de eventos e envio de arquivo autenticam à parte.</td><td>11 → 4 idas e voltas (~0,45 s a menos por chamada entre regiões, estimado)</td></tr>
+<tr><td>Busca do Quadro</td><td>Ramos com índice juntados por UNION (PT, ativo, modelo, local)</td><td>1,5 s → ~0,1 s (100 mil PTs)</td></tr>
+<tr><td>Quadro</td><td>Página por ids e total à parte</td><td>437 → ~140 ms</td></tr>
+<tr><td>Minha área</td><td>Páginas de 200 (<code>GET /permits/mine?pageSize&amp;page</code>), "Carregar mais"; depois só o que mudou</td><td>9 s e 40 MiB → ~1 s e 0,7 MiB (pior caso)</td></tr>
+<tr><td>Auditoria</td><td>Leituras na tabela da trilha quando não precisam das colunas da visão</td><td>último evento ~90 → ~1 ms</td></tr>
+<tr><td>Modelos</td><td>As sete leituras de uma versão enviadas juntas</td><td>7 esperas → 1</td></tr>
+<tr><td>Índices</td><td><code>permit (unit_id, template_id)</code> e <code>(unit_id, version_id)</code> (script <code>2026-12-03-desempenho.sql</code>)</td><td>PTs de um modelo ~4 ms</td></tr>
+<tr><td>Consultas de fundo do app</td><td><code>/status</code> a cada 30 s com o fluxo de eventos aberto (5 s sem ele ou com Parar na fila); <code>/session</code> a cada 60 s e no aviso de grupos/pessoas</td><td>~1 020 → ~300 chamadas por hora por aba</td></tr>
+</tbody></table>
 <h2>API: {len(ops)} operações</h2>
 <p>Contrato em <code>ptw-server/api/openapi.yaml</code>, prefixo <code>/api/v1</code>.</p>
 <input class="filter" data-target="api-table" placeholder="Filtrar operações (ex.: permits, signatures, templates)">
@@ -375,13 +386,13 @@ guia = f"""
 
 <h2 id="g-mod">Criar um modelo de PT</h2>
 {steps([("Novo modelo:", "Configuração › Modelos de PT › <b>Novo modelo</b>. Nasce a versão 1 em rascunho (selo azul ao lado do título); as alterações salvam ao editar. O painel à direita mostra origem, datas, etapas, assinaturas e formulário."),
-        ("Escopo:", "escreva a <b>Descrição da versão</b> (o que muda nela) e escolha os tipos de local, de ativo e de trabalho aceitos, o <b>prazo máximo da janela</b> e se a PT <b>reserva o equipamento</b> (“Reservar equipamento para esta PT”: com ela aberta, o equipamento não entra em outra PT)."),
-        ("Fluxo · etapas:", "as cinco etapas obrigatórias já vêm prontas (renomeáveis, selo “Obrigatória”, ⓘ explica o papel). O trilho no topo mostra “N etapas”; clique numa etapa para editá-la (nome com o lápis). Use o <b>+</b> entre as etapas para criar etapas livres antes da Emissão, entre Emissão e Aceite no campo, ou entre Aceite no campo e Entrega. Cada etapa livre mostra o estado da PT enquanto ela estiver em curso. Remover uma etapa livre abre uma confirmação; as obrigatórias mostram um cadeado."),
-        ("Fluxo · Preencher:", "em cada etapa, <b>+ Nova seção</b> e, dentro dela, <b>+ Item</b> (cada item tem “Ver mais”, duplicar e remover): texto, número (unidade, faixa), data, horário, marcação (opções que podem impedir a etapa), verificação (Sim/Não/N.A. ou lista), anexo, documento, pessoa, isolamento, grupo repetível, aviso, verificação visual. Itens podem aparecer só quando outra resposta tiver certo valor."),
-        ("Fluxo · Assinar:", "em cada etapa, <b>+ Nova assinatura</b>: o significado (“Emite a PT”), quem assina (um ou vários cargos, ou uma pessoa), quantas assinaturas e se é obrigatória sempre ou <b>só quando</b> uma resposta tiver certo valor. Separações garantem pessoas diferentes."),
+        ("Etapas · 1. Escopo:", "a aba <b>Etapas</b> começa pelo <b>Escopo</b>, etapa 1 fixa (não sai nem se move): escolha os tipos de local, de ativo e de trabalho aceitos, o <b>prazo máximo da janela</b> e se a PT <b>reserva o equipamento</b> (“Reservar equipamento para esta PT”: com ela aberta, o equipamento não entra em outra PT). A <b>Descrição da versão</b> fica no painel da versão, editável no lugar."),
+        ("Etapas · fluxo:", "a partir da etapa 2, as cinco etapas obrigatórias já vêm prontas (renomeáveis, selo “Obrigatória”, ⓘ explica o papel). O trilho no topo mostra “N etapas”; clique numa etapa para editá-la (nome com o lápis). Use o <b>+</b> entre as etapas para criar etapas livres antes da Emissão, entre Emissão e Aceite no campo, ou entre Aceite no campo e Entrega. Cada etapa livre mostra o estado da PT enquanto ela estiver em curso. Remover uma etapa livre abre uma confirmação; as obrigatórias mostram um cadeado."),
+        ("Etapas · Preencher:", "em cada etapa, <b>+ Nova seção</b> e, dentro dela, <b>+ Item</b> (cada item tem “Ver mais”, duplicar e remover): texto, número (unidade, faixa), data, horário, marcação (opções que podem impedir a etapa), verificação (Sim/Não/N.A. ou lista), anexo, documento, pessoa, isolamento, grupo repetível, aviso, verificação visual. Itens podem aparecer só quando outra resposta tiver certo valor."),
+        ("Etapas · Assinar:", "em cada etapa, <b>+ Nova assinatura</b>: o significado (“Emite a PT”), quem assina (um ou vários cargos, ou uma pessoa), quantas assinaturas e se é obrigatória sempre ou <b>só quando</b> uma resposta tiver certo valor. Separações garantem pessoas diferentes."),
         ("Status da PT (opcional):", "rótulos do processo do cliente ao chegar e ao concluir cada etapa (não mudam regras)."),
         ("Pré-visualização:", "simule a PT etapa por etapa e veja o que bloqueia."),
-        ("Ativar:", "o card à direita mostra <b>Pronta para ativar</b> ou <b>Para ativar, falta:</b> com a lista do que corrigir. Pronta, clique <b>Ativar versão</b>, no topo da página, e confirme no balão. A versão anterior é arquivada; PTs novas usam a ativa. <b>Remover rascunho</b> (contorno vermelho) descarta a versão em rascunho."),
+        ("Ativar:", "o card à direita mostra <b>Pronta para ativar</b> ou <b>Para ativar, falta:</b> com o que corrigir agrupado por etapa (recolhível); “Ativar versão” leva à etapa da primeira pendência. Pronta, clique <b>Ativar versão</b>, no topo da página, e confirme no balão. A versão anterior é arquivada; PTs novas usam a ativa. <b>Remover rascunho</b> (contorno vermelho) descarta a versão em rascunho."),
         ("Mudar depois:", "<b>Nova versão</b> copia a atual em rascunho; versões ativas e arquivadas não mudam.")])}
 <p class="note">Dica para etapas opcionais por PT: um item de marcação “Etapas desta PT” na Solicitação e, em cada etapa livre, a assinatura “Obrigatória só quando” a opção correspondente estiver marcada.</p>
 
@@ -393,7 +404,7 @@ guia = f"""
 
 <h2 id="g-pt">Criar uma PT</h2>
 {steps([("Nova PT:", "Operação › Solicitações de PT › <b>Nova PT</b>."),
-        ("Modelo, local e ativos:", "escolha o modelo, o local e os ativos na árvore, ou leia o <b>QR Code</b> do equipamento. Se o modelo não aceita aquele tipo de ativo, o app mostra qual ativo foi lido e o motivo."),
+        ("Modelo, local e ativos:", "escolha o modelo, o local e os ativos na árvore, ou leia o <b>QR Code</b> do equipamento. A árvore é a mesma da Gestão de Ativos: o equipamento que é parte de outro fica abaixo dele e pode ser escolhido (SPEC 035). Só os tipos aceitos pelo modelo têm caixa; um pai de outro tipo aparece desabilitado para levar ao filho, e uma linha diz quantos ativos do local não aparecem e quais tipos o modelo aceita. Se o modelo não aceita o tipo lido pelo QR, o app mostra qual ativo foi lido e o motivo."),
         ("Serviço e janela:", "descreva o serviço e informe início e fim (respeitando o prazo máximo do modelo)."),
         ("Rascunho:", "a PT nasce em Rascunho e salva sozinha. Na faixa da PT, <b>Editar dados</b> muda modelo, local, ativos, janela e equipe enquanto estiver em rascunho ou devolvida."),
         ("Enviar:", "<b>Preencher e enviar a PT</b>: responda os itens da Solicitação e envie. O envio assina a Solicitação, dá o número e prende o equipamento.")])}
@@ -434,9 +445,9 @@ requisitos = f"""
 <tr><td>RF03</td><td>Pessoas com login do diretório, cargos com escopo e validade; grupos e perfis de acesso</td><td>Acesso · SPEC 002, 007</td></tr>
 <tr><td>RF04</td><td>Modelos de PT versionados: escopo, etapas, formulário com 13 tipos de item, assinaturas condicionais, separações</td><td>Modelos · SPEC 012, 013, 027, 030</td></tr>
 <tr><td>RF05</td><td>Importação e exportação de modelos no formato <code>ptw.modelo/1</code>, com origem por página e trecho</td><td>Modelos</td></tr>
-<tr><td>RF06</td><td>Criação de PT com seleção de local/ativos em árvore ou por QR Code, rascunho com salvamento automático</td><td>Nova PT · SPEC 014, 015, 017, 018, 019, 028</td></tr>
+<tr><td>RF06</td><td>Criação de PT com seleção de local/ativos em árvore (pai e filhos “parte de”) ou por QR Code, rascunho com salvamento automático</td><td>Nova PT · SPEC 014, 015, 017, 018, 019, 028, 035</td></tr>
 <tr><td>RF07</td><td>Condução da PT por etapas com assinatura, devolução, prorrogação, parada/retomada, entrega e encerramento</td><td>PT · SPEC 008, 023, 029</td></tr>
-<tr><td>RF08</td><td>Dashboard pessoal e lista de solicitações com filtros e Status da PT</td><td>Operação · SPEC 001, 011, 016</td></tr>
+<tr><td>RF08</td><td>Dashboard pessoal (Minha área paginada) e lista de solicitações com filtros e Status da PT</td><td>Operação · SPEC 001, 011, 016, 034</td></tr>
 <tr><td>RF09</td><td>Delegação administrativa nominal, com período e escopo</td><td>Delegações · SPEC 003</td></tr>
 <tr><td>RF10</td><td>Auditoria consultável, verificável e exportável; histórico por PT</td><td>Auditoria</td></tr>
 <tr><td>RF11</td><td>Identidade visual da planta (nome, logotipo, cores) sem mudar as cores de estado</td><td>Identidade</td></tr>
@@ -452,6 +463,7 @@ requisitos = f"""
 <tr><td>RNF06</td><td>Interface responsiva (390 a 1440 px), acessível (teclado, leitores de tela), padrão SGI Forces</td></tr>
 <tr><td>RNF07</td><td>Várias instâncias da API sem duplicar o trabalho periódico (SPEC 021); sincronização entre abas por eventos</td></tr>
 <tr><td>RNF08</td><td>Escritas idempotentes e concorrência otimista (If-Match)</td></tr>
+<tr><td>RNF09</td><td>Desempenho: uma transação por requisição, respostas paginadas (Quadro, Minha área), busca indexada e consultas de fundo espaçadas (SPEC 034)</td></tr>
 </tbody></table>
 <h2>Regras de negócio e códigos de recusa</h2>
 <div class="md">{md(err_tbl)}</div>
