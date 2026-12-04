@@ -50,6 +50,8 @@ export function DateInput({ id, value, onChange, onProblem, today, invalid, labe
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
       <div className="flex min-w-0 items-center gap-2">
+        {/* "Hoje" first: the quick pick before typing or opening the calendar. */}
+        {today && <Button type="button" variant="outline" className="min-h-11 md:min-h-9" onClick={() => { setDraft(null); onProblem?.(null); onChange(today) }}>{t("di.today")}</Button>}
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverAnchor asChild>
             <div className="relative w-40 min-w-0">
@@ -79,7 +81,6 @@ export function DateInput({ id, value, onChange, onProblem, today, invalid, labe
               onSelect={(d) => { if (!d) return; setDraft(null); onProblem?.(null); onChange(toIso(d)); setOpen(false) }} />
           </PopoverContent>
         </Popover>
-        {today && <Button type="button" variant="outline" className="min-h-11 md:min-h-9" onClick={() => { setDraft(null); onProblem?.(null); onChange(today) }}>{t("di.today")}</Button>}
       </div>
       {problem && <p id={errId} className={cn("type-meta", TONE_TEXT.stop)} role="status">{problem}</p>}
     </div>

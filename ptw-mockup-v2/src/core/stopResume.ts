@@ -9,7 +9,7 @@ import type { Permit } from "@/permit/types"
 import type { RuleError } from "./ptwErrors"
 import { accountStateAt, checkSlotAt, rolesText, type RoleCheck } from "./eligibility"
 import { PERMIT_STATE_LABEL, type PermitState } from "./permitState"
-import { pathIds } from "./permitView"
+import { isFinalState, pathIds } from "./permitView"
 import { STAGE, stageOfKind } from "./signing"
 import { dayOf } from "./time"
 import { deny, G7 } from "./permitActs"
@@ -41,6 +41,10 @@ export function stopEffect(permit: Pick<Permit, "state">): { state: PermitState 
 
 /** True while the permit waits for a Retomada: a stop on record, or a suspensa never resumed. */
 export const needsResume = (p: Pick<Permit, "holdReason" | "state" | "resumedReason">): boolean => p.holdReason !== null || (p.state === "suspensa" && p.resumedReason === null)
+
+/** What the screen says waits for a Retomada: a stop not resumed while the work may still go on. Once handed
+ *  back (entregue) or finished, the area acceptance comes first and the stop is history, not the next act. */
+export const awaitsResume = (p: Pick<Permit, "holdReason" | "state" | "resumedReason">): boolean => needsResume(p) && p.state !== "entregue" && !isFinalState(p.state)
 
 /** The Emissão slot: whoever may issue may also resume. */
 export function emissionSlot(ver: TemplateVersion): SignSlot | null {

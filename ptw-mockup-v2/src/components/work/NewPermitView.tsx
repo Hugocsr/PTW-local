@@ -10,13 +10,9 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { RequiredLegend, RequiredMark } from "@/components/ui/required"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { useLocationsWithAssets } from "@/data/hooks"
-import { choosable, PLACE_LOST } from "@/core/locationPicker"
-import { addMinutes, instant, wallOf } from "@/core/time"
+import { PLACE_LOST } from "@/core/locationPicker"
 import { eligibilityHint, eligiblePeople, NOBODY_ELIGIBLE, personIneligible } from "@/core/eligibility"
-import { pathIds } from "@/core/permitView"
-import { saveLabel, type DraftFields } from "@/core/draftSave"
-import { uuidv7 } from "@/lib/id"
+import { saveLabel } from "@/core/draftSave"
 import type { Permit } from "@/permit/types"
 import { label, useRegistry } from "@/registry/store"
 import { useSim } from "@/sim/SimProvider"
@@ -27,9 +23,9 @@ import { AssetTreePicker } from "./AssetTreePicker"
 import { PlacePicker } from "./PlacePicker"
 import { QrScanButton, QrScanDialog } from "./QrScanDialog"
 import { FormSection } from "./FormSection"
-import { dmHms } from "@/core/time"
+import { dmHms, instant } from "@/core/time"
 import { navigate } from "./nav"
-import { useDraftAutosave } from "./useDraftAutosave"
+import { useScopeDraft } from "./useScopeDraft"
 
 function Choice({ id, label: title, value, onChange, options, disabled }: { id: string; label: string; value: string; onChange: (v: string) => void; options: { id: string; name: string }[]; disabled?: boolean }) {
   return <Field><FieldLabel htmlFor={id}>{title}<RequiredMark /></FieldLabel><Select value={value} onValueChange={onChange} disabled={disabled} required><SelectTrigger id={id} className="min-h-11 w-full md:min-h-9"><SelectValue placeholder="Escolha" /></SelectTrigger><SelectContent><SelectGroup>{options.map((x) => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
@@ -39,43 +35,13 @@ function Choice({ id, label: title, value, onChange, options, disabled }: { id: 
 export function NewPermitView({ permit, onBack }: { permit?: Permit; onBack?: () => void }) {
   const { state } = useRegistry()
   const sim = useSim()
-  const [id] = useState(uuidv7)
-  const [templateId, setTemplateId] = useState(permit?.templateId ?? "")
-  const [locationId, setLocationId] = useState(permit?.locationId ?? "")
-  const [scope, setScope] = useState(permit?.scope ?? "")
-  const [start, setStart] = useState(() => wallOf(permit?.windowStart ?? sim.now, sim.tz).slice(0, 16))
-  const [end, setEnd] = useState(() => wallOf(permit?.windowEnd ?? addMinutes(sim.now, 120, sim.tz), sim.tz).slice(0, 16))
-  const [assetIds, setAssetIds] = useState<string[]>(permit?.assetIds ?? [])
-  const [team, setTeam] = useState<Record<string, string[]>>(permit?.team ?? {})
+  const d = useScopeDraft(permit, permit ? undefined : (draftId) => window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#nova-pt/${draftId}`))
+  const { templates, template, version, places, placeLost, roleIds, placePath, locationName, templateId, locationId, setLocationId, scope, setScope, start, setStart, end, setEnd, assetIds, setAssetIds, team, setTeam, windowProblem, teamProblem, autosave } = d
   const [query, setQuery] = useState("")
   const [scanning, setScanning] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const templates = state.templates.filter((t) => t.versions.some((v) => v.status === "ativa"))
-  const template = state.templates.find((t) => t.id === templateId)
-  const version = template?.versions.find((v) => permit ? v.id === permit.versionId : v.status === "ativa")
-  // SPEC 017: only places with active assets the model accepts; a draft whose place stopped qualifying says so and waits.
-  const places = useLocationsWithAssets(version?.assetTypeIds ?? [])
-  const chosenPlace = state.locations.find((l) => l.id === locationId)
-  const placeLost = !!locationId && !!version && !places.loading && !places.error && !(chosenPlace && choosable(chosenPlace, state.locationTypes, version.locationTypeIds, places.counts))
-  const roleIds = [...new Set(version?.stages.flatMap((stage) => stage.slots.flatMap((slot) => slot.roleIds)) ?? [])]
-  const placePath = locationId ? pathIds(state.locations, locationId) : null
-  const locationName = state.locations.find((l) => l.id === locationId)?.name ?? null
-  // Everyone already chosen who no longer qualifies: sending waits until they are replaced (SPEC 015).
-  const teamProblem = !placePath ? "" : Object.entries(team).flatMap(([roleId, ids]) => ids.map((id) => ({ roleId, id }))).map(({ roleId, id }) => {
-    const person = state.people.find((p) => p.id === id), bad = personIneligible(person, roleId, placePath, sim.today, sim.now)
-    return bad ? `Troque ${person?.name ?? "a pessoa"} na equipe: ${bad}.` : ""
-  }).find(Boolean) ?? ""
   const back = onBack ?? (() => navigate("solicitacoes"))
-  // SPEC 014: the form saves by itself once the model, the location and the scope exist.
-  const inst = (v: string) => (v ? instant(v, sim.tz) : "")
-  const windowProblem = !start || !end ? "Informe o início e o fim da janela." : Date.parse(inst(end)) <= Date.parse(inst(start)) ? "O fim da janela precisa ser depois do início." : ""
-  const fields: DraftFields = { templateId, locationId, scope, windowStart: inst(start), windowEnd: inst(end), assetIds, team }
-  const autosave = useDraftAutosave({
-    id, existing: !!permit, fields, versionId: version?.id, blocked: windowProblem || teamProblem,
-    // The address now names the draft: reloading the page opens it (the form stays where it is).
-    onCreated: permit ? undefined : (draftId) => window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#nova-pt/${draftId}`),
-  })
   const missing = autosave.missing
   const [leaving, setLeaving] = useState(false)
   const save = async (event: FormEvent) => {
@@ -109,7 +75,7 @@ export function NewPermitView({ permit, onBack }: { permit?: Permit; onBack?: ()
         <fieldset disabled={busy || sim.serverDown} className="contents">
           <FormSection n={1} title="O serviço" hint="Qual modelo de PT e o que será feito.">
             <div className="flex min-w-0 flex-col gap-5">
-              <Choice id="draft-model" label="Modelo" value={templateId} onChange={(v) => { setTemplateId(v); setLocationId(""); setAssetIds([]); setTeam({}) }} options={templates.map((t) => ({ id: t.id, name: t.name }))} disabled={!!permit} />
+              <Choice id="draft-model" label="Modelo" value={templateId} onChange={d.setTemplateId} options={templates.map((t) => ({ id: t.id, name: t.name }))} disabled={!!permit} />
               <Field><FieldLabel htmlFor="draft-scope">Serviço<RequiredMark /></FieldLabel><Textarea id="draft-scope" value={scope} onChange={(e) => setScope(e.target.value)} maxLength={500} required rows={3} placeholder="Descreva o trabalho em poucas palavras" /></Field>
             </div>
           </FormSection>

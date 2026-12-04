@@ -13,7 +13,8 @@ import type { StageIssues } from "./shared"
  * opens it again. From xl it fills the side column down to the end of the stages card and scrolls inside; stacked
  * (below xl) the list stops at 16rem and scrolls.
  */
-export function ReadinessCard({ groups, alarm }: { groups: StageIssues[]; alarm: boolean }) {
+/** `title`: the heading of the card ("Para ativar, falta:" by default; the permit says "Para enviar, falta:"). */
+export function ReadinessCard({ groups, alarm, title }: { groups: StageIssues[]; alarm: boolean; title?: string }) {
   const { t } = useT()
   const [open, setOpen] = useState(true)
   // A new activation attempt reopens a folded card (adjusted while rendering, not in an effect).
@@ -31,7 +32,7 @@ export function ReadinessCard({ groups, alarm }: { groups: StageIssues[]; alarm:
         <CollapsibleTrigger asChild>
           <DisclosureButton open={open} className={cn("shrink-0", open ? "-mx-6 -mt-6 -mb-6 rounded-b-none p-6" : "-m-6 p-6")}>
             <ListChecksIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="min-w-0 flex-1 type-section">{t("md.readinessTitle")}</span>
+            <span className="min-w-0 flex-1 type-section">{title ?? t("md.readinessTitle")}</span>
             <span className="min-w-6 rounded-full bg-secondary px-2 py-0.5 text-center type-meta font-semibold tabular-nums text-secondary-foreground">{total}</span>
           </DisclosureButton>
         </CollapsibleTrigger>

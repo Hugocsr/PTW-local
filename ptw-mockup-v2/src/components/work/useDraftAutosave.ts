@@ -53,6 +53,9 @@ export function useDraftAutosave({ id, existing, fields, versionId, blocked, onC
   const saved = useRef<string | null>(existing ? snap : null)
   const timer = useRef<number>(0)
   const inflight = useRef<Promise<void> | null>(null)
+  // Whose draft this is: once the session's person changes (the page remounts for them), nothing typed by the
+  // one before is saved as the new person's (it would be refused with PTW17, or worse, written as theirs).
+  const owner = useRef(sim.personId)
   // The latest values, for the timer, the unmount and the tab close (they must not use a stale render).
   const live = useRef({ fields, versionId, blocked, serverDown: sim.serverDown, now: sim.now, tz: sim.tz, onCreated })
   useEffect(() => { live.current = { fields, versionId, blocked, serverDown: sim.serverDown, now: sim.now, tz: sim.tz, onCreated } })
@@ -67,6 +70,7 @@ export function useDraftAutosave({ id, existing, fields, versionId, blocked, onC
     const wanted = draftSnapshot(cur.fields)
     if (wanted === saved.current) return true
     if (!draftReady(cur.fields) || cur.blocked || cur.serverDown) return false
+    if (port.session.get().personId !== owner.current) return false
     const f = cur.fields
     const input = { locationId: f.locationId, assetIds: f.assetIds, team: f.team, windowStart: f.windowStart, windowEnd: f.windowEnd, scope: f.scope.trim() }
     setResult({ kind: "saving" })

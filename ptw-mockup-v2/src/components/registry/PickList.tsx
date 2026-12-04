@@ -37,7 +37,7 @@ function OptionText({ o }: { o: PickOption }) {
  * Compõe as peças de `ui/combobox`, as mesmas que a story `Components/Combobox` documenta.
  */
 export function PickList({
-  options, value, onChange, label, required, addLabel, empty, help, invalid, invalidTone = "stop", ariaLabel, disabled,
+  options, value, onChange, label, required, addLabel, empty, help, invalid, invalidTone = "stop", ariaLabel, disabled, describedBy,
 }: {
   options: PickOption[]
   value: string[]
@@ -55,6 +55,8 @@ export function PickList({
   invalidTone?: StatusTone
   ariaLabel: string
   disabled?: boolean
+  /** Id of the message that says what is wrong (aria-describedby on the group). */
+  describedBy?: string
 }) {
   const { t } = useT()
   const triggerId = useId()
@@ -81,7 +83,7 @@ export function PickList({
   )
 
   return (
-    <div className="@container flex flex-col gap-2 md:max-w-sm" role="group" aria-label={ariaLabel} data-field-error={invalid ? "" : undefined}>
+    <div className="@container flex flex-col gap-2 md:max-w-sm" role="group" aria-label={ariaLabel} aria-describedby={describedBy} data-field-error={invalid ? "" : undefined}>
       {/* Rótulo do campo colado ao gatilho (mesmo padrão de "Descrição da versão"). */}
       {/* Label flex com gap-2 (como FieldLabel do DS): o RequiredMark usa -ml-1 e precisa desse gap pra não colar no texto. */}
       {label && <Label htmlFor={triggerId} className="contents"><span className="type-field flex w-fit items-center gap-2 text-foreground">{label}{required && <RequiredMark />}</span></Label>}
@@ -120,7 +122,7 @@ export function PickList({
       {help && <p className="type-meta">{help}</p>}
 
       {chosen.length === 0 ? (
-        <div className={cn("rounded-md border border-dashed px-3 py-2 type-meta", invalid && TONE_BLOCK[invalidTone])}>{empty}</div>
+        empty && <div className={cn("rounded-md border border-dashed px-3 py-2 type-meta", invalid && TONE_BLOCK[invalidTone])}>{empty}</div>
       ) : (
         // Cada escolhido é um chip numa lista (um por linha: fácil de contar e nenhum rótulo cortado).
         // Pílula arredondada: ocupa a linha toda no celular; do tablet pra cima encolhe até o nome.

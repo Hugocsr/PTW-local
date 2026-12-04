@@ -14,7 +14,7 @@ import { permitBlocker } from "./formRules"
 import { NO_LOGIN_REASON, personIneligible, rolesText } from "./eligibility"
 import { windowLimitDenied } from "./windowLimit"
 import { electricalTeamDenied, electricalWindowDenied } from "./electrical"
-import { cmpInstant, dayOf, dmHms, hms } from "./time"
+import { cmpInstant, dayOf, dmHm, dmHms, hms } from "./time"
 import type { RuleError } from "./ptwErrors"
 import { deny, G7 } from "./permitActs"
 
@@ -26,6 +26,8 @@ export interface SignCheck {
   wait?: boolean
   /** A failure the signer resolves by filling in the stage's form sections. */
   fill?: boolean
+  /** A fill check whose section holds an answer that blocks the stage (an option marked "impede"). */
+  blocked?: boolean
   /** The open PT that holds the equipment: screens link its number (which appears in `text`). */
   holder?: { id: string; number: string }
   /** On a failing check the database also enforces: the refusal the store records (code + its words). */
@@ -144,6 +146,7 @@ function fillChecks(input: PlanInput, stageId: string): SignCheck[] {
       id: `form_${g.section.id}`,
       ok: false,
       fill: true,
+      blocked: g.status.blocked.length > 0,
       text: g.status.blocked.length ? `${g.section.title}: ${g.status.blocked[0]}` : `${g.section.title}: ${missingText(g.status.missing.length)}`,
     }))
 }
@@ -282,7 +285,7 @@ export function planSign(input: PlanInput): SignPlan {
   // PTW23
   const win = `Aceite no campo só dentro da janela (${dmHms(permit.windowStart).slice(0, 11)} a ${dmHms(permit.windowEnd).slice(0, 11)})`
   if (stageKind === STAGE.campo) {
-    if (cmpInstant(now, permit.windowStart) < 0) checks.push({ id: "janela", ok: false, wait: true, text: `Aceite a partir de ${dmHms(permit.windowStart)}`, deny: deny(G7.foraDaJanela, win) })
+    if (cmpInstant(now, permit.windowStart) < 0) checks.push({ id: "janela", ok: false, wait: true, text: `Aceite a partir de ${dmHm(permit.windowStart)}`, deny: deny(G7.foraDaJanela, win) })
     else if (cmpInstant(now, permit.windowEnd) > 0) checks.push({ id: "janela", ok: false, text: "Janela encerrada", deny: deny(G7.foraDaJanela, "Janela encerrada") })
     else checks.push({ id: "janela", ok: true, text: "Dentro da janela" })
   // The handover stays possible after the window: work must stop, and the area still has to be returned.

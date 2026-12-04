@@ -158,6 +158,9 @@ export interface PageHeaderProps {
   actions?: PageActions
   /** Monospaced title, for codes only (asset tag). */
   mono?: boolean
+  /** Uma barra de abas encostada na borda inferior da faixa: o sublinhado da aba vira a própria linha
+   * do cabeçalho. Passe a `TabsList` (precisa estar dentro de um `Tabs` que envolva esta `PageHeader`). */
+  tabs?: ReactNode
 }
 
 /**
@@ -166,7 +169,7 @@ export interface PageHeaderProps {
  * and re-pads inside to the page frame, so the icon, title and actions line up with the content below.
  * Inside: a tinted icon square (optional), the h1 + count, the actions on the right, one meta line.
  */
-export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions, mono }: PageHeaderProps) {
+export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions, mono, tabs }: PageHeaderProps) {
   const primary = actions?.primary
   const secondary = (actions?.secondary ?? []).slice(0, 2)
   const menu = actions?.menu ?? []
@@ -174,18 +177,24 @@ export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions,
   const backBody = <><ArrowLeftIcon data-icon="inline-start" /><span className="min-w-0 truncate">{back?.label}</span></>
   const backCls = "-ml-2 w-fit max-w-full min-h-11 px-2 text-foreground md:min-h-9 print:hidden"
   return (
-    <header className="app-page-header -mx-4 -mt-5 mb-3 border-b border-border bg-background md:-mx-6 md:-mt-6 md:mb-4 lg:-mx-8 print:hidden">
-      {/* A faixa vai de ponta a ponta; o conteúdo interno volta à largura da moldura (`--page-frame`). */}
-      <div className="px-4 py-8 md:px-6 lg:px-8">
+    <header className={cn("app-page-header -mx-4 -mt-5 border-b border-border bg-background md:-mx-6 md:-mt-6 lg:-mx-8 print:hidden",
+      // Com abas na faixa: zera o respiro interno (pb de 4px do app-page-header) para a linha da lista
+      // cair sobre a borda do cabeçalho, e encurta a margem para o conteúdo encostar logo abaixo.
+      tabs ? "-mb-2 pb-0!" : "mb-3 md:mb-4")}>
+      {/* A faixa vai de ponta a ponta; o conteúdo interno volta à largura da moldura (`--page-frame`).
+          Com abas, a faixa não tem padding embaixo: a lista encosta na borda inferior e o sublinhado da
+          aba ativa cai sobre a linha do cabeçalho. */}
+      <div className={cn("px-4 md:px-6 lg:px-8", tabs ? "pt-8" : "py-8")}>
         <div className="mx-auto flex w-full min-w-0 flex-col gap-2 max-w-[var(--page-frame,90rem)]">
         {back && (back.href
           ? <Button asChild variant="ghost" className={backCls}><a href={back.href}>{backBody}</a></Button>
           : <Button variant="ghost" className={backCls} onClick={back.onClick}>{backBody}</Button>)}
         {/* Celular: título (com a tag inline) em cima, ações numa linha própria embaixo. Do md pra cima,
             lado a lado com as ações à direita. */}
-        <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:gap-6">
+        {/* Only a menu (no primary): it stays on the title's line, never alone on a row of its own. */}
+        <div className={cn("flex min-w-0 gap-3 md:flex-row md:items-start md:gap-6", primary ? "flex-col" : "flex-row items-start")}>
           {/* Ícone + bloco de texto (título e subtítulo): o ícone centraliza no bloco inteiro. */}
-          <div className="flex min-w-0 items-center gap-3 md:flex-1">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             {Icon && (
               <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary max-sm:hidden">
                 <Icon className="size-5" />
@@ -202,13 +211,15 @@ export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions,
           {(primary || secondary.length > 0 || menu.length > 0) && (
             // Celular: a linha de ações vai de ponta a ponta e o botão primário estica; do md pra cima
             // ela encolhe ao conteúdo, à direita do título.
-            <div className="flex items-center gap-2 max-md:w-full md:shrink-0">
+            <div className={cn("flex shrink-0 items-center gap-2", primary && "max-md:w-full")}>
               {secondary.map((a) => <ActionButton key={a.label} a={a} variant="secondary" className="max-lg:hidden" />)}
               {(secondary.length > 0 || menu.length > 0) && <MoreMenu secondary={secondary} menu={menu} />}
               {primary && <ActionButton a={primary} variant="default" className="max-md:flex-1" />}
             </div>
           )}
         </div>
+        {/* Abas encostadas na base da faixa: a lista cresce 56px e o sublinhado cai sobre a borda do cabeçalho. */}
+        {tabs && <div className="mt-4">{tabs}</div>}
         </div>
       </div>
     </header>
@@ -262,7 +273,7 @@ export function PropertyList({ items, className, flow }: { items: { label: strin
   if (flow) return (
     <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]", className)}>
       {items.map((r) => (
-        <div key={r.label} className={cn("flex min-w-0 flex-col gap-1", r.wide && "col-span-full border-b border-border pb-4")}>
+        <div key={r.label} className={cn("flex min-w-0 flex-col gap-1", r.wide && "col-span-full border-b border-border pb-4 last:border-b-0 last:pb-0")}>
           <dt className="type-label">{r.label}</dt>
           {/* min-h + items-center para os valores com ícone (Origem, Criada em) alinharem com os de texto puro na mesma linha. */}
           <dd className="flex min-h-5 min-w-0 items-center break-words type-body">{r.value}</dd>
@@ -298,7 +309,7 @@ export function PropertyList({ items, className, flow }: { items: { label: strin
  */
 /** A card of the side panel (facts, readiness): white, border, 24 px inside, rounded 16. One look for every panel card. */
 export function PanelCard({ children, className, ...rest }: React.ComponentProps<"div">) {
-  return <div {...rest} className={cn("flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-6 shadow-elev-2", className)}>{children}</div>
+  return <div data-slot="panel-card" {...rest} className={cn("flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-6 shadow-elev-2", className)}>{children}</div>
 }
 
 export function SidePanel({ label, actions, properties, children, panelWidth = "20rem", below, fitMain }: {
@@ -329,7 +340,8 @@ export function SidePanel({ label, actions, properties, children, panelWidth = "
               <aside aria-label={label} className="shrink-0">
                 <PanelCard>
                   {actions}
-                  {properties && <div className={cn(actions && "border-t pt-4")}>{properties}</div>}
+                  {/* empty:hidden: a facts block that renders nothing leaves no divider behind. */}
+                  {properties && <div className={cn("empty:hidden", actions && "border-t pt-4")}>{properties}</div>}
                 </PanelCard>
               </aside>
             )}
@@ -337,7 +349,7 @@ export function SidePanel({ label, actions, properties, children, panelWidth = "
           </div>
         </div>
       )}
-      <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">{children}</div>
+      <div data-slot="side-panel-main" className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">{children}</div>
     </div>
   )
 }

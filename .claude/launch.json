@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ptw-app-demo",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "cd '/Users/juliane.holanda/Desktop/Projetos Claude/PTW/.claude/worktrees/setup-new-account-env-c590d3/ptw-mockup-v2' && npm run dev:demo"],
+      "port": 5176,
+      "url": "http://127.0.0.1:5176"
+    },
+    {
+      "name": "ptw-storybook",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "cd '/Users/juliane.holanda/Desktop/Projetos Claude/PTW/.claude/worktrees/setup-new-account-env-c590d3/ptw-mockup-v2' && npm run storybook -- --no-open"],
+      "port": 6006
+    }
+  ]
+}

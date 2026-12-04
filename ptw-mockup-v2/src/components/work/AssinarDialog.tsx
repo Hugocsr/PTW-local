@@ -23,17 +23,19 @@ import { hms } from "@/core/time"
 import { useActFeedback } from "./useActFeedback"
 import { ActFeedback } from "./ActFeedback"
 import { PermitActDialog } from "./PermitActDialog"
+import { ScopeSummary } from "./ScopeSummary"
 
 /**
  * Review and sign. Filling in happens on the PT's Etapas tab; this surface shows what the person
  * signs, the checks, the signature mark (SPEC 038: use the saved one, draw now or write the name) and the
  * act itself (one button, no hold): Enviar, Reenviar, Assinar or Entregar. A bottom sheet on a phone (thumb reach, clear of the keyboard), a centered dialog elsewhere.
+ * `onEditScope`: for the requester, "Alterar" next to the scope closes the review and opens etapa 1 · Escopo.
  */
-export function AssinarDialog({ permitId, returning = false, onClose }: { permitId: string | null; returning?: boolean; onClose: () => void }) {
-  return permitId ? <Form key={`${permitId}${returning}`} permitId={permitId} startReturning={returning} onClose={onClose} /> : null
+export function AssinarDialog({ permitId, returning = false, onClose, onEditScope }: { permitId: string | null; returning?: boolean; onClose: () => void; onEditScope?: () => void }) {
+  return permitId ? <Form key={`${permitId}${returning}`} permitId={permitId} startReturning={returning} onClose={onClose} onEditScope={onEditScope} /> : null
 }
 
-function Form({ permitId, startReturning, onClose }: { permitId: string; startReturning: boolean; onClose: () => void }) {
+function Form({ permitId, startReturning, onClose, onEditScope }: { permitId: string; startReturning: boolean; onClose: () => void; onEditScope?: () => void }) {
   const { state } = useRegistry()
   const store = usePermits()
   const sim = useSim()
@@ -97,20 +99,33 @@ function Form({ permitId, startReturning, onClose }: { permitId: string; startRe
 
   return (
     <PermitActDialog busy={feedback.busy} onClose={onClose}
-      desktopClassName="flex h-[min(42rem,90svh)] flex-col sm:max-w-lg"
+      desktopClassName="flex h-[min(46rem,90svh)] flex-col sm:max-w-2xl"
       sheetClassName="data-[side=bottom]:h-[90dvh]"
       sheetInnerClassName="mx-auto flex min-h-full w-full max-w-md flex-col gap-4 p-4">
       <DialogHeader className="pr-10">
-        <DialogTitle>{returning ? "Devolver" : verb} · {permitName(permit)}{permit.number ? ` r${permit.revision}` : ""}</DialogTitle>
+        <DialogTitle>{returning ? "Devolver" : verb} · {permit.number ? permitName(permit) : permit.scope || permitName(permit)}{permit.number ? ` r${permit.revision}` : ""}</DialogTitle>
         <DialogDescription className="sr-only">{returning ? "Diga o que precisa mudar e devolva." : "Revise o que vai assinar e assine."}</DialogDescription>
       </DialogHeader>
 
+      {/* What is reviewed scrolls; the act stays in view at the bottom. */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1">
       {slot && (
         <div className="flex flex-col gap-0.5">
           <span className="type-title">{slot.slot.meaning}</span>
           <span className="type-meta">Etapa {plan.stageName}</span>
           {slot.eligible.find((e) => e.person.id === me.id && e.ok)?.delegation && <p className="type-body">Você assina em nome de {state.people.find((p) => p.id === slot.slot.personId)?.name}, por delegação administrativa. Sua identidade será preservada no registro.</p>}
         </div>
+      )}
+
+      {!returning && (
+        // What is authorised: which equipment, where, when, who (GOV.UK "check answers"; the requester can change it).
+        <section className="flex flex-col gap-2" aria-labelledby="sign-scope">
+          <span className="flex items-baseline justify-between gap-2">
+            <span id="sign-scope" className="type-label">Escopo</span>
+            {onEditScope && <Button variant="link" size="sm" className="h-auto min-h-11 p-0 md:min-h-0" onClick={() => { onClose(); onEditScope() }}>Alterar<span className="sr-only"> o Escopo</span></Button>}
+          </span>
+          <ScopeSummary permit={permit} brief className="rounded-lg border bg-surface-well p-3" />
+        </section>
       )}
 
       {stageSections.length > 0 && !fillOpen && !returning && (
@@ -155,8 +170,9 @@ function Form({ permitId, startReturning, onClose }: { permitId: string; startRe
 
       {/* Footer (DESIGN.md): the buttons on the right, primary last; on a phone stacked, primary on top,
           full width. Cancelar (or Voltar, back to signing) left of the primary; Devolver, a secondary, leftmost. */}
-      {/* SPEC 038: com a rubrica o conteúdo cresce; os botões ficam sempre à vista, presos ao pé. */}
-      <div className="sticky bottom-0 z-10 mt-auto flex flex-col gap-3">
+      </div>
+      {/* SPEC 038: com a rubrica o conteúdo cresce; o conteúdo rola e os botões ficam fora da rolagem, sempre à vista. */}
+      <div className="mt-auto flex shrink-0 flex-col gap-3 border-t pt-3">
         <ActFeedback {...feedback} />
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-col-reverse md:flex-row md:items-center md:justify-end">
           {returning ? (

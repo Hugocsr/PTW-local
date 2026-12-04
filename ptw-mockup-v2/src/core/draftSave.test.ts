@@ -44,3 +44,10 @@ describe("SPEC 014: rascunho salvo sozinho", () => {
     expect(hasUnsaved("incomplete", true)).toBe(true)
   })
 })
+
+describe("saveLabel: a refusal does not repeat its title", () => {
+  it("keeps only the detail when it repeats the title", () => {
+    expect(saveLabel({ kind: "error", message: "Só o solicitante: só o solicitante altera o rascunho" })).toBe("Não foi possível salvar: só o solicitante altera o rascunho")
+    expect(saveLabel({ kind: "error", message: "Equipe não elegível: Ana sem cargo" })).toBe("Não foi possível salvar: Equipe não elegível: Ana sem cargo")
+  })
+})

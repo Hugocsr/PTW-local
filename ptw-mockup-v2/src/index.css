@@ -299,6 +299,8 @@
     outline-offset: 2px;
     box-shadow: 0 0 0 2px var(--background);
   }
+  /* A title focused by the app to say where the person is (a step opened) is not a control: no ring. */
+  :where(h1, h2, h3, h4)[tabindex="-1"]:focus { outline: none; }
 }
 /* The same ring as a utility, for components that switch their own outline off (`outline-none`). */
 @utility focus-ring {
@@ -374,6 +376,23 @@
   font-size: 0.75rem;
   line-height: 1rem;
   color: var(--muted-foreground);
+}
+/* Small uppercase kicker above a name ("ETAPA 3" on a stage chip): 11/600, wide tracking; color from the parent. */
+@utility type-eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+/* Alarm words on a red band or the phone's Parar ("TRABALHO PARADO"): 18/700 uppercase, read from afar. */
+@utility type-alarm {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 /* Table header cell: 12/600 uppercase, darkest ink (--foreground) (DESIGN.md · Base visual). */
 @utility type-th {

@@ -22,12 +22,12 @@ export function StatusChip({ type, muted, className }: { type: Pick<TypeDef, "la
 }
 
 /** The business status of a permit: the chips, "Último status:" in grey for a cancelada or expirada permit. */
-export function BusinessStatusChips({ status, className }: { status: BusinessStatus | null | undefined; className?: string }) {
+export function BusinessStatusChips({ status, className, labelled = false }: { status: BusinessStatus | null | undefined; className?: string; /** The surrounding label already says "Último status": no prefix. */ labelled?: boolean }) {
   if (!status) return null
   const words = status.items.map((t) => t.label).join(", ")
   return (
     <span className={cn("flex min-w-0 flex-wrap items-center gap-1", className)} aria-label={`${status.last ? "Último status do processo" : "Status do processo"}: ${words}`} role="note">
-      {status.last && <span aria-hidden className="type-meta">Último status:</span>}
+      {status.last && !labelled && <span aria-hidden className="type-meta">Último status:</span>}
       {status.items.map((t) => <StatusChip key={t.id} type={t} muted={status.last} />)}
     </span>
   )

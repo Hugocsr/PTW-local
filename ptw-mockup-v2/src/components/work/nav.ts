@@ -14,6 +14,8 @@ export function navigate(hash: string, { replace = false }: { replace?: boolean 
   if (replace) window.history.replaceState(window.history.state, "", url)
   else window.history.pushState({ app: true, from: window.location.hash.slice(1) }, "", url)
   emit()
+  // A new page opens at its top (the list's scroll is not the PT's); tab changes (replace) keep the place.
+  if (!replace) window.scrollTo({ top: 0 })
 }
 
 export const openPermit = (id: string, tab = "etapas") => navigate(`pt/${id}/${tab}`)

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { AssetIcon, LocationIcon } from "@/components/shell/TypeIcon"
 import { BLOCK_TITLE, dashboardTab, isBlock } from "@/core/dashboard"
-import { useAudit } from "@/audit/store"
 import { AttachmentOpenContext } from "@/audit/attachmentOpen"
-import { accessEvent, auditGroup, eventIso, type AuditEvent } from "@/core/audit"
+import { usePermitAccess } from "./usePermitAccess"
+import { isStopped, StoppedBand } from "./StoppedBand"
+import { auditGroup, eventIso, type AuditEvent } from "@/core/audit"
 import { dmy, hms } from "@/core/time"
 import { auditLook } from "../audit/look"
 import { useEventReader } from "../audit/reader"
@@ -102,20 +103,7 @@ export function PermitDetailView({ id, tab }: { id: string; tab: string }) {
   // An unknown or old tab name is rewritten to the one shown, without a new history entry.
   useEffect(() => { if (permit && tab !== current) toTab(id, current) }, [permit, id, tab, current])
   // Opening a PT is a read the audit log keeps (tab changes are not new reads).
-  const { record, ctx } = useAudit()
-  const found = !!permit
-  const permitRef = useRef(permit)
-  const attachmentsRef = useRef(data.attachments)
-  useEffect(() => { permitRef.current = permit; attachmentsRef.current = data.attachments })
-  useEffect(() => {
-    const p = permitRef.current
-    if (p) record([accessEvent("acesso.pt.aberta", { permit: { id: p.id, revision: p.revision } }, ctx())])
-  }, [id, found, record, ctx])
-  const openedFile = useCallback((attachmentId: string, how: "visto" | "baixado") => {
-    const p = permitRef.current
-    const a = attachmentsRef.current.find((x) => x.id === attachmentId)
-    if (p && a) record([accessEvent(`acesso.anexo.${how}`, { permit: { id: p.id, revision: p.revision }, attachment: { id: a.id, permitId: a.permitId, fileName: a.fileName, kind: a.kind, sha256: a.sha256 } }, ctx())])
-  }, [record, ctx])
+  const openedFile = usePermitAccess(id, permit)
   const rail = useMemo(
     () => (permit && ver ? railOf(permit, ver, data.signatures, state.people, state.locations, sim.today, sim.now, state.delegations) : []),
     [permit, ver, data.signatures, state.people, state.locations, sim.today, sim.now, state.delegations],
@@ -128,7 +116,7 @@ export function PermitDetailView({ id, tab }: { id: string; tab: string }) {
       </Page>
     )
   }
-  const stopped = !sim.serverDown && (permit.state === "suspensa" || permit.holdReason !== null)
+  const stopped = isStopped(permit, sim.serverDown)
   const resumers = needsResume(permit) ? resumeCandidates(permit, ver, state.people, state.locations, sim.today, sim.now) : []
   const next = nextLabel(permit, rail, state.people, resumers)
   const nextMine = waitsFor(permit, rail, sim.personId, resumers)
@@ -161,13 +149,7 @@ export function PermitDetailView({ id, tab }: { id: string; tab: string }) {
       <PermitSheet permit={permit} form={data.formOf(permit, ver) ?? { sections: [] }} rail={rail} registry={state} tplName={tplName} versionNumber={ver.number}
         printedBy={printer} now={sim.now} url={`${window.location.origin}/#pt/${permit.id}`} blank={blank} />
       <div className="contents print:hidden">
-      {stopped && (
-        <div role="alert" className="-mx-4 -mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 bg-st-stop-solid px-4 py-3 text-white md:-mx-6 md:-mt-6 md:px-6 lg:-mx-8 lg:px-8">
-          <OctagonXIcon className="size-6 shrink-0" aria-hidden />
-          <strong className="text-lg leading-6 font-bold tracking-[0.04em] uppercase">Trabalho parado</strong>
-          <span className="type-body">{permit.holdReason ?? "Aguarda Retomada e novo Aceite no campo."}{permit.holdAt ? ` · ${hms(permit.holdAt)}` : ""}</span>
-        </div>
-      )}
+      {stopped && <StoppedBand permit={permit} today={sim.today} />}
       <PageHeader title={permit.scope || permitName(permit)}
         meta={<span className="flex w-full flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-foreground"><span className={permit.number ? "type-data-title" : "type-section"}>{permit.number ?? "Rascunho"}</span><span className="type-label">Permissão de trabalho · Revisão {permit.revision}</span></span>}
         actions={{ secondary: [{ label: "Imprimir", icon: PrinterIcon, onClick: () => print() }], menu: [{ label: "Imprimir em branco", onClick: () => print(true) },
@@ -259,7 +241,7 @@ function PermitFacts({ permit, tplName, holdsEquipment, status }: { permit: Perm
 
 /* ---------- Equipe ---------- */
 
-function Team({ permit }: { permit: Permit }) {
+export function Team({ permit }: { permit: Permit }) {
   const { state } = useRegistry()
   const { today } = useSim()
   type R = { personId: string; roleId: string }
@@ -282,7 +264,7 @@ function Team({ permit }: { permit: Permit }) {
  * The PT's history is the audit log filtered by this permit: changes and denied attempts (denied in red).
  * Reads of the PT are counted, not listed; the count links to Auditoria filtered by this PT.
  */
-function History({ permit }: { permit: Permit }) {
+export function History({ permit }: { permit: Permit }) {
   const { canAudit } = useSim()
   const store = usePermits()
   const { revisions } = store
@@ -368,7 +350,7 @@ function Timeline({ events }: { events: AuditEvent[] }) {
  * "Próxima: …" under the state block. Mine: blue with the pen and "você" (pending); nobody eligible:
  * red (stop); someone else: grey hourglass (neutral, waiting for them).
  */
-function NextLine({ next, mine }: { next: string; mine: boolean }) {
+export function NextLine({ next, mine }: { next: string; mine: boolean }) {
   const none = next.startsWith("Sem elegível")
   const tone: StatusTone = mine ? "pending" : none ? "stop" : "neutral"
   const Icon = mine ? PenLineIcon : none ? CircleAlertIcon : HourglassIcon

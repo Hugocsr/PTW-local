@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
+import { Fragment, useRef, useState, type ReactNode } from "react"
 import { StageStatusArea } from "./StageStatusArea"
 import { FreeStage, MandatoryStage } from "./MandatoryStage"
-import { RailLine, StageChip, StageLockCorner, StageNumber } from "./StageChip"
+import { RailArrows, RailFades, RailLine, StageChip, StageLockCorner, StageNumber, useRailScroll } from "./StageChip"
 import { canInsertStageAt, stagePhase } from "@/core/flowRules"
-import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, Trash2Icon, UsersIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, Trash2Icon, UsersIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { SearchSelect } from "./SearchSelect"
@@ -85,29 +85,9 @@ export function FlowEditor({ tpl, set, showErrors, lead }: { tpl: TemplateConten
   // A condição é persistida assim que a pessoa a liga, mesmo sem resposta escolhida (anyOf vazio): aí ela
   // entra nas pendências de "Para ativar, falta" e bloqueia a ativação até a pessoa escolher a resposta.
   const setCondition = (stId: string, sl: SignSlot, c: Condition | undefined) => setSlot(stId, sl.id, { requiredWhen: c })
-  // Faixa de etapas: a roda do mouse (deltaY) rola de lado, já que a faixa só rola na horizontal. Listener
-  // nativo não-passivo, para poder usar preventDefault (o onWheel do React é passivo). `edges` diz se há
-  // mais etapas à esquerda/direita, para acender as setas (desktop) e as bordas que desvanecem o corte.
+  // Faixa de etapas: rola de lado, com setas e bordas que desvanecem (peças comuns do trilho, StageChip).
   const railRef = useRef<HTMLElement>(null)
-  const [edges, setEdges] = useState({ left: false, right: false })
-  useEffect(() => {
-    const el = railRef.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      if (!e.deltaY || el.scrollWidth <= el.clientWidth) return
-      e.preventDefault()
-      el.scrollLeft += e.deltaY
-    }
-    const update = () => setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
-    update()
-    el.addEventListener("wheel", onWheel, { passive: false })
-    el.addEventListener("scroll", update, { passive: true })
-    const ro = new ResizeObserver(update)
-    ro.observe(el)
-    return () => { el.removeEventListener("wheel", onWheel); el.removeEventListener("scroll", update); ro.disconnect() }
-  }, [tpl.stages.length])
-  // Rola uma "página" do trilho (uma etapa + conector) para o lado, pela seta.
-  const scrollRail = (dir: 1 | -1) => railRef.current?.scrollBy({ left: dir * 200, behavior: "smooth" })
+  const rail = useRailScroll(railRef, tpl.stages.length)
   const togglePending = (id: string, on: boolean) => setPendingPerson((cur) => { const n = new Set(cur); if (on) n.add(id); else n.delete(id); return n })
 
   const newSlot = (): SignSlot => ({ id: uuidv7(), meaning: null, kind: "cargo", roleIds: [], personId: null, min: 1, required: true })
@@ -175,12 +155,7 @@ export function FlowEditor({ tpl, set, showErrors, lead }: { tpl: TemplateConten
         trilho, para não cobrir os cartões (pedido da usuária). Só no desktop e só quando a faixa transborda. */}
     <div className="flex items-center justify-between gap-2">
       <span className="type-label text-muted-foreground">{t(tpl.stages.length + off === 1 ? "fe.stageCountOne" : "fe.stageCountMany", { n: tpl.stages.length + off })}</span>
-      {(edges.left || edges.right) && (
-        <div className="hidden items-center gap-1 lg:flex">
-          <Button variant="outline" size="icon" aria-label={t("fe.scrollPrev")} disabled={!edges.left} onClick={() => scrollRail(-1)} className="size-8 rounded-full [&_svg]:size-4"><ChevronLeftIcon /></Button>
-          <Button variant="outline" size="icon" aria-label={t("fe.scrollNext")} disabled={!edges.right} onClick={() => scrollRail(1)} className="size-8 rounded-full [&_svg]:size-4"><ChevronRightIcon /></Button>
-        </div>
-      )}
+      <RailArrows {...rail} />
     </div>
     {/* Trilho rola de lado sem barra visível: no desktop, as setas conduzem; no toque (tablet/celular), o
         arrasto. As bordas que desvanecem mostram que há mais etapas além do corte. */}
@@ -221,8 +196,7 @@ export function FlowEditor({ tpl, set, showErrors, lead }: { tpl: TemplateConten
       </ol>
     </nav>
     {/* Bordas que desvanecem o corte (sem bloquear o clique); as setas ficam no topo, fora do trilho. */}
-    {edges.left && <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-card to-transparent" />}
-    {edges.right && <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-card to-transparent" />}
+    <RailFades edges={rail.edges} />
     </div>
     <ol className="mt-5 flex flex-col">
       {lead && leadOpen && (

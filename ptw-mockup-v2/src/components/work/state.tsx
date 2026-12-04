@@ -6,7 +6,7 @@ import { PERMIT_STATE_LABEL, type PermitState } from "@/core/permitState"
 import { PERMIT_STATE_TONE, workRelease } from "@/core/permitView"
 import { cn } from "@/lib/utils"
 import type { Permit } from "@/permit/types"
-import { dayOf, dmHms, hms } from "@/core/time"
+import { dayOf, dmHm, hm, hms } from "@/core/time"
 import { StatusBadge, TONE_BLOCK, type StatusTone } from "@/components/shell/Status"
 import { StateTag } from "@/components/shell/StateTag"
 import { permitTags } from "@/core/permitTags"
@@ -41,7 +41,7 @@ const COPY: Record<PermitState, { title: string; sub: (p: Permit) => string }> =
   em_analise: { title: "Em análise", sub: () => "Aguardando assinaturas." },
   devolvida: { title: "Devolvida", sub: (p) => (p.note ? `Devolvida: ${p.note}` : "Devolvida ao solicitante.") },
   emitida: { title: "Emitida", sub: () => "Aguardando o aceite no campo." },
-  ativa: { title: "Trabalho liberado", sub: (p) => `Aceite no campo na r${p.revision} · janela até ${dayOf(p.windowStart) === dayOf(p.windowEnd) ? hms(p.windowEnd) : dmHms(p.windowEnd)}` },
+  ativa: { title: "Trabalho liberado", sub: (p) => `Aceite no campo na r${p.revision} · janela até ${dayOf(p.windowStart) === dayOf(p.windowEnd) ? hm(p.windowEnd) : dmHm(p.windowEnd)}` },
   suspensa: { title: "Suspensa", sub: (p) => (p.resumedReason ? `Retomada: ${p.resumedReason}. Aguarda novo aceite no campo.` : "Trabalho parado.") },
   entregue: { title: "Entregue à área", sub: () => "Aguardando o aceite da área." },
   encerrada: { title: "Encerrada", sub: () => "" },
@@ -56,7 +56,8 @@ const COPY: Record<PermitState, { title: string; sub: (p: Permit) => string }> =
  * is not released; with no server confirmation it says "Não verificável" and never shows the last green.
  */
 /** `subline` (compact only) replaces the line under the title while the PT is ativa, e.g. the time left. */
-export function EstadoAutorizacao({ permit, serverDown, now, extra, compact = false, subline, className }: { permit: Permit; serverDown: boolean; now: string; extra?: ReactNode; compact?: boolean; subline?: string; className?: string }) {
+/** `line` replaces the state's own line where the page already says it elsewhere (the return reason by the Escopo). */
+export function EstadoAutorizacao({ permit, serverDown, now, extra, compact = false, subline, line, className }: { permit: Permit; serverDown: boolean; now: string; extra?: ReactNode; compact?: boolean; subline?: string; line?: string; className?: string }) {
   const c = COPY[permit.state]
   const release = workRelease(permit, now)
   // A stop given while the permit was not ativa keeps the state but blocks the next acceptance.
@@ -72,9 +73,9 @@ export function EstadoAutorizacao({ permit, serverDown, now, extra, compact = fa
   const sub = serverDown
     ? compact ? "Sem confirmação do servidor. Se há trabalho em andamento, pare e avise a área." : "Sem confirmação do servidor. Não inicie nem continue o trabalho."
     : held ? `${permit.holdReason}, às ${hms(permit.holdAt ?? now)}. Aguarda Retomada.`
-    : over ? `A janela terminou às ${hms(permit.windowEnd)}. Pare o trabalho e entregue a área.`
-    : early ? `A janela começa às ${hms(permit.windowStart)}.`
-    : compact && permit.state === "ativa" ? subline ?? `Aceite no campo na r${permit.revision}` : c.sub(permit)
+    : over ? `A janela terminou às ${hm(permit.windowEnd)}. Pare o trabalho e entregue a área.`
+    : early ? `A janela começa às ${hm(permit.windowStart)}.`
+    : line ?? (compact && permit.state === "ativa" ? subline ?? `Aceite no campo na r${permit.revision}` : c.sub(permit))
   const released = !serverDown && release.released
   // On the PT page this block is the only place the state appears: when the title says something else
   // ("Parada registrada", "Trabalho liberado", "Janela encerrada"), the state's own word goes on the last line.

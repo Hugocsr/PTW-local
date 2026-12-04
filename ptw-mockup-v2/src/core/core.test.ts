@@ -55,7 +55,7 @@ describe("myWork no seed às 14:00 (spec 09 DESIGN.md)", () => {
     expect(ids(w.emCampo)).toEqual([P.p0010].sort())
     expect(w.emCampo[0].act).toBe("entregar")
     expect(ids(w.proximas)).toEqual([P.p0008, P.p0011, P.p0012, P.p0013, P.draft].sort())
-    expect(w.proximas.find((i) => i.permitId === P.p0008)?.reasons[0]).toBe("Aceite a partir de 07/11 07:00:00")
+    expect(w.proximas.find((i) => i.permitId === P.p0008)?.reasons[0]).toBe("Aceite a partir de 07/11 07:00")
   })
   it("Joana: agir pt_0007 (Aceite da área) e pt_0009 (Retomar a suspensa)", () => {
     const w = work(per.joana)

@@ -9,7 +9,7 @@ import type { FormItem, FormSpec, Stage } from "@/registry/types"
 import { TONE_TEXT } from "@/components/shell/Status"
 import { VisualAnswerView } from "@/features/visual-analysis"
 import { Notice } from "./FillItem"
-import { FormSectionHeader, sameText } from "./FormFill"
+import { FormSectionHeader, SECTION_BLOCK, sameText } from "./FormFill"
 import { AttachmentList } from "./attachments"
 import { useFormContext } from "./context"
 
@@ -94,14 +94,15 @@ export function FormAnswersView({ form, stages, answers, showStage = true }: { f
     return <span className="whitespace-pre-line">{text(item)}</span>
   }
   return (
-    <div className="@container flex flex-col gap-8">
+    <div className="@container flex flex-col gap-14">
       {ordered.map(({ s, stage }) => {
         const items = visibleItems(s, answers)
         return (
-          <section key={s.id} aria-labelledby={`fa-${s.id}`} className="flex flex-col gap-4">
+          <section key={s.id} aria-labelledby={`fa-${s.id}`} className="flex flex-col gap-6">
             {ordered.length === 1 && !showStage && sameText(s.title, stage)
               ? <h4 id={`fa-${s.id}`} className="sr-only">{s.title}</h4>
               : <FormSectionHeader id={`fa-${s.id}`} title={s.title} aside={showStage && <span className="type-meta">{stage}</span>} />}
+            <div className={cn("flex flex-col gap-4", SECTION_BLOCK)}>
             {/* A section of notices only (a declaration the signer makes) reads as quiet text, not an empty box. */}
             {items.every((i) => i.kind === "aviso") && items.map((n) => n.kind === "aviso" && (
               <Notice key={n.id}>{n.text}</Notice>
@@ -116,6 +117,7 @@ export function FormAnswersView({ form, stages, answers, showStage = true }: { f
                 ))}
               </dl>
             )}
+            </div>
           </section>
         )
       })}

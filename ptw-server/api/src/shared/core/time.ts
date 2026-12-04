@@ -89,6 +89,10 @@ export const dmHms = (iso: string, tz: string = DEFAULT_TZ) => {
   const w = wallOf(iso, tz)
   return `${w.slice(8, 10)}/${w.slice(5, 7)} ${w.slice(11, 19)}`
 }
+/** A planned time (the window) without seconds: "14:00". Recorded acts keep `hms` (seconds are evidence). */
+export const hm = (iso: string, tz: string = DEFAULT_TZ) => wallOf(iso, tz).slice(11, 16)
+/** "06/11 14:00" */
+export const dmHm = (iso: string, tz: string = DEFAULT_TZ) => dmHms(iso, tz).slice(0, -3)
 /** "06/11/2026" for a day or an instant. */
 export const dmy = (dayOrIso: string, tz: string = DEFAULT_TZ) => {
   const d = dayOrIso.length === 10 ? dayOrIso : dayOf(dayOrIso, tz)
