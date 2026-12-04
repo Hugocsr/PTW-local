@@ -10,7 +10,7 @@ import { WizardBody } from "./WizardBody"
  * The PT as one wizard (`#nova-pt`, `#pt/<id>/<aba>`; SPEC 039): a new request, or an existing PT
  * once it is loaded (the form starts from its saved values, so the body mounts only then).
  */
-export function PermitWizardView({ id, tab }: { id?: string; /** The tab named in the address (`#pt/<id>/<aba>`). */ tab?: string }) {
+export function PermitWizardView({ id, tab, startTemplate }: { id?: string; /** The tab named in the address (`#pt/<id>/<aba>`). */ tab?: string; /** Modelo escolhido na modal de abertura (#nova-pt/novo/<modelo>), para a nova PT já começar com ele. */ startTemplate?: string }) {
   const port = useData()
   const { permits } = usePermits()
   // Another person is another page: nothing typed by the one before is saved, or shown, as theirs.
@@ -26,7 +26,7 @@ export function PermitWizardView({ id, tab }: { id?: string; /** The tab named i
     })
     return () => { live = false }
   }, [id, port])
-  if (!id) return <><WizardBody key={personId} permit={undefined} />{dock}</>
+  if (!id) return <><WizardBody key={personId} permit={undefined} startTemplate={startTemplate} />{dock}</>
   // SPEC 014: a draft is its requester's only; to anyone else it does not exist (as the API answers 404).
   const found = permits.find((p) => p.id === id)
   const permit = found && found.state === "rascunho" && found.authorId !== personId ? undefined : found

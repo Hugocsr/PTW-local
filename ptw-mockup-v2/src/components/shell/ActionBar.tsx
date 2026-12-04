@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
  */
 export function ActionBar({ start, note, children, stop, safety, className }: { start?: ReactNode; note?: ReactNode; children?: ReactNode; /** A safety act (sign, resume): 44 px at every width and a long label wraps (DESIGN.md · Buttons, exception). */ safety?: boolean; /** Parar: its own full-width 56 px row on a phone, last in the row from md. */ stop?: ReactNode; className?: string }) {
   return (
-    <div className={cn("app-page-bleed sticky bottom-0 z-20 -mx-4 -mb-8 border-t bg-background px-4 py-3 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 print:hidden", className)}>
+    <div className={cn("app-page-bleed sticky bottom-0 z-20 mt-auto -mx-4 -mb-8 border-t bg-background px-4 py-3 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 print:hidden", className)}>
       <div className={cn("mx-auto flex w-full max-w-[var(--page-frame,90rem)] flex-wrap items-center gap-2 [&_button]:min-h-11", !safety && "md:[&_button]:min-h-9")}>
         {start && <div className="flex flex-wrap items-center gap-2">{start}</div>}
         {/* Phone: the note takes its own line above; wider: it sits before the buttons, right-aligned. */}

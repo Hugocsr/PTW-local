@@ -45,13 +45,13 @@ const TABS = [["etapas", "Etapas"], ["completa", "PT completa"], ["equipe", "Equ
  * Forward opens only once the step before is complete; any step already reached opens again, editable
  * while it may change, read-only after.
  */
-export function WizardBody({ permit, tab: tabIn }: { permit: Permit | undefined; tab?: string }) {
+export function WizardBody({ permit, tab: tabIn, startTemplate }: { permit: Permit | undefined; tab?: string; /** Modelo escolhido na modal de abertura (#nova-pt), para a nova PT já começar com ele. */ startTemplate?: string }) {
   const { state } = useRegistry()
   const store = usePermits()
   const sim = useSim()
   const [createdId, setCreatedId] = useState<string | null>(null)
   // The address names the draft once it exists (reloading opens it); the page itself stays.
-  const d = useScopeDraft(permit, permit ? undefined : (id) => { setCreatedId(id); window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#pt/${id}/etapas`) })
+  const d = useScopeDraft(permit, permit ? undefined : (id) => { setCreatedId(id); window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#pt/${id}/etapas`) }, startTemplate)
   const live = permit ?? store.permits.find((p) => p.id === createdId)
   const ver = live ? state.templates.find((t) => t.id === live.templateId)?.versions.find((v) => v.id === live.versionId) : d.version
   const stages = ver?.stages ?? []
@@ -179,7 +179,8 @@ export function WizardBody({ permit, tab: tabIn }: { permit: Permit | undefined;
       editing={openStage.id === myStage && !!plan && !plan.sealed && !sim.serverDown} /> : null
 
   return (
-    <Page>
+    // flex-1: a página do wizard ocupa toda a altura disponível, para a ActionBar (mt-auto) encostar sempre no rodapé.
+    <Page className="flex-1">
       {live && ver && tpl && <PermitSheet permit={live} form={store.formOf(live, ver) ?? { sections: [] }} rail={rail} registry={state} tplName={`${tpl.name} v${ver.number}`} versionNumber={ver.number}
         printedBy={state.people.find((x) => x.id === sim.personId)?.name ?? "—"} now={sim.now} url={`${window.location.origin}/#pt/${live.id}`} blank={blank} />}
       <Tabs value={tab} onValueChange={setTab} className="contents print:hidden">

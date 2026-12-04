@@ -3,3 +3,4 @@
  * panel and the action bar). Import from here, never from the folder.
  */
 export * from "./PermitWizard/PermitWizardView"
+export * from "./PermitWizard/NovaPtModelGate"

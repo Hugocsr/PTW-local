@@ -22,15 +22,16 @@ import { useSim } from "@/sim/SimProvider"
 import { equipmentOf } from "./useMyWork"
 import { useDraftAutosave } from "./useDraftAutosave"
 
-export function useScopeDraft(permit: Permit | undefined, onCreated?: (id: string) => void) {
+export function useScopeDraft(permit: Permit | undefined, onCreated?: (id: string) => void, startTemplateId?: string) {
   const { state } = useRegistry()
   const { permits } = usePermits()
   const sim = useSim()
   const [id] = useState(uuidv7)
-  // A single active model needs no choice: the Nova PT starts with it (no dialog, no flash).
+  // O modelo já escolhido na modal de abertura (#nova-pt), senão o único ativo (sem diálogo, sem flash).
   const [templateId, setTemplate] = useState(() => {
     if (permit) return permit.templateId
     const active = state.templates.filter((t) => t.versions.some((v) => v.status === "ativa"))
+    if (startTemplateId && active.some((t) => t.id === startTemplateId)) return startTemplateId
     return active.length === 1 ? active[0].id : ""
   })
   const [locationId, setLocationId] = useState(permit?.locationId ?? "")
