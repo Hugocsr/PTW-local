@@ -68,10 +68,11 @@ export function signatureIssues(t: TemplateContent, reg: ChecksRegistry, today: 
   const empty = t.stages.filter((s) => s.slots.length === 0)
   if (empty.length) out.push({ kind: "sem_assinatura", text: "Há etapa sem assinatura", stageIds: empty.map((s) => s.id) })
   const missing = (s: SignSlot) => (slotKind(s) === "pessoa" ? !reg.people.some((p) => p.id === s.personId) : s.roleIds.length === 0 || s.roleIds.some((id) => !reg.roleTypes.some((r) => r.id === id)))
-  // Name the stages, so the list says where to fix it (Fluxo, stage N).
+  // Name the stages, so the list says where to fix it (aba Etapas, stage N). Stage 1 is Dados da solicitação
+  // (the permit header, StageRail), so stored stages count from 2.
   const where = (bad: (s: SignSlot) => boolean) => {
     const hit = t.stages.map((st, i) => ({ st, i })).filter(({ st }) => st.slots.some(bad))
-    return { ids: hit.map(({ st }) => st.id), text: hit.map(({ st, i }) => `${i + 1}. ${st.name || "sem nome"}`).join(", ") }
+    return { ids: hit.map(({ st }) => st.id), text: hit.map(({ st, i }) => `${i + 2}. ${st.name || "sem nome"}`).join(", ") }
   }
   const noWho = where(missing)
   if (noWho.ids.length) out.push({ kind: "sem_quem", text: `Assinatura sem cargo ou pessoa nas etapas ${noWho.text}`, stageIds: noWho.ids })

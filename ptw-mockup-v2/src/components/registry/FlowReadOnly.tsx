@@ -1,7 +1,9 @@
+import type { ReactNode } from "react"
 import { EqualNotIcon, EyeIcon, PenLineIcon, ClipboardListIcon, TagIcon } from "lucide-react"
 import { MOMENT_LABEL, stageStatusIds } from "@/core/businessStatus"
 import { StatusChip } from "@/components/shell/BusinessStatus"
 import { FreeStage, MandatoryStage } from "./MandatoryStage"
+import { StageNumber } from "./StageChip"
 import { stagePhase } from "@/core/flowRules"
 import { cn } from "@/lib/utils"
 import { label, useRegistry } from "@/registry/store"
@@ -16,15 +18,17 @@ import { useT } from "@/components/shell/i18n"
  * signatures as plain text. No buttons, pickers or switches: a disabled editor looks like a draft
  * that is broken, this looks like a document (DESIGN.md).
  */
-export function FlowReadOnly({ tpl }: { tpl: TemplateContent }) {
+/** `lead`: the fixed first stage (Escopo, the version scope as text); stored stages then count from 2. */
+export function FlowReadOnly({ tpl, lead }: { tpl: TemplateContent; lead?: ReactNode }) {
   const { t } = useT()
+  const off = lead ? 1 : 0
   const { state } = useRegistry()
   const people = state.people
   const allSections = tpl.form?.sections ?? []
   const inStage = (s: FormSection, id: string) => s.stageId === id || (s.stageId === undefined && id === tpl.stages[0]?.id)
   const ordered = tpl.stages.flatMap((st) => allSections.filter((s) => inStage(s, st.id))).flatMap((s) => s.items)
   const slotLabels = new Map<string, string>()
-  tpl.stages.forEach((st, i) => st.slots.forEach((sl) => slotLabels.set(sl.id, `${i + 1}. ${sl.meaning || t("fe.noDescription")}`)))
+  tpl.stages.forEach((st, i) => st.slots.forEach((sl) => slotLabels.set(sl.id, `${i + 1 + off}. ${sl.meaning || t("fe.noDescription")}`)))
   const roleLabel = (id: string) => label(state.roleTypes, id)
 
   const slotText = (sl: SignSlot) => {
@@ -36,6 +40,21 @@ export function FlowReadOnly({ tpl }: { tpl: TemplateContent }) {
 
   return (
     <ol className="flex max-w-3xl flex-col">
+      {lead && (
+        <li className="flex gap-3 sm:gap-4">
+          <div className="flex flex-col items-center gap-2">
+            <StageNumber n={1} className="text-sm" />
+            {tpl.stages.length > 0 && <span aria-hidden className="w-px flex-1 bg-border" />}
+          </div>
+          <section aria-label={t("fe.stageNamed", { n: 1, name: t("fe.requestData") })} className={cn("flex min-w-0 flex-1 flex-col gap-6", tpl.stages.length > 0 ? "pb-10" : "pb-1")}>
+            <header className="flex min-h-8 flex-wrap items-center gap-2">
+              <h3 className="type-title min-w-0 flex-1 break-words">{t("fe.requestData")}</h3>
+              <MandatoryStage kind="dados" name={t("fe.requestData")} />
+            </header>
+            {lead}
+          </section>
+        </li>
+      )}
       {tpl.stages.map((st: Stage, i) => {
         const sections = allSections.filter((s) => inStage(s, st.id))
         const last = i === tpl.stages.length - 1
@@ -43,10 +62,10 @@ export function FlowReadOnly({ tpl }: { tpl: TemplateContent }) {
           <li key={st.id} className="flex gap-3 sm:gap-4">
             {/* Trilho do fluxo: o número da etapa e a linha até a próxima (um passo a passo vertical). */}
             <div className="flex flex-col items-center gap-2">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums" aria-hidden>{i + 1}</span>
+              <StageNumber n={i + 1 + off} className="text-sm" />
               {!last && <span aria-hidden className="w-px flex-1 bg-border" />}
             </div>
-            <section aria-label={t("fe.stageNamed", { n: i + 1, name: st.name })} className={cn("flex min-w-0 flex-1 flex-col gap-6", last ? "pb-1" : "pb-10")}>
+            <section aria-label={t("fe.stageNamed", { n: i + 1 + off, name: st.name })} className={cn("flex min-w-0 flex-1 flex-col gap-6", last ? "pb-1" : "pb-10")}>
               <header className="flex min-h-8 flex-wrap items-center gap-2">
                 <h3 className="type-title min-w-0 flex-1 break-words">{st.name}</h3>
                 {st.kind && <MandatoryStage kind={st.kind} name={st.name} />}

@@ -5,7 +5,7 @@ import { activationDenied, copyVersion, importSourceProblem, normalizeSeparation
 import { seedTemplates } from "@/registry/seedModelos"
 import { ID } from "@/registry/seedIds"
 import { canonicalJson, sha256Hex } from "./audit"
-import { stageGate, validateForm, type FormAnswers } from "./form"
+import { stageGate, validateForm, validateFormIssues, type FormAnswers } from "./form"
 
 const U = (n: number) => `019a0999-0000-7000-8000-${n.toString(16).padStart(12, "0")}`
 const ROLE = U(1), P1 = U(2), P2 = U(3), LIST = U(4), LI = U(5), ATT = U(6), ATT2 = U(7), PERMIT = U(8), ASSET = U(9), LOC = U(10), ST1 = U(11), ST2 = U(12)
@@ -105,6 +105,24 @@ describe("formRules: signature gate (ptw.permit_blocker)", () => {
     expect(stageGate(f, ST1, {}, {}, ST1)).toHaveLength(1)
     expect(stageGate(f, ST2, {}, {}, ST1)).toHaveLength(0)
     expect(validateForm(f, [{ id: ST1, name: "Sol", slots: [] }])).toEqual([])
+  })
+})
+
+describe("validateFormIssues: each problem with its stage (the version panel groups by stage)", () => {
+  it("a section's problems go to its stage, a stageless section to the first, a signature's to its own", () => {
+    const stages = [{ id: ST1, name: "Sol", slots: [] }, { id: ST2, name: "Emi", slots: [{ id: U(70), meaning: "Emite", kind: "cargo" as const, roleIds: [ROLE], personId: null, min: 1, required: true, requiredWhen: { itemId: "gone", anyOf: [] } }] }]
+    const f: FormSpec = { sections: [
+      { id: "a", title: "", items: [{ id: "x", kind: "texto", label: "X", required: false, long: false }] },
+      { id: "b", title: "Vazia", stageId: ST2, items: [] },
+    ] }
+    expect(validateFormIssues(f, stages)).toEqual([
+      { text: "Há seção sem título", stageId: ST1 },
+      { text: "Vazia: sem itens", stageId: ST2 },
+      { text: "Assinatura “Emite”: condição aponta para item removido", stageId: ST2 },
+      { text: "Assinatura “Emite”: condição sem resposta escolhida", stageId: ST2 },
+    ])
+    // validateForm is the same list as plain sentences, once each.
+    expect(validateForm(f, stages)).toEqual(validateFormIssues(f, stages).map((i) => i.text))
   })
 })
 

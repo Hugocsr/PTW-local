@@ -1,6 +1,7 @@
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import { StageStatusArea } from "./StageStatusArea"
 import { FreeStage, MandatoryStage } from "./MandatoryStage"
+import { RailLine, StageChip, StageLockCorner, StageNumber } from "./StageChip"
 import { canInsertStageAt, stagePhase } from "@/core/flowRules"
 import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, LockIcon, PenLineIcon, PlusIcon, SplitIcon, Trash2Icon, UsersIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -57,8 +58,15 @@ export const signatureProblems = (t: TemplateContent, state: RegistryState, toda
 /*  Fluxo: per stage, what is filled in and who signs it                   */
 /* ====================================================================== */
 
-export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set: SetTpl; showErrors?: boolean }) {
+/** The fixed first stage of the aba Etapas (Escopo): the version's scope, not a stored stage. */
+/** `reveal`: bumping `n` opens stage `to` ("dados" for the lead, or a stage id), e.g. the first problem on activating. */
+export interface FlowLead { content: ReactNode; reveal?: { n: number; to: string } }
+const LEAD = "dados"
+
+export function FlowEditor({ tpl, set, showErrors, lead }: { tpl: TemplateContent; set: SetTpl; showErrors?: boolean; lead?: FlowLead }) {
   const { t } = useT()
+  // With the lead, stored stages are numbered from 2, as in the permit (StageRail).
+  const off = lead ? 1 : 0
   const { state } = useRegistry()
   const { today } = useSim()
 
@@ -70,7 +78,7 @@ export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set
   const allSlots = tpl.stages.flatMap((s) => s.slots)
   const formItems = (tpl.form?.sections ?? []).flatMap((s) => s.items)
   const slotLabels = new Map<string, string>()
-  tpl.stages.forEach((st, i) => st.slots.forEach((sl) => slotLabels.set(sl.id, `${i + 1}. ${sl.meaning || t("fe.noDescription")}`)))
+  tpl.stages.forEach((st, i) => st.slots.forEach((sl) => slotLabels.set(sl.id, `${i + 1 + off}. ${sl.meaning || t("fe.noDescription")}`)))
   const protectedSlots = new Set(tpl.separation.filter((r) => r.locked).flatMap((r) => [r.slotA, r.slotB]))
   /** "Pessoa" chosen but nobody picked yet: kept on screen only (the database needs the person with the kind). */
   const [pendingPerson, setPendingPerson] = useState<Set<string>>(new Set())
@@ -136,13 +144,21 @@ export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set
       form: { ...tpl.form, sections: (tpl.form?.sections ?? []).filter((s) => s.stageId !== st.id) },
     })
   /** One stage open at a time: the rail above picks it. */
-  const [openId, setOpenId] = useState<string | undefined>(tpl.stages[0]?.id)
+  const [openId, setOpenId] = useState<string | undefined>(lead ? LEAD : tpl.stages[0]?.id)
+  const leadOpen = !!lead && openId === LEAD
+  // Activating with problems opens the stage of the first one: the version page bumps reveal.n (adjusted while rendering).
+  const reveal = lead?.reveal
+  const [seenReveal, setSeenReveal] = useState(reveal?.n ?? 0)
+  if (reveal && reveal.n !== seenReveal) {
+    setSeenReveal(reveal.n)
+    if (reveal.n) setOpenId(reveal.to)
+  }
   /** A etapa que a confirmação de remover está mirando (modal centrado, acima). */
   const [removeTarget, setRemoveTarget] = useState<Stage | null>(null)
   // Cartão de assinatura "em edição": marcado ao clicar/focar e MANTIDO até você ir para outro — não some quando
   // o Combo Box (popover em portal) abre, porque não limpamos no blur (pedido da usuária). Estilo Google Forms.
   const [activeSlot, setActiveSlot] = useState<string | null>(null)
-  const open = tpl.stages.find((s) => s.id === openId) ?? tpl.stages[0]
+  const open = leadOpen ? undefined : (tpl.stages.find((s) => s.id === openId) ?? tpl.stages[0])
   const insertAt = (k: number) => {
     const next = [...tpl.stages]
     const id = uuidv7()
@@ -158,7 +174,7 @@ export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set
     {/* Rótulo pequeno acima do trilho (quantas etapas) e, à direita, as setas de rolagem agrupadas — fora do
         trilho, para não cobrir os cartões (pedido da usuária). Só no desktop e só quando a faixa transborda. */}
     <div className="flex items-center justify-between gap-2">
-      <span className="type-label text-muted-foreground">{t(tpl.stages.length === 1 ? "fe.stageCountOne" : "fe.stageCountMany", { n: tpl.stages.length })}</span>
+      <span className="type-label text-muted-foreground">{t(tpl.stages.length + off === 1 ? "fe.stageCountOne" : "fe.stageCountMany", { n: tpl.stages.length + off })}</span>
       {(edges.left || edges.right) && (
         <div className="hidden items-center gap-1 lg:flex">
           <Button variant="outline" size="icon" aria-label={t("fe.scrollPrev")} disabled={!edges.left} onClick={() => scrollRail(-1)} className="size-8 rounded-full [&_svg]:size-4"><ChevronLeftIcon /></Button>
@@ -171,12 +187,12 @@ export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set
     <div className="relative">
     <nav ref={railRef} aria-label={t("fe.stepsNav")} className="no-scrollbar overflow-x-auto pt-1 pb-1">
       <ol className="flex min-w-max items-stretch">
+        {lead && <StageChip n={1} name={t("fe.requestData")} meta={t("fe.requestDataSummary")} on={leadOpen} onClick={() => setOpenId(LEAD)} corner={<StageLockCorner />} />}
         {tpl.stages.map((st, i) => {
-          const on = st.id === open?.id
           const items = (tpl.form?.sections ?? []).filter((x) => x.stageId === st.id).reduce((n, x) => n + x.items.length, 0)
           return (
             <Fragment key={st.id}>
-              {i > 0 && (canInsertStageAt(tpl.stages, i)
+              {(i > 0 || !!lead) && (i > 0 && canInsertStageAt(tpl.stages, i)
                 // Nó de inserção sobre o trilho: "+" circular discreto entre dois segmentos de linha.
                 ? <li className="flex items-center gap-1 px-1">
                     <span aria-hidden className="h-px w-2 bg-border-strong" />
@@ -184,30 +200,11 @@ export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set
                     <span aria-hidden className="h-px w-2 bg-border-strong" />
                   </li>
                 // Trilho entre etapas que não aceitam inserção: só a linha.
-                : <li aria-hidden className="flex items-center px-1"><span className="h-px w-6 bg-border-strong" /></li>)}
-              <li className="group/chip relative shrink-0">
-                {/* Largura fixa igual para toda etapa; nome e contagem truncam com reticências quando não cabem,
-                    e a faixa rola de lado. Largura estável também evita a faixa reflowar ao renomear a etapa. */}
-                <button type="button" aria-current={on ? "step" : undefined} onClick={() => setOpenId(st.id)}
-                  className={cn("flex min-h-14 w-36 shrink-0 flex-col items-start gap-1 rounded-lg border py-2 pr-9 pl-3 text-left transition-[color,background-color,border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    on ? "border-primary bg-primary/10 text-foreground shadow-elev-2" : "border-border-strong bg-background hover:border-primary hover:bg-surface-well")}>
-                  {/* Geometria de type-label; a cor marca a seleção: ETAPA N em primário quando ativo, muted fora. */}
-                  <span className={cn("text-[0.6875rem] leading-4 font-semibold tracking-[0.07em] uppercase tabular-nums", on ? "text-primary" : "text-muted-foreground")}>{t("fe.stage", { n: i + 1 })}</span>
-                  <span className="type-section max-w-full truncate whitespace-nowrap">{st.name}</span>
-                  <span className="type-data max-w-full truncate whitespace-nowrap text-muted-foreground">{t(items === 1 ? "jv.itemOne" : "jv.itemMany", { n: items })} · {t("fe.sigShort", { n: st.slots.length })}</span>
-                </button>
-                {/* Canto revelado no hover/foco: lixeira nas etapas livres, cadeado nas fixas (SPEC 030). */}
-                {st.kind ? (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span role="img" tabIndex={0} aria-label={t("fe.stageFixed")}
-                        className="pointer-events-none absolute top-1.5 right-1.5 flex size-7 items-center justify-center text-muted-foreground opacity-0 transition-opacity group-hover/chip:pointer-events-auto group-hover/chip:opacity-100 group-focus-within/chip:pointer-events-auto group-focus-within/chip:opacity-100 [&_svg]:size-3.5">
-                        <LockIcon aria-hidden />
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("fe.stageFixed")}</TooltipContent>
-                  </Tooltip>
-                ) : (
+                : <RailLine />)}
+              <StageChip n={i + 1 + off} name={st.name} on={st.id === open?.id} onClick={() => setOpenId(st.id)}
+                meta={`${t(items === 1 ? "jv.itemOne" : "jv.itemMany", { n: items })} · ${t("fe.sigShort", { n: st.slots.length })}`}
+                corner={st.kind ? <StageLockCorner /> : (
+                  // Free stages: the trash revealed on hover/focus (SPEC 030).
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button variant="ghost-destructive" size="icon" onClick={() => setRemoveTarget(st)} aria-label={t("fe.removeStage", { name: st.name })}
@@ -217,8 +214,7 @@ export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set
                     </TooltipTrigger>
                     <TooltipContent>{t("fe.removeStageAction")}</TooltipContent>
                   </Tooltip>
-                )}
-              </li>
+                )} />
             </Fragment>
           )
         })}
@@ -229,6 +225,24 @@ export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set
     {edges.right && <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-card to-transparent" />}
     </div>
     <ol className="mt-5 flex flex-col">
+      {lead && leadOpen && (
+        <li>
+          <section aria-label={t("fe.stageNamed", { n: 1, name: t("fe.requestData") })} className="flex flex-col gap-8">
+            <header className="flex flex-col">
+              <div className="flex min-h-11 items-start gap-2 md:min-h-9">
+                {/* Number and actions sit in a box as tall as one title line (44 / 38 px), so they stay on the first line when the name wraps. */}
+                <span className="flex h-11 shrink-0 items-center md:h-9.5"><StageNumber n={1} /></span>
+                {/* Fixed name: it is the permit header, not a stored stage. */}
+                {/* Same box as an editable name at rest (InlineName: 1 px border, px-1.5, py-1), so the title and the badge
+                    below sit at the same x and y on every stage. */}
+                <h3 className="type-stage border border-transparent px-1.5 py-1">{t("fe.requestData")}</h3>
+              </div>
+              <MandatoryStage kind="dados" name={t("fe.requestData")} className="-mt-1 ml-10 border-x border-transparent px-1.5" />
+            </header>
+            {lead.content}
+          </section>
+        </li>
+      )}
       {tpl.stages.map((st, i) => {
         if (st.id !== open?.id) return null
         const parallel = st.slots.length > 1
@@ -236,25 +250,44 @@ export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set
         return (
           <Fragment key={st.id}>
             <li className="relative">
-              <section aria-label={t("fe.stageNamed", { n: i + 1, name: st.name })} className="@container flex flex-col gap-8">
-                {/* Sem caixa externa e sem linha divisória: o cabeçalho é só o título grande à esquerda e o
-                    selo da etapa à direita; o espaçamento (gap) separa do conteúdo. Igual em todas as etapas. */}
-                <header className="flex min-h-11 flex-wrap items-center gap-2">
+              <section aria-label={t("fe.stageNamed", { n: i + 1 + off, name: st.name })} className="@container flex flex-col gap-8">
+                {/* No box and no divider. Title row: number, name (wraps; at rest at most 2 lines, the rest in a tooltip) and the
+                    stage actions; the badge or phase goes on a meta row under the name, so it never squeezes it. */}
+                <header className="flex flex-col">
+                  <div className="flex min-h-11 flex-wrap items-start gap-2 sm:flex-nowrap md:min-h-9">
                   {/* O número da etapa fica fora do nome editável: orienta (como o "ETAPA n" do chip) sem entrar na edição. */}
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-[0.9375rem] font-semibold text-primary-foreground tabular-nums" aria-hidden>{i + 1}</span>
+                  <span className="flex h-11 shrink-0 items-center md:h-9.5"><StageNumber n={i + 1 + off} /></span>
                   {/* SPEC 027: every stage's name can change (the rules follow `kind`); a mandatory stage keeps its place. */}
                   {/* type-stage! (important): o Input do shadcn impõe text-sm e o utilitário customizado não é deduplicado pelo merge; o ! garante o tamanho da escala. */}
-                  <InlineName value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 })} inputClassName="type-stage!" />
-                  {/* On a phone the badge and its ⓘ go under the name, so the name keeps the full width; no desktop it moves to the far right (SPEC 023, pedido da usuária). */}
-                  {st.kind && <MandatoryStage kind={st.kind} name={st.name} className="max-sm:w-full sm:ml-auto" />}
-                  {!st.kind && stagePhase(tpl.stages, i) && <FreeStage phase={stagePhase(tpl.stages, i)!} name={st.name} className="max-sm:w-full sm:ml-auto" />}
+                  <InlineName editLabel={t("fe.editStageName")} wrap className="min-w-0 flex-1" value={st.name} notEmpty maxLength={80} onCommit={(name) => setStage(st.id, { name })} aria-label={t("fe.stageName", { n: i + 1 + off })} inputClassName="type-stage!" />
+                  {/* On a phone the actions take their own row (right-aligned), so the name keeps the width. */}
                   {!st.kind && (
-                    <div className="flex shrink-0 items-center">
-                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveUp", { name: st.name })} disabled={i === 0 || !!tpl.stages[i - 1]?.kind} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
-                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.kind} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
-                      <Button variant="ghost-destructive" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("fe.removeStage", { name: st.name })} disabled={lockedHere} onClick={() => setRemoveTarget(st)}><Trash2Icon /></Button>
+                    <div className="flex h-11 shrink-0 items-center max-sm:w-full max-sm:justify-end md:h-9.5">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveUp", { name: st.name })} disabled={i === 0 || !!tpl.stages[i - 1]?.kind} onClick={() => move(i, -1)}><ArrowUpIcon /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("fe.moveUpAction")}</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={t("fe.moveDown", { name: st.name })} disabled={i === tpl.stages.length - 1 || !!tpl.stages[i + 1]?.kind} onClick={() => move(i, 1)}><ArrowDownIcon /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("fe.moveDownAction")}</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost-destructive" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("fe.removeStage", { name: st.name })} disabled={lockedHere} onClick={() => setRemoveTarget(st)}><Trash2Icon /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("fe.removeStageAction")}</TooltipContent>
+                      </Tooltip>
                     </div>
                   )}
+                  </div>
+                  {/* Under the name's text: number 32 + gap 8, plus the InlineName inset (1 px border + px-1.5); -mt-1 takes back
+                      the 36 px edit box's bottom inset, so the meta sits ~4 px under the title (DESIGN: título → meta 4). */}
+                  {st.kind && <MandatoryStage kind={st.kind} name={st.name} className="-mt-1 ml-10 border-x border-transparent px-1.5" />}
+                  {!st.kind && stagePhase(tpl.stages, i) && <FreeStage phase={stagePhase(tpl.stages, i)!} name={st.name} className="-mt-1 ml-10 border-x border-transparent px-1.5" />}
                 </header>
                 <SourceDisclosure id={st.id} />
 
@@ -311,7 +344,7 @@ export function FlowEditor({ tpl, set, showErrors }: { tpl: TemplateContent; set
                           {/* Rótulo "Assinatura N" como o "Seção N" das seções: dá identidade ao card mesmo sem significado (pedido da usuária). */}
                           <span className="type-label tabular-nums">{t("fe.signature")} {si + 1}</span>
                           <div className="flex items-center gap-1">
-                            <InlineName value={sl.meaning ?? ""} maxLength={120} onCommit={(m) => setSlot(st.id, sl.id, { meaning: m.trim() ? m : null })} placeholder={t("fe.whatSignsHint")} aria-label={t("fe.whatSigns")} aria-invalid={!sl.meaning?.trim()} inputClassName="font-medium" />
+                            <InlineName editLabel={t("fe.editSignText")} value={sl.meaning ?? ""} maxLength={120} onCommit={(m) => setSlot(st.id, sl.id, { meaning: m.trim() ? m : null })} placeholder={t("fe.whatSignsHint")} aria-label={t("fe.whatSigns")} aria-invalid={!sl.meaning?.trim()} inputClassName="font-medium" />
                             {/* Selo "Obrigatória" (ou X de remover) na ponta direita, igual ao selo da etapa: cadeado + palavra + ⓘ. */}
                             <span className="ml-auto flex shrink-0 items-center gap-0.5">
                               {noRemove ? (

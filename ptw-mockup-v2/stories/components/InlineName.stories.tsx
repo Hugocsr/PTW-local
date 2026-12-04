@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ComponentProps, type ReactNode } from "react"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { InlineName } from "@/components/registry/FormEditor/shared"
 
 /**
  * InlineName do DS (`@/components/registry/FormEditor/shared`). Nome editável na própria página, no estilo
  * Notion: em repouso é texto limpo com um lápis fraquinho a 16px do nome, só para dizer que dá para editar.
- * Salva ao Enter ou ao sair do campo (herda o `DeferredText`: um evento de auditoria por nome, não por tecla).
+ * Salva ao Enter ou ao sair do campo (herda o `DeferredText`: um evento de auditoria por nome, não por tecla); **Esc
+ * cancela** e volta ao texto de antes. O lápis fica sempre visível em cinza discreto, tem tooltip com a ação
+ * (`editLabel`, ex.: "Editar descrição") e, como clicar no texto, começa a edição.
  *
  * **Três estados visuais distintos**, para a pessoa sempre saber onde está:
  * - **Repouso:** texto + lápis discreto, sem caixa.
@@ -22,14 +25,15 @@ const meta: Meta<typeof InlineName> = {
   component: InlineName,
   tags: ["autodocs"],
   parameters: { layout: "padded" },
+  decorators: [(Story) => <TooltipProvider><Story /></TooltipProvider>],
 }
 export default meta
 type Story = StoryObj<typeof InlineName>
 
 /** Fio de estado: o InlineName salva por `onCommit`; aqui o valor volta para o próprio campo. */
-function Campo({ inicial = "Solicitação", ...rest }: { inicial?: string } & Omit<ComponentProps<typeof InlineName>, "value" | "onCommit">) {
+function Campo({ inicial = "Solicitação", editLabel = "Editar nome", ...rest }: { inicial?: string; editLabel?: string } & Omit<ComponentProps<typeof InlineName>, "value" | "onCommit" | "editLabel">) {
   const [v, setV] = useState(inicial)
-  return <InlineName value={v} onCommit={setV} {...rest} />
+  return <InlineName value={v} onCommit={setV} editLabel={editLabel} {...rest} />
 }
 
 /** Mostra um estado com uma etiqueta acima, para o catálogo de situações. */

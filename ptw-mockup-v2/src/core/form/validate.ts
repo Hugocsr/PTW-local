@@ -9,8 +9,16 @@ import { MAX_DECIMALS } from "./masks.ts"
  * A condition may only point at an item that appears before it (the value must exist when shown).
  */
 export function validateForm(form: FormSpec | undefined, stages: Stage[], lists: OptionList[] = []): string[] {
+  return [...new Set(validateFormIssues(form, stages, lists).map((i) => i.text))]
+}
+
+/** The same problems, each with the stage where it is fixed (a section's stage, or a signature's). */
+export function validateFormIssues(form: FormSpec | undefined, stages: Stage[], lists: OptionList[] = []): { text: string; stageId?: string }[] {
   if (!form) return []
-  const out: string[] = []
+  const issues: { text: string; stageId?: string }[] = []
+  // Collects into `out` for the stage being checked; flushed with that stage id.
+  let out: string[] = []
+  const flush = (stageId: string | undefined) => { issues.push(...out.map((text) => ({ text, stageId }))); out = [] }
   const seenIds = new Set<string>()
   const order = new Map<string, number>()
   const stageIdx = new Map(stages.map((s, i) => [s.id, i]))
@@ -46,6 +54,8 @@ export function validateForm(form: FormSpec | undefined, stages: Stage[], lists:
         if (i.showWhen.anyOf.length === 0) out.push(`${i.label || name}: condição sem resposta escolhida`)
       }
     }
+    // A section without a stage belongs to the first one (the permit's first form).
+    flush(s.stageId !== undefined && stageIdx.has(s.stageId) ? s.stageId : stages[0]?.id)
   }
   // A conditional signature points at a question of its own stage or an earlier one (answered before anyone signs).
   const stageOfItem = new Map(form.sections.flatMap((s) => s.items.map((i) => [i.id, posOf(s)] as const)))
@@ -55,8 +65,10 @@ export function validateForm(form: FormSpec | undefined, stages: Stage[], lists:
     if (at === undefined) out.push(`Assinatura “${sl.meaning}”: condição aponta para item removido`)
     else if (at > k) out.push(`Assinatura “${sl.meaning}”: condição aponta para item de etapa posterior`)
     if (sl.requiredWhen.anyOf.length === 0) out.push(`Assinatura “${sl.meaning}”: condição sem resposta escolhida`)
+    flush(st.id)
   }))
-  return [...new Set(out)]
+  const seen = new Set<string>()
+  return issues.filter((i) => { const k = `${i.stageId}|${i.text}`; if (seen.has(k)) return false; seen.add(k); return true })
 }
 
 /** Setup problems of one item (also used for each column of a group). */

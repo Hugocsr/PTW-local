@@ -1,37 +1,38 @@
 /** Screens 2-3: a model (its versions) and a version (tabs + side panel). */
 import { useRef, useState } from "react"
-import { CheckCircle2Icon, ArrowDownUpIcon, CircleAlertIcon, EyeIcon, FileInputIcon, ListChecksIcon, MapPinIcon, PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react"
+import { CheckCircle2Icon, EyeIcon, FileBracesIcon, FileInputIcon, PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react"
 import { toast } from "sonner"
-import { Label } from "@/components/ui/label"
 import { RequiredLegend } from "@/components/ui/required"
 import { JsonView } from "../JsonView"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Narrow, Page, PageHeader, PropertyList, SidePanel } from "@/components/shell/Page"
+import { Narrow, Page, PageHeader, PanelCard, PropertyList, SidePanel } from "@/components/shell/Page"
 import { useT } from "@/components/shell/i18n"
 import { useSim } from "@/sim/SimProvider"
 import { useRegistry } from "@/registry/store"
 import type { PermitTemplate, TemplateVersion } from "@/registry/types"
 import { copyVersion } from "@/core/templateVersions"
-import { DeferredText } from "../DeferredText"
 import { DataTable } from "../DataTable"
 import { FlowEditor } from "../FlowEditor"
 import { DownBanner } from "../../work/state"
 import { FlowReadOnly } from "../FlowReadOnly"
-import { useLatest, type SetTpl } from "../FormEditor"
+import { InlineName, useLatest, type SetTpl } from "../FormEditor"
 import { SourceContext } from "../origem"
 import { InfoTip } from "@/components/shell/InfoTip"
 import { countItems } from "@/core/form"
 import { HoldsEquipment, Scope, WindowLimit } from "./ModelSettings"
+import { ReadinessCard } from "./ReadinessCard"
 import { TryPanel } from "./TryPanel"
 import { NameDialog } from "./list"
 import { VERSION_ORIGIN, VERSION_STATUS, VersionBadge, OriginLabel, DateLabel, activeOf, latestOf, plural, problems, shortDate } from "./shared"
 
-/** Escopo: where and on what. Fluxo: per stage, what is filled in and who signs. Pré-visualização: all of it together, last. */
-export type Tab = "escopo" | "fluxo" | "test" | "json"
+/**
+ * Etapas: 1 · Escopo (the scope: where, on what, for how long) and then, per stage, what is
+ * filled in and who signs. Pré-visualização: all of it together, last.
+ */
+export type Tab = "etapas" | "test" | "json"
 const TABS: Record<Tab, { titleKey: string; icon: typeof WorkflowIcon }> = {
-  escopo: { titleKey: "md.tab.escopo", icon: MapPinIcon },
-  fluxo: { titleKey: "md.tab.fluxo", icon: WorkflowIcon },
-  json: { titleKey: "md.tab.json", icon: ArrowDownUpIcon },
+  etapas: { titleKey: "md.tab.etapas", icon: WorkflowIcon },
+  json: { titleKey: "md.tab.json", icon: FileBracesIcon },
   test: { titleKey: "md.tab.test", icon: EyeIcon },
 }
 
@@ -43,7 +44,9 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
   const live = useLatest(tpl)
   // A versão aberta vem da rota (initialVersion): a tela é remontada por chave quando ela muda, então não há estado local dela.
   const verId = initialVersion
-  const [tab, setTab] = useState<Tab>("escopo")
+  const [tab, setTab] = useState<Tab>("etapas")
+  // Bumped when activating with problems: the Etapas rail opens the stage of the first one.
+  const [reveal, setReveal] = useState({ n: 0, to: "dados" })
   // Cada aba começa do topo: ao trocar, zera o scroll do container de conteúdo (pedido da usuária).
   const tabScroll = useRef<HTMLDivElement>(null)
   const [renaming, setRenaming] = useState(false)
@@ -87,12 +90,12 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     const draft = ver.status === "rascunho"
     const issues = problems(ver, state, today)
     const active = activeOf(tpl)
-    // Tentar ativar com pendências: acende os erros (vermelho) e leva ao primeiro — troca para a aba dele e
-    // rola até o primeiro campo marcado (data-field-error); sem marcador, ao topo da aba, onde ficam os do Escopo.
+    // Activating with problems lights the errors and leads to the first: the Etapas tab, Escopo
+    // when it is a scope problem, then the first marked field (data-field-error), else the top of the tab.
     const attemptActivate = () => {
       setTriedActivate(true)
-      const firstTab = issues[0]?.tab
-      if (firstTab && firstTab !== tab) setTab(firstTab)
+      if (tab !== "etapas") setTab("etapas")
+      if (issues[0]) setReveal((r) => ({ n: r.n + 1, to: issues[0].key }))
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const scope = tabScroll.current
         const target = scope?.querySelector<HTMLElement>("[data-field-error]")
@@ -105,12 +108,18 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     const editable = draft && canEditModels && !serverDown
     const properties = (
       <PropertyList flow items={[
-        ...(draft ? [] : [{ label: t("md.colDesc"), value: ver.note || "—", wide: true }]),
+        // The version note is the editor's own record ("what changes"): never shown in the permit, so it lives
+        // here and not in Escopo. Editable in place while the draft can be saved (same InlineName as a stage name);
+        // mt-1 adds to the list gap so the edit box sits 8 px under the label, the DS label → field gap.
+        { label: t("md.versionDescLabel"), wide: true, value: editable
+          ? <InlineName editLabel={t("md.editVersionDesc")} wrap fullText id="ver-note" value={ver.note} maxLength={2000} onCommit={(note) => patchVersion(ver.id, { note })} placeholder={t("md.versionDescPlaceholder")} aria-label={t("md.versionDescLabel")} className="-mx-1.5 mt-1 w-full" inputClassName="type-body" />
+          : ver.note || "—" },
         { label: t("md.colOrigin"), value: (
           <span className="flex items-center gap-1">
             <OriginLabel origin={ver.origin} />
+            {/* -my: the 44/32 px target keeps the row at text height, aligned with the other facts. */}
             {(ver.importSource?.documentos.length ?? 0) > 0 && (
-              <InfoTip label={t("md.importedDocLabel")}>
+              <InfoTip label={t("md.importedDocLabel")} className="-my-3 md:-my-1.5">
                 {t("md.importedFrom", { files: ver.importSource!.documentos.map((d) => d.arquivo).join(", ") })}
               </InfoTip>
             )}
@@ -119,9 +128,21 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
         { label: t("md.form"), value: `${plural(ver.form?.sections.length ?? 0, t("md.sectionOne"), t("md.sectionMany"))} · ${plural(countItems(ver.form), t("md.itemOne"), t("md.itemMany"))}` },
         { label: t("md.createdAt"), value: <DateLabel>{shortDate(ver.createdAt)}</DateLabel> },
         ...(ver.activatedAt ? [{ label: t("md.activatedAt"), value: <DateLabel>{shortDate(ver.activatedAt)}</DateLabel> }] : []),
-        { label: t("md.stages"), value: ver.stages.length },
+        // Escopo counts: it is stage 1 here and in the permit (StageRail).
+        { label: t("md.stages"), value: ver.stages.length + 1 },
         { label: t("md.signatures"), value: ver.stages.flatMap((x) => x.slots).length },
       ]} />
+    )
+    // 1 · Escopo: the version scope (where, on what, for how long), first stage of the Etapas tab.
+    // gap-8: breathing room between fields (end of the chips → next label), larger than the default 16.
+    const requestData = (
+      <Narrow size="list" className="gap-8">
+        <Scope tpl={ver} set={set} disabled={!editable} showErrors={triedActivate} />
+        <WindowLimit key={ver.id} hours={ver.maxWindowHours} disabled={!editable} onChange={(maxWindowHours) => patchVersion(ver.id, { maxWindowHours })} />
+        <HoldsEquipment holds={ver.holdsEquipment} disabled={!editable} onChange={(holdsEquipment) => patchVersion(ver.id, { holdsEquipment })} />
+        {/* Asterisk legend, at the foot (only with editable required fields). */}
+        {editable && <RequiredLegend />}
+      </Narrow>
     )
     // Só o badge de situação no subtítulo (mesmo padrão de Pessoas/Ativos/Locais). A data e o "somente
     // leitura" não se repetem aqui: a data já está no card de metadados; as pendências, no aviso abaixo.
@@ -148,42 +169,19 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             primary: { label: t("md.newVersionFromThis"), icon: PlusIcon, disabled: serverDown, onClick: () => newVersion(ver) },
           }) : undefined} />
         {serverDown && <DownBanner now={simNow} />}
-        <SidePanel label={t("md.versionPanelAria")} properties={properties} panelWidth="24rem"
+        <SidePanel fitMain label={t("md.versionPanelAria")} properties={properties} panelWidth="24rem"
           below={canEditModels && draft ? (
             issues.length > 0 ? (
-              // Card de pendências irmão do de Origem (mesmo fundo, borda, raio, padding); cada item é um
-              // alerta âmbar + texto, agrupado por aba. Em repouso é informativo; depois de tentar ativar vira
-              // erro vermelho (triedActivate). O bloqueio em si está no botão Ativar (não dispara com pendências).
-              <div className="flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-8 shadow-elev-2" role={triedActivate ? "alert" : "status"}>
-                <p className="flex items-center gap-2 type-section">
-                  <ListChecksIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />{t("md.readinessTitle")}
-                </p>
-                {(["escopo", "fluxo"] as const).filter((k) => issues.some((i) => i.tab === k)).map((k) => {
-                  const GroupIcon = TABS[k].icon
-                  return (
-                    <div key={k} className="flex flex-col gap-2">
-                      <p className="flex items-center gap-1.5 type-meta font-semibold text-muted-foreground">
-                        <GroupIcon className="size-3.5 shrink-0" aria-hidden />{t(TABS[k].titleKey)}
-                      </p>
-                      <ul className="flex flex-col gap-2">
-                        {issues.filter((i) => i.tab === k).map((i) => (
-                          <li key={i.text} className="flex items-start gap-2 type-meta">
-                            <CircleAlertIcon className={`mt-0.5 size-3.5 shrink-0 ${triedActivate ? "text-st-stop-fg" : "text-st-attention-fg"}`} aria-hidden />
-                            <span className="min-w-0">{i.text}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )
-                })}
-              </div>
+              // Grouped by stage, collapsible; from xl it ends with the stages card (SidePanel fitMain). The block
+              // itself is the Ativar button; trying it turns the alerts red (triedActivate).
+              <ReadinessCard groups={issues} alarm={triedActivate} />
             ) : (
               // Sem pendências: card "Pronta para ativar" (check verde). Display-only, não é um ato.
-              <div className="flex min-w-0 flex-col rounded-2xl border bg-card p-8 shadow-elev-2" role="status">
+              <PanelCard role="status">
                 <p className="flex items-center gap-2 type-heading">
                   <CheckCircle2Icon className="size-4 shrink-0 text-st-ok-fg" aria-hidden />{t("md.readyToActivate")}
                 </p>
-              </div>
+              </PanelCard>
             )
           ) : undefined}>
           {/* Card recorta nos cantos (overflow-hidden rounded): a faixa de abas fica fixa no topo e o conteúdo rola DENTRO do card
@@ -208,27 +206,10 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
             {/* overflow-anchor:none: ao marcar/limpar, a lista de chips muda de altura; sem isso o
                 navegador reancora o scroll e a página "pula" sozinha. */}
             <div ref={tabScroll} className="scroll-auto-hide min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-6 [overflow-anchor:none] md:px-6 md:pb-6 md:pt-8">
-            <TabsContent value="escopo">
-              {/* gap-8: respiro entre campos (fim dos chips → label do próximo), maior que os 16px padrão. */}
-              <Narrow size="list" className="gap-8">
-                {editable && (
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="ver-note" className="contents"><span className="type-field text-foreground">{t("md.versionDescLabel")}</span></Label>
-                    <DeferredText id="ver-note" value={ver.note} maxLength={2000} onCommit={(note) => patchVersion(ver.id, { note })} placeholder={t("md.versionDescPlaceholder")} className="min-h-11 md:min-h-9" />
-                  </div>
-                )}
-                <Scope tpl={ver} set={set} disabled={!editable} showErrors={triedActivate} />
-                <WindowLimit key={ver.id} hours={ver.maxWindowHours} disabled={!editable} onChange={(maxWindowHours) => patchVersion(ver.id, { maxWindowHours })} />
-                <HoldsEquipment holds={ver.holdsEquipment} disabled={!editable} onChange={(holdsEquipment) => patchVersion(ver.id, { holdsEquipment })} />
-                {/* Legenda do asterisco, no rodapé (só quando há campos obrigatórios editáveis). */}
-                {editable && <RequiredLegend />}
-              </Narrow>
-            </TabsContent>
-
             {/* A version no one can change is shown as text (FlowReadOnly), never as a disabled editor. */}
-            <TabsContent value="fluxo" className="flex flex-col gap-4">
+            <TabsContent value="etapas" className="flex flex-col gap-4">
               <SourceContext.Provider value={ver.importSource ?? null}>
-                {editable ? <FlowEditor tpl={ver} set={set} showErrors={triedActivate} /> : <FlowReadOnly tpl={ver} />}
+                {editable ? <FlowEditor tpl={ver} set={set} showErrors={triedActivate} lead={{ content: requestData, reveal }} /> : <FlowReadOnly tpl={ver} lead={requestData} />}
               </SourceContext.Provider>
             </TabsContent>
             <TabsContent value="json"><JsonView tpl={tpl} ver={ver} onImport={onImport} /></TabsContent>
