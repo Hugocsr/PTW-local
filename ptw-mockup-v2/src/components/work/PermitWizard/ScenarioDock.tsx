@@ -71,9 +71,7 @@ function Dock() {
       <PopoverContent align="end" side="top" className="flex max-h-[min(36rem,80vh)] w-[min(24rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto">
         <div className="flex flex-col gap-1">
           <p className="type-section">Cenários de revisão</p>
-          <p className="type-meta">Versão nova em avaliação, só na demonstração local. Você está como <strong className="text-foreground">{nameOf(sim.personId)}</strong>.</p>
-          {/* The comparison link lives here, not on the page: the page shows only what the product will. */}
-          <Button asChild variant="link" className="h-auto min-h-11 w-fit px-0 md:min-h-9"><a href={current ? `#pt/${current.id}/etapas` : "#nova-pt"} onClick={() => setOpen(false)}>Ver versão atual{current ? " desta PT" : ""}</a></Button>
+          <p className="type-meta">Cenários para testar, só na demonstração. Você está como <strong className="text-foreground">{nameOf(sim.personId)}</strong>.</p>
         </div>
 
         <div className="flex items-center justify-between gap-3">
@@ -97,7 +95,7 @@ function Dock() {
 
         <section className="flex flex-col gap-2" aria-labelledby="sc-new">
           <p id="sc-new" className="type-label">Nova PT</p>
-          <Button size="sm" variant="outline" className="justify-start" onClick={() => go("nova-pt-v2")}>Do zero (como {nameOf(sim.personId)})</Button>
+          <Button size="sm" variant="outline" className="justify-start" onClick={() => go("nova-pt")}>Do zero (como {nameOf(sim.personId)})</Button>
           <p className="type-meta">Para ver erros no Escopo: apague a data ou a hora, ponha o fim antes do início, ou escolha um ativo já preso{held.length ? `: ${held.join(", ")}` : ""}.</p>
         </section>
 
@@ -107,7 +105,7 @@ function Dock() {
             {list.length === 0 ? <p className="type-meta">Sem exemplo na demonstração.</p> : list.map((p) => {
               const who = turnOf(p) ?? p.authorId
               return (
-                <button key={p.id} type="button" onClick={() => go(`pt-v2/${p.id}`, who)}
+                <button key={p.id} type="button" onClick={() => go(`pt/${p.id}/etapas`, who)}
                   className="flex min-h-11 flex-col items-start rounded-md px-2 py-1.5 text-left hover:bg-surface-well focus-visible:outline-2 focus-visible:outline-ring md:min-h-9">
                   <span className="type-body w-full truncate">{p.number ?? "Rascunho"} · {p.scope}</span>
                   <span className="type-meta">como {nameOf(who)}{turnOf(p) ? " (a vez)" : " (solicitante)"}{p.holdReason ? " · parada" : ""}</span>

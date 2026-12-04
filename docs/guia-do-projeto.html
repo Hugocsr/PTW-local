@@ -10710,7 +10710,16 @@ type ScanRefusal = &quot;nao_e_ativo&quot; | &quot;nao_encontrado&quot; | &quot;
 </ul>
 <h2>4. Ponto de restauração</h2>
 <p>Antes do merge: tag <code>restauro/2026-12-04-antes-wizard</code> em <code>6e83d24</code>. Para voltar depois de publicado: <code>git revert -m 1 &lt;commit do merge&gt;</code>. Nenhum script de banco nesta publicação.</p>
-<h2>5. Efeito na Preview da revisão</h2>
+<h2>5. O wizard passa a ser a PT (pedido do Hugo, 04/12/2026)</h2>
+<p>Depois do merge, a tela antiga ainda aparecia: o wizard só abria pelos endereços de revisão. Agora:</p>
+<ul>
+<li><code>#nova-pt</code> e <code>#pt/&lt;id&gt;/&lt;aba&gt;</code> abrem o wizard. Assim o botão Nova PT, o Dashboard, as listas, a busca (Ctrl+K), a Auditoria e os links de PT que prende o ativo levam a ele.</li>
+<li><code>#nova-pt-v2</code> e <code>#pt-v2/&lt;id&gt;</code> continuam valendo e são reescritos para os endereços acima. <code>#nova-pt/&lt;id&gt;</code> (rascunho) também abre o wizard.</li>
+<li>O painel <strong>Cenários</strong> (trocar de pessoa, servidor fora do ar) aparece só na demonstração, nunca com a API. Saiu dele o link "Ver versão atual".</li>
+<li><code>NewPermitView</code> não é mais usado por rota; <code>PermitDetailView</code> fica porque o wizard reaproveita <code>History</code> e <code>Team</code>. A remoção do código antigo fica para uma limpeza à parte.</li>
+</ul>
+<p>Verificação: <code>tsc</code>, <code>eslint</code>, <strong>565 testes</strong> e build ok. Na demonstração, o botão Nova PT abre a escolha de modelo, o link do Dashboard abre o wizard com as abas, a troca de aba atualiza o endereço, <code>#pt-v2/&lt;id&gt;</code> é reescrito e a assinatura pelo wizard sai com a rubrica. Sem erros de página.</p>
+<h2>6. Efeito na Preview da revisão</h2>
 <p>Depois deste merge, a <code>revisao-ux-ui-nova-pt</code> pode receber a <code>ptw-sgi</code> e passa a assinar com a rubrica, sem o erro PTW38.</p></div></details></div>
 <h2>Publicações (19)</h2>
 <p>Notas de publicação em <code>deploy/releases/</code>. As marcadas com SQL precisam do script no banco antes do push.</p>

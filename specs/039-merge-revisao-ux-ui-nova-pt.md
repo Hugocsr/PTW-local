@@ -31,6 +31,17 @@ O wizard assina pelo mesmo `AssinarDialog`, então a rubrica vale nele sem mudan
 
 Antes do merge: tag `restauro/2026-12-04-antes-wizard` em `6e83d24`. Para voltar depois de publicado: `git revert -m 1 <commit do merge>`. Nenhum script de banco nesta publicação.
 
-## 5. Efeito na Preview da revisão
+## 5. O wizard passa a ser a PT (pedido do Hugo, 04/12/2026)
+
+Depois do merge, a tela antiga ainda aparecia: o wizard só abria pelos endereços de revisão. Agora:
+
+- `#nova-pt` e `#pt/<id>/<aba>` abrem o wizard. Assim o botão Nova PT, o Dashboard, as listas, a busca (Ctrl+K), a Auditoria e os links de PT que prende o ativo levam a ele.
+- `#nova-pt-v2` e `#pt-v2/<id>` continuam valendo e são reescritos para os endereços acima. `#nova-pt/<id>` (rascunho) também abre o wizard.
+- O painel **Cenários** (trocar de pessoa, servidor fora do ar) aparece só na demonstração, nunca com a API. Saiu dele o link "Ver versão atual".
+- `NewPermitView` não é mais usado por rota; `PermitDetailView` fica porque o wizard reaproveita `History` e `Team`. A remoção do código antigo fica para uma limpeza à parte.
+
+Verificação: `tsc`, `eslint`, **565 testes** e build ok. Na demonstração, o botão Nova PT abre a escolha de modelo, o link do Dashboard abre o wizard com as abas, a troca de aba atualiza o endereço, `#pt-v2/<id>` é reescrito e a assinatura pelo wizard sai com a rubrica. Sem erros de página.
+
+## 6. Efeito na Preview da revisão
 
 Depois deste merge, a `revisao-ux-ui-nova-pt` pode receber a `ptw-sgi` e passa a assinar com a rubrica, sem o erro PTW38.

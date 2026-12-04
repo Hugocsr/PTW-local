@@ -51,7 +51,7 @@ export function WizardBody({ permit, tab: tabIn }: { permit: Permit | undefined;
   const sim = useSim()
   const [createdId, setCreatedId] = useState<string | null>(null)
   // The address names the draft once it exists (reloading opens it); the page itself stays.
-  const d = useScopeDraft(permit, permit ? undefined : (id) => { setCreatedId(id); window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#pt-v2/${id}`) })
+  const d = useScopeDraft(permit, permit ? undefined : (id) => { setCreatedId(id); window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#pt/${id}/etapas`) })
   const live = permit ?? store.permits.find((p) => p.id === createdId)
   const ver = live ? state.templates.find((t) => t.id === live.templateId)?.versions.find((v) => v.id === live.versionId) : d.version
   const stages = ver?.stages ?? []
@@ -70,9 +70,9 @@ export function WizardBody({ permit, tab: tabIn }: { permit: Permit | undefined;
   const [wanted, setOpen] = useState(() => !live || (canEdit && !scopeDone) ? "escopo" : canEdit ? firstStage?.id ?? "escopo" : myStage ?? (isFinalState(live.state) ? undefined : rail.find((r) => r.status === "atual")?.stage.id) ?? [...rail].reverse().find((r) => r.status === "feita")?.stage.id ?? "escopo")
   // The tab lives in the address (a link from the Auditoria or a reload opens it); changing it adds no history entry.
   const [tab, setTabState] = useState(() => (TABS.some(([k]) => k === tabIn) ? tabIn! : "etapas"))
-  const setTab = (t: string) => { if (t === tab) return; setTabState(t); if (live?.number) navigate(`pt-v2/${live.id}/${t}`, { replace: true }) }
+  const setTab = (t: string) => { if (t === tab) return; setTabState(t); if (live?.number) navigate(`pt/${live.id}/${t}`, { replace: true }) }
   // An unknown tab in the address is rewritten (invalid addresses are normalized), with no history entry.
-  useEffect(() => { if (tabIn && !TABS.some(([k]) => k === tabIn) && live?.number) navigate(`pt-v2/${live.id}`, { replace: true }) }, [tabIn, live?.id, live?.number])
+  useEffect(() => { if (tabIn && !TABS.some(([k]) => k === tabIn) && live?.number) navigate(`pt/${live.id}/etapas`, { replace: true }) }, [tabIn, live?.id, live?.number])
   const [discarding, setDiscarding] = useState(false)
   // Leaving the Escopo saves it first: the stages and the send read the saved PT.
   const go = async (key: string) => {
