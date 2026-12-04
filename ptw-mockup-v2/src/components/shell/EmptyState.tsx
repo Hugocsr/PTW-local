@@ -9,18 +9,20 @@ import { cn } from "@/lib/utils"
  * painel. Compõe os primitivos de `ui/empty` (não edita o shadcn). Documentado em Storybook
  * (`Components/EmptyState`). O frame da página continua à esquerda; só o conteúdo vazio centraliza.
  */
-export function EmptyState({ icon: Icon, title, description, action, className }: {
+export function EmptyState({ icon: Icon, title, description, action, mediaVariant = "icon", className }: {
   icon?: LucideIcon
   title: ReactNode
   description?: ReactNode
   /** Ação opcional abaixo do texto (ex.: "Limpar filtros", "Novo modelo"). */
   action?: ReactNode
+  /** Forma do ícone: "icon" (quadradinho padrão) ou "icon-circle" (círculo grande, para o vazio de um painel). */
+  mediaVariant?: "icon" | "icon-circle"
   className?: string
 }) {
   return (
     <Empty className={cn("items-center justify-center gap-5 border-0 text-center", className)}>
       <EmptyHeader className="items-center">
-        {Icon && <EmptyMedia variant="icon"><Icon aria-hidden /></EmptyMedia>}
+        {Icon && <EmptyMedia variant={mediaVariant}><Icon aria-hidden /></EmptyMedia>}
         <EmptyTitle>{title}</EmptyTitle>
         {description && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>

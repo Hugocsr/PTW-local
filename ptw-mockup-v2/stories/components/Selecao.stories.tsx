@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { BoldIcon, ItalicIcon } from "lucide-react"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { RadioGroup, RadioGroupItem, RadioGroupCheck, RadioGroupCheckItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
@@ -41,6 +41,39 @@ export const Radio: Story = {
       ))}
     </RadioGroup>
   ),
+}
+
+/**
+ * Variação **check** do radio (`RadioGroupCheck` / `RadioGroupCheckItem`): escolha única que **também
+ * desmarca**. Marcador circular com um check, só um item marcado por vez, e reclicar o item marcado volta
+ * para "nenhum" (o que o radio padrão não faz). A linha inteira é o alvo; o conteúdo (título, descrição) é
+ * filho, estilizado pelo estado com `group-data-[state=checked]/rgc:…`. Herda roving tabindex e setas do
+ * Radix. O `RadioGroupItem` padrão (acima) continua igual; esta é a forma usada no modal da Nova PT.
+ */
+export const CheckRadio: Story = {
+  name: "Radio · check variant (deselectable)",
+  render: () => {
+    const Demo = () => {
+      const [v, setV] = useState("quente")
+      return (
+        <RadioGroupCheck value={v} onValueChange={setV} aria-label="Modelo da PT" className="w-80 divide-y overflow-hidden rounded-lg border">
+          {[
+            { v: "quente", t: "Trabalho a quente", d: "Solda · Corte" },
+            { v: "altura", t: "Trabalho em altura", d: "Em altura" },
+            { v: "eletrica", t: "Intervenção elétrica (NR-10)", d: "Elétrica" },
+          ].map((o) => (
+            <RadioGroupCheckItem key={o.v} value={o.v} className="px-4 py-3">
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate type-field group-data-[state=checked]/rgc:font-semibold group-data-[state=checked]/rgc:text-primary">{o.t}</span>
+                <span className="truncate type-meta text-muted-foreground">{o.d}</span>
+              </span>
+            </RadioGroupCheckItem>
+          ))}
+        </RadioGroupCheck>
+      )
+    }
+    return <Demo />
+  },
 }
 
 export const Checkboxes: Story = {

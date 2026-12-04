@@ -1,8 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react"
-import { CheckIcon, ClipboardListIcon, ClockIcon, HardHatIcon, KeyRoundIcon, LayersIcon, ListChecksIcon, LockIcon, LockOpenIcon, ReplaceIcon, SearchIcon, SendIcon, ShieldCheckIcon, StampIcon, type LucideIcon } from "lucide-react"
+import { useRef, useState, type ReactNode } from "react"
+import { ClipboardListIcon, ClockIcon, HardHatIcon, KeyRoundIcon, LayersIcon, ListChecksIcon, LockIcon, LockOpenIcon, ReplaceIcon, SearchIcon, SendIcon, ShieldCheckIcon, StampIcon, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { RadioGroupCheck, RadioGroupCheckItem } from "@/components/ui/radio-group"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { EmptyState } from "@/components/shell/EmptyState"
 import { cn } from "@/lib/utils"
 import type { StageKind } from "@/registry/types"
 
@@ -51,22 +53,11 @@ export function StageFlow({ stages, className }: { stages: ModelStage[]; classNa
  * card per active model, its kinds of work and its road of stages, so "how long will this be" is answered
  * before choosing. A search appears above eight models. Choosing only marks the card (WCAG 3.2.2).
  */
-export function ModelPicker({ options, value, onChange, idPrefix = "mp" }: { options: ModelOption[]; value: string; onChange: (id: string) => void; idPrefix?: string }) {
+export function ModelPicker({ options, value, onChange }: { options: ModelOption[]; value: string; onChange: (id: string) => void }) {
   const [q, setQ] = useState("")
   const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
   const shown = q ? options.filter((o) => norm(`${o.name} ${o.workTypes.join(" ")}`).includes(norm(q))) : options
   const selected = options.find((o) => o.id === value)
-  // Roving tabindex: só o item escolhido (ou o primeiro) é tabbable; as setas movem a escolha pela lista.
-  const activeIdx = shown.findIndex((o) => o.id === value)
-  const rovingIdx = activeIdx >= 0 ? activeIdx : 0
-  const move = (e: KeyboardEvent, i: number) => {
-    if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(e.key)) return
-    e.preventDefault()
-    const dir = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1
-    const next = shown[(i + dir + shown.length) % shown.length]
-    onChange(next.id)
-    requestAnimationFrame(() => document.getElementById(`${idPrefix}-${next.id}`)?.focus())
-  }
   return (
     // Mestre-detalhe sem caixas: a lista à esquerda e o detalhe à direita, separados só por uma linha.
     // No celular empilha (lista e, abaixo, o detalhe), com a linha entre eles; a rolagem é a do corpo da modal.
@@ -84,47 +75,28 @@ export function ModelPicker({ options, value, onChange, idPrefix = "mp" }: { opt
           <p role="status" className="type-meta text-muted-foreground">{shown.length} {shown.length === 1 ? "modelo" : "modelos"}</p>
         </div>
         {/* Linhas, não caixas: cada modelo é uma linha (marcador · título+versão · descrição) e a divisória separa um do outro.
-            O marcador é um círculo que mostra um check quando escolhido; dá para desmarcar, mas só um fica marcado por vez. */}
-        <div role="radiogroup" aria-label="Modelo da PT" className="no-scrollbar flex min-h-0 flex-col divide-y divide-border lg:flex-1 lg:overflow-y-auto">
-          {shown.map((o, i) => {
-            const id = `${idPrefix}-${o.id}`
-            const sel = value === o.id
-            return (
-              <button key={o.id} id={id} type="button" role="radio" aria-checked={sel} tabIndex={i === rovingIdx ? 0 : -1}
-                onClick={() => onChange(sel ? "" : o.id)} onKeyDown={(e) => move(e, i)}
-                className={cn("relative flex shrink-0 cursor-pointer items-start gap-3 px-6 py-4 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50",
-                  // Selecionado: fundo suave e um tracinho azul na lateral esquerda.
-                  sel && "bg-primary/5 hover:bg-primary/5 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary")}>
-                <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border transition-colors",
-                  sel ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background")}>
-                  {sel && <CheckIcon className="size-3" strokeWidth={3} aria-hidden />}
+            RadioGroupCheck (DS): variação de check do radio: marcador circular com check, só um marcado por vez e desmarca reclicando. */}
+        <RadioGroupCheck value={value} onValueChange={onChange} aria-label="Modelo da PT" className="no-scrollbar flex min-h-0 flex-col divide-y divide-border lg:flex-1 lg:overflow-y-auto">
+          {shown.map((o) => (
+            <RadioGroupCheckItem key={o.id} value={o.id} className="shrink-0 px-6 py-4">
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                {/* Nome em uma linha (trunca); a versão fica ao lado e não some. O nome completo está no detalhe. */}
+                <span className="flex min-w-0 items-baseline gap-1.5">
+                  <span className="truncate type-field group-data-[state=checked]/rgc:font-semibold group-data-[state=checked]/rgc:text-primary">{o.name}</span>
+                  <span className="shrink-0 type-meta font-normal">v{o.version}</span>
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  {/* Nome em uma linha (trunca); a versão fica ao lado e não some. O nome completo está no detalhe. */}
-                  <span className="flex min-w-0 items-baseline gap-1.5">
-                    <span className={cn("truncate type-field", sel && "font-semibold text-primary")}>{o.name}</span>
-                    <span className="shrink-0 type-meta font-normal">v{o.version}</span>
-                  </span>
-                  <span className="truncate type-meta text-muted-foreground">{o.workTypes.length > 0 ? o.workTypes.join(" · ") : `${o.stages.length + 1} etapas`}</span>
-                </span>
-              </button>
-            )
-          })}
+                <span className="truncate type-meta text-muted-foreground">{o.workTypes.length > 0 ? o.workTypes.join(" · ") : `${o.stages.length + 1} etapas`}</span>
+              </span>
+            </RadioGroupCheckItem>
+          ))}
           {shown.length === 0 && <p className="px-6 py-4 type-meta">Nenhum modelo com “{q}”.</p>}
-        </div>
+        </RadioGroupCheck>
       </div>
       <div className="scroll-thin min-h-0 px-6 py-6 lg:overflow-y-auto">
         {selected ? <ModelDetail o={selected} /> : (
-          <div className="flex h-full min-h-48 flex-col items-center justify-center gap-4 px-6 text-center">
-            {/* Vazio: um shape circular claro com o ícone dentro, title e subtítulo. */}
-            <span className="grid size-16 place-items-center rounded-full border border-border bg-muted/40 text-muted-foreground/70" aria-hidden>
-              <LayersIcon className="size-7" />
-            </span>
-            <div className="flex max-w-xs flex-col gap-1">
-              <p className="type-field">Nenhum modelo selecionado</p>
-              <p className="type-meta text-muted-foreground">Escolha um modelo à esquerda para ver as etapas e os detalhes aqui.</p>
-            </div>
-          </div>
+          // Vazio do DS: círculo grande (icon-circle) com o ícone, título e subtítulo, centralizado no painel.
+          <EmptyState className="h-full min-h-48" mediaVariant="icon-circle" icon={LayersIcon}
+            title="Nenhum modelo selecionado" description="Escolha um modelo à esquerda para ver as etapas e os detalhes aqui." />
         )}
       </div>
     </div>
@@ -214,7 +186,7 @@ export function ModelPickerDialog({ open, onOpenChange, options, current, title,
         {/* Cabeçalho: uma linha o separa do corpo. */}
         <DialogHeader className="flex flex-col gap-1 border-b border-border px-6 py-5 pr-12"><DialogTitle>{title}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader>
         {/* No celular o corpo rola; de lg pra cima cada painel (lista / detalhe) rola por conta própria. */}
-        <div className="min-h-0 flex-1 overflow-y-auto lg:overflow-hidden"><ModelPicker idPrefix="mpd" options={options} value={pick} onChange={setPick} /></div>
+        <div className="min-h-0 flex-1 overflow-y-auto lg:overflow-hidden"><ModelPicker options={options} value={pick} onChange={setPick} /></div>
         {noteNode && <div className="border-t border-border px-6 py-3">{noteNode}</div>}
         {/* Rodapé: outra linha o delimita; a nota de troca, quando existe, fica logo acima. */}
         <DialogFooter className="mx-0 mb-0 border-t border-border px-6 py-4 sm:items-center">

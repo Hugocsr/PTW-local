@@ -31,6 +31,8 @@ const emptyMediaVariants = cva(
       variant: {
         default: "bg-transparent",
         icon: "flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground [&_svg:not([class*='size-'])]:size-4",
+        // Círculo grande e claro (estado vazio de painel, ex.: nenhum item selecionado): mais presença que o quadradinho.
+        "icon-circle": "flex size-16 shrink-0 items-center justify-center rounded-full border border-border bg-muted/40 text-muted-foreground/70 [&_svg:not([class*='size-'])]:size-7",
       },
     },
     defaultVariants: {
