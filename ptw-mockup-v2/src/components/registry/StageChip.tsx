@@ -31,13 +31,13 @@ export function StageChip({ n, name, meta, on, onClick, corner, status, disabled
   const openTip = (open: boolean) => setTip(open && (cut(nameRef.current) || cut(metaRef.current)))
   const button = (
       <button type="button" aria-current={on ? "step" : undefined} onClick={onClick} disabled={disabled}
-        className={cn("flex min-h-14 shrink-0 flex-col items-start gap-1 rounded-lg border py-2 pl-3 text-left transition-[color,background-color,border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed",
+        className={cn("flex min-h-14 shrink-0 flex-col items-start gap-1 rounded-lg border pt-3 pb-2 pl-3 text-left transition-[color,background-color,border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed",
           // The lock corner (template editor) needs its own room; the PT rail has none and gives the name the space.
           corner ? "w-36 pr-9" : fill ? "w-full min-w-40 pr-3" : "w-40 pr-3",
-          on ? "border-primary bg-primary/10 text-foreground shadow-elev-2"
+          on ? "border-primary text-foreground shadow-elev-2"
             : disabled ? "border-dashed border-border-strong bg-background text-muted-foreground"
-            // Done: the state's solid green border (3.3:1 on the page, 3:1 on its own fill; WCAG 1.4.11) and its full soft surface.
-            : status === "feita" ? "border-st-ok-solid bg-st-ok-surface hover:border-primary"
+            // Done: the state's solid green border (3.3:1 on the page; WCAG 1.4.11), no fill; the check and the green meta say "concluída".
+            : status === "feita" ? "border-st-ok-solid hover:border-primary"
             : status === "devolvida" ? "border-st-attention-border bg-st-attention-surface hover:border-primary"
             : "border-border-strong bg-background hover:border-primary hover:bg-surface-well")}>
         {/* The color marks the selection. */}
@@ -48,11 +48,13 @@ export function StageChip({ n, name, meta, on, onClick, corner, status, disabled
           {t("fe.stage", { n })}
         </span>
         <span ref={nameRef} className={cn("type-section max-w-full truncate whitespace-nowrap", status === "futura" && !on && "text-muted-foreground")}>{name}</span>
-        <span ref={metaRef} className={cn("type-data max-w-full truncate whitespace-nowrap", status === "feita" ? cn("font-medium", TONE_TEXT.ok) : status === "devolvida" ? cn("font-medium", TONE_TEXT.attention) : on ? "text-foreground/80" : "text-muted-foreground")}>{meta}</span>
+        <span ref={metaRef} className={cn("type-data max-w-full truncate whitespace-nowrap", status === "feita" ? cn("font-semibold", TONE_TEXT.ok) : status === "devolvida" ? cn("font-semibold", TONE_TEXT.attention) : on ? "font-semibold text-foreground/80" : "text-muted-foreground")}>{meta}</span>
       </button>
   )
   return (
     <li className={cn("group/chip relative", fill ? "min-w-40 flex-1" : "shrink-0")}>
+      {/* The open chip's top line (a tab marker): drawn over the border, so it never changes the chip's height. */}
+      {on && <span aria-hidden className="pointer-events-none absolute inset-x-px top-px z-10 h-1 rounded-t-[7px] bg-primary" />}
       {/* Same width for every stage; name and meta truncate, so renaming never reflows the rail. */}
       <Tooltip open={tip} onOpenChange={openTip} delayDuration={1000}>
         <TooltipTrigger asChild>{button}</TooltipTrigger>

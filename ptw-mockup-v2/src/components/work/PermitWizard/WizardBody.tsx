@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from "react"
-import { PrinterIcon } from "lucide-react"
+import { ClockIcon, FileTextIcon, PrinterIcon, Trash2Icon, UsersIcon } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Page, PageHeader, PanelCard, SidePanel } from "@/components/shell/Page"
+import { EmptyState } from "@/components/shell/EmptyState"
 import { saveLabel } from "@/core/draftSave"
 import { permitName } from "@/core/permitFormat"
 import { awaitsResume, resumeCandidates, STOPPABLE } from "@/core/stopResume"
@@ -58,7 +59,7 @@ export function WizardBody({ permit, tab: tabIn }: { permit: Permit | undefined;
   const tpl = live ? state.templates.find((t) => t.id === live.templateId) : d.template
   const { rail, plan, myStage, submit } = usePermitPlan(live, live ? ver : undefined)
   const canEdit = !live || (live.authorId === sim.personId && submit)
-  const scopeDone = !canEdit || (!!live && d.complete)
+  const scopeDone = !canEdit || !!live?.number || d.complete
   const resumers = live && ver && awaitsResume(live) ? resumeCandidates(live, ver, state.people, state.locations, sim.today, sim.now) : []
   const me = state.people.find((x) => x.id === sim.personId)
   // Agora / Depois: who acts now and the stage after; before the first save, the requester on the Escopo.
@@ -181,35 +182,32 @@ export function WizardBody({ permit, tab: tabIn }: { permit: Permit | undefined;
     <Page>
       {live && ver && tpl && <PermitSheet permit={live} form={store.formOf(live, ver) ?? { sections: [] }} rail={rail} registry={state} tplName={`${tpl.name} v${ver.number}`} versionNumber={ver.number}
         printedBy={state.people.find((x) => x.id === sim.personId)?.name ?? "—"} now={sim.now} url={`${window.location.origin}/#pt/${live.id}`} blank={blank} />}
-      <div className="contents print:hidden">
+      <Tabs value={tab} onValueChange={setTab} className="contents print:hidden">
       {live && isStopped(live, sim.serverDown) && <StoppedBand permit={live} today={sim.today} />}
+      {/* Abas sempre no topo (rascunho incluso), encostadas na base da faixa do cabeçalho. */}
       <PageHeader title={(live?.scope || d.scope.trim() || (live ? permitName(live) : "")) || "Nova PT"} meta={meta}
-        actions={live ? { secondary: [{ label: "Imprimir", icon: PrinterIcon, onClick: () => print() }], menu: [{ label: "Imprimir em branco", onClick: () => print(true) }, ...(canEdit && live.state === "rascunho" ? [{ label: "Excluir rascunho", destructive: true, disabled: sim.serverDown, onClick: () => setDiscarding(true) }] : [])] } : undefined} />
+        actions={live ? { secondary: [{ label: "Imprimir", icon: PrinterIcon, onClick: () => print() }], menu: [{ label: "Imprimir em branco", icon: PrinterIcon, onClick: () => print(true) }, ...(canEdit && live.state === "rascunho" ? [{ label: "Excluir rascunho", icon: Trash2Icon, destructive: true, disabled: sim.serverDown, onClick: () => setDiscarding(true) }] : [])] } : undefined}
+        tabs={<TabsList className="w-full lg:w-fit">{TABS.map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList>} />
       {/* Before the first save only: then the model is fixed and shown once, in Dados da PT. */}
       {canEdit && !live && <ModelSwitch d={d} state={state} />}
       {sim.serverDown && <DownBanner id="wz-down" now={sim.now} note={canEdit ? DOWN_SAVE_NOTE : `Preencher, assinar, devolver e retomar voltam com o servidor.${live && !awaitsResume(live) && STOPPABLE.includes(live.state) ? " Parar continua disponível." : ""}`} />}
-      {rail_}
-      <SidePanel label="Estado e dados da PT" panelWidth="22rem" actions={live && ver ? <WizardState permit={live} ver={ver} subline={returnNote ? "Devolvida ao solicitante." : undefined}><TurnCard now={turn.now} then={turn.then} meId={sim.personId} serverDown={sim.serverDown} /></WizardState>
-          : d.templateId ? <TurnCard now={turn.now} then={turn.then} meId={sim.personId} serverDown={sim.serverDown} /> : undefined}
-        properties={(live || d.templateId) && <WizardFacts d={d} permit={live} ver={ver} rail={rail} canEdit={canEdit} editingScope={open === "escopo"}
-          modelFixedWhy={canEdit && live ? (live.state === "devolvida" ? "O modelo é o da PT enviada: não muda na devolução." : "O modelo fica fixo depois que o rascunho é salvo. Para outro modelo, exclua este rascunho e comece outro.") : undefined} />}
-        below={<WizardStatus permit={live} plan={plan} firstStage={firstStage} canEdit={canEdit} onScope={open === "escopo"} />}>
-        {/* Tabs only once sent (it has a number): before that the team is chosen in the Escopo and there is no history yet. */}
-        {live?.number ? (
-          <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-4">
-            <TabsList className="w-full lg:w-fit">{TABS.map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList>
-            <TabsContent value="etapas" className="flex min-w-0 flex-col gap-4">{returnNote}<AttachmentOpenContext.Provider value={openedFile}>{step}</AttachmentOpenContext.Provider></TabsContent>
-            <TabsContent value="completa" className="flex min-w-0 flex-col gap-4"><AttachmentOpenContext.Provider value={openedFile}>
-              <ScopeView permit={live} />
-              {ver && stages.filter((st) => railStatus(st.id) !== "futura").map((st) => <StageStep key={st.id} permit={live} ver={ver} stage={st} n={stages.indexOf(st) + 2} status={railStatus(st.id) as Exclude<StageChipStatus, "devolvida">} view={rail.find((r) => r.stage.id === st.id)} editing={false} />)}
-            </AttachmentOpenContext.Provider></TabsContent>
-            {/* Every tab in the same white card as the stages (the table inside loses its own frame). */}
-            <TabsContent value="equipe"><PanelCard className="[&_.app-table]:border-0"><Team permit={live} /></PanelCard></TabsContent>
-            <TabsContent value="historico"><PanelCard><History permit={live} /></PanelCard></TabsContent>
-          </Tabs>
-        ) : <div className="flex min-w-0 flex-col gap-4">{returnNote}<AttachmentOpenContext.Provider value={openedFile}>{step}</AttachmentOpenContext.Provider></div>}
-      </SidePanel>
-      </div>
+        {/* A trilha pertence à aba Etapas e fica em largura inteira, acima das duas colunas. */}
+        {tab === "etapas" && rail_}
+        <SidePanel label="Estado e dados da PT" panelWidth="22rem" actions={live && ver ? <WizardState permit={live} ver={ver} subline={returnNote ? "Devolvida ao solicitante." : undefined}><TurnCard now={turn.now} then={turn.then} meId={sim.personId} serverDown={sim.serverDown} /></WizardState>
+            : d.templateId ? <TurnCard now={turn.now} then={turn.then} meId={sim.personId} serverDown={sim.serverDown} /> : undefined}
+          properties={(live || d.templateId) && <WizardFacts d={d} permit={live} ver={ver} rail={rail} canEdit={canEdit} editingScope={open === "escopo"}
+            modelFixedWhy={canEdit && live ? (live.state === "devolvida" ? "O modelo é o da PT enviada: não muda na devolução." : "O modelo fica fixo depois que o rascunho é salvo. Para outro modelo, exclua este rascunho e comece outro.") : undefined} />}
+          below={<WizardStatus permit={live} plan={plan} firstStage={firstStage} canEdit={canEdit} onScope={open === "escopo"} />}>
+          <TabsContent value="etapas" className="flex min-w-0 flex-col gap-4">{returnNote}<AttachmentOpenContext.Provider value={openedFile}>{step}</AttachmentOpenContext.Provider></TabsContent>
+          <TabsContent value="completa" className="flex min-w-0 flex-col gap-4">{live?.number ? <AttachmentOpenContext.Provider value={openedFile}>
+            <ScopeView permit={live} />
+            {ver && stages.filter((st) => railStatus(st.id) !== "futura").map((st) => <StageStep key={st.id} permit={live} ver={ver} stage={st} n={stages.indexOf(st) + 2} status={railStatus(st.id) as Exclude<StageChipStatus, "devolvida">} view={rail.find((r) => r.stage.id === st.id)} editing={false} />)}
+          </AttachmentOpenContext.Provider> : <PanelCard><EmptyState icon={FileTextIcon} title="PT ainda não enviada" description="A PT completa, com todas as etapas, aparece aqui depois do envio." /></PanelCard>}</TabsContent>
+          {/* Every tab in the same white card as the stages (the table inside loses its own frame). */}
+          <TabsContent value="equipe">{live?.number ? <PanelCard className="[&_.app-table]:border-0"><Team permit={live} /></PanelCard> : <PanelCard><EmptyState icon={UsersIcon} title="Sem equipe ainda" description="A equipe indicada na PT aparece aqui depois do envio." /></PanelCard>}</TabsContent>
+          <TabsContent value="historico">{live ? <PanelCard><History permit={live} /></PanelCard> : <PanelCard><EmptyState icon={ClockIcon} title="Sem histórico ainda" description="O histórico registra os eventos assim que a PT é criada." /></PanelCard>}</TabsContent>
+        </SidePanel>
+      </Tabs>
       {/* The bar stays on every tab: Parar must always be in reach. Off Etapas, its step actions bring Etapas back. */}
       <WizardActions permit={live} ver={ver} d={d} plan={plan} open={open} setOpen={(k) => { setTab("etapas"); void go(k) }} steps={steps} myStage={myStage} currentStage={live && isFinalState(live.state) ? null : rail.find((r) => r.status === "atual")?.stage.id ?? null} canEdit={canEdit} submit={submit} discarding={discarding} setDiscarding={setDiscarding} />
     </Page>

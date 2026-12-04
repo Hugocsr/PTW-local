@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { LockIcon, CircleAlertIcon, XIcon } from "lucide-react"
+import { CheckIcon, CircleAlertIcon, LockIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -7,7 +7,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { RequiredLegend, RequiredMark } from "@/components/ui/required"
 import { AssetIcon } from "@/components/shell/TypeIcon"
 import { PanelCard } from "@/components/shell/Page"
-import { TONE_TEXT } from "@/components/shell/Status"
+import { StatusBadge, TONE_SOLID, TONE_TEXT } from "@/components/shell/Status"
 import { eligiblePeople, NOBODY_ELIGIBLE, personIneligible } from "@/core/eligibility"
 import { maxWindowText } from "@/core/windowLimit"
 import type { ScopeField } from "@/core/draftScope"
@@ -29,11 +29,17 @@ import { ModelChoice } from "./ModelSwitch"
 import { ScopeSummary } from "../ScopeSummary"
 
 /** Etapa 1 · Escopo as a card, the same heading as the model stages below it (number, name). */
-export function ScopeCard({ children, note }: { children: ReactNode; note?: ReactNode }) {
+export function ScopeCard({ children, note, done }: { children: ReactNode; note?: ReactNode; /** PT enviada: o Escopo vira concluído, igual às etapas do modelo (check verde + selo). */ done?: boolean }) {
   return (
     <PanelCard aria-labelledby="wz-escopo">
       <header className="flex flex-col gap-1">
-        <div className="flex min-h-11 items-center gap-2 md:min-h-9"><StageNumber n={1} /><h2 id="wz-escopo" className="type-title">Escopo</h2></div>
+        <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 md:min-h-9">
+          {done
+            ? <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-background", TONE_SOLID.ok)} aria-hidden><CheckIcon className="size-4" /></span>
+            : <StageNumber n={1} />}
+          <h2 id="wz-escopo" className="type-title">Escopo</h2>
+          {done && <StatusBadge tone="ok" icon={LockIcon}>Concluída</StatusBadge>}
+        </div>
         {note && <p className="pl-10 type-meta">{note}</p>}
       </header>
       {children}
@@ -60,7 +66,7 @@ const isHeld = (t: string, holders: HolderLink[]) => holders.some((h) => t.inclu
 function Problem({ texts, holders = [], id }: { texts: string[]; holders?: HolderLink[]; /** The fields point here with aria-describedby. */ id?: string }) {
   if (!texts.length) return null
   return <div id={id} className="flex flex-col gap-1">{texts.map((t) => isHeld(t, holders)
-    ? <p key={t} className="flex items-start gap-1.5 type-meta"><LockIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden /><span><HolderText text={t} holders={holders} /> Desmarque este ativo para continuar: um equipamento só pode estar numa PT aberta.</span></p>
+    ? <p key={t} className={cn("flex items-start gap-1.5 type-meta font-medium", TONE_TEXT.attention)}><CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden /><span><HolderText text={t} holders={holders} /> Desmarque este ativo para continuar: um equipamento só pode estar numa PT aberta.</span></p>
     : <p key={t} className={cn("flex items-start gap-1.5 type-meta font-medium", TONE_TEXT.stop)}><CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden /><span><HolderText text={t} holders={holders} /></span></p>)}</div>
 }
 
@@ -174,5 +180,5 @@ export function ScopeEditor({ d }: { d: ScopeDraft }) {
 
 /** The scope once it can no longer change: the same data as text, each once. */
 export function ScopeView({ permit, why }: { permit: Permit; why?: string }) {
-  return <ScopeCard note={why}><ScopeSummary permit={permit} /></ScopeCard>
+  return <ScopeCard note={why} done={!!permit.number}><ScopeSummary permit={permit} /></ScopeCard>
 }

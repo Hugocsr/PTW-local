@@ -7,6 +7,7 @@ import { sectionStatus, type FormAnswers, type ItemAnswer } from "@/core/form"
 import { joinWhens } from "@/core/formLayout"
 import type { FormSection, Stage } from "@/registry/types"
 import { FormAnswersView, FormFill, FormSectionHeader, SECTION_BLOCK, useFormContext } from "../registry/FormFill"
+import { StageNumber } from "../registry/StageChip"
 
 /** `pulada`: left unsigned because the area is being handed back (core `handBackStage`). */
 export type StageCardStatus = "feita" | "atual" | "futura" | "pulada"
@@ -48,16 +49,19 @@ export function StageCard({ n, stage, stages, sections, answers, status, turn, e
   const tone: StatusTone = blocked ? "stop" : status === "feita" ? "ok" : status === "atual" ? "pending" : "neutral"
   return (
     // Level 1 of the form grammar (DESIGN.md · Itens de formulário): the stage is the card. The one
-    // being filled is white with a dark outline; the others sit back on the canvas tone.
+    // being filled keeps its neutral outline, lifted by a shadow (no blue border or ring); the
+    // others sit back on the canvas tone. A blocked stage keeps the red border: that is a real error.
     <li id={turn ? "pf-mine" : undefined} aria-labelledby={`pf-${stage.id}`}
       className={cn("@container relative flex scroll-mt-20 flex-col overflow-hidden rounded-2xl",
         status === "futura" ? "gap-2 px-4 py-3 sm:px-5" : "gap-6 border bg-background p-4 sm:p-6",
-        turn && (blocked ? "border-st-stop-border shadow-lg shadow-black/5 ring-4 ring-st-stop-surface" : "border-st-pending-border shadow-lg shadow-black/5 ring-4 ring-st-pending-surface"))}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className={cn("grid size-7 shrink-0 place-items-center rounded-full type-meta font-medium tabular-nums",
-          tone === "neutral" ? cn("border", TONE_BLOCK.neutral) : cn("text-background", TONE_SOLID[tone]))} aria-hidden>
-          {status === "feita" ? <CheckIcon className="size-4" /> : n}
-        </span>
+        turn && (blocked ? "border-st-stop-border shadow-lg shadow-black/5 ring-4 ring-st-stop-surface" : "shadow-lg shadow-black/5"))}>
+      <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 md:min-h-9">
+        {/* Same number circle as the Escopo card (StageNumber: size-8, brand): done keeps a green check, not-reached a neutral outline. */}
+        {status === "feita"
+          ? <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-background", TONE_SOLID.ok)} aria-hidden><CheckIcon className="size-4" /></span>
+          : tone === "neutral"
+          ? <span className={cn("grid size-8 shrink-0 place-items-center rounded-full type-meta font-semibold tabular-nums border", TONE_BLOCK.neutral)} aria-hidden>{n}</span>
+          : <StageNumber n={n} />}
         <h3 id={`pf-${stage.id}`} className={status === "futura" ? "type-section text-muted-foreground" : "type-title"}>{stage.name}</h3>
         {blocked ? <StatusBadge tone="stop" icon={CircleAlertIcon}>{turn ? `${turn} · ${t("stage.badge.blocked")}` : t("stage.blocked")}</StatusBadge>
           : turn ? <StatusBadge tone="pending" icon={PenLineIcon}>{turn}</StatusBadge>

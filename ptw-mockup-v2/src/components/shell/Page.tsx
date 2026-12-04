@@ -158,6 +158,9 @@ export interface PageHeaderProps {
   actions?: PageActions
   /** Monospaced title, for codes only (asset tag). */
   mono?: boolean
+  /** Uma barra de abas encostada na borda inferior da faixa: o sublinhado da aba vira a própria linha
+   * do cabeçalho. Passe a `TabsList` (precisa estar dentro de um `Tabs` que envolva esta `PageHeader`). */
+  tabs?: ReactNode
 }
 
 /**
@@ -166,7 +169,7 @@ export interface PageHeaderProps {
  * and re-pads inside to the page frame, so the icon, title and actions line up with the content below.
  * Inside: a tinted icon square (optional), the h1 + count, the actions on the right, one meta line.
  */
-export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions, mono }: PageHeaderProps) {
+export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions, mono, tabs }: PageHeaderProps) {
   const primary = actions?.primary
   const secondary = (actions?.secondary ?? []).slice(0, 2)
   const menu = actions?.menu ?? []
@@ -174,9 +177,14 @@ export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions,
   const backBody = <><ArrowLeftIcon data-icon="inline-start" /><span className="min-w-0 truncate">{back?.label}</span></>
   const backCls = "-ml-2 w-fit max-w-full min-h-11 px-2 text-foreground md:min-h-9 print:hidden"
   return (
-    <header className="app-page-header -mx-4 -mt-5 mb-3 border-b border-border bg-background md:-mx-6 md:-mt-6 md:mb-4 lg:-mx-8 print:hidden">
-      {/* A faixa vai de ponta a ponta; o conteúdo interno volta à largura da moldura (`--page-frame`). */}
-      <div className="px-4 py-8 md:px-6 lg:px-8">
+    <header className={cn("app-page-header -mx-4 -mt-5 border-b border-border bg-background md:-mx-6 md:-mt-6 lg:-mx-8 print:hidden",
+      // Com abas na faixa: zera o respiro interno (pb de 4px do app-page-header) para a linha da lista
+      // cair sobre a borda do cabeçalho, e encurta a margem para o conteúdo encostar logo abaixo.
+      tabs ? "-mb-2 pb-0!" : "mb-3 md:mb-4")}>
+      {/* A faixa vai de ponta a ponta; o conteúdo interno volta à largura da moldura (`--page-frame`).
+          Com abas, a faixa não tem padding embaixo: a lista encosta na borda inferior e o sublinhado da
+          aba ativa cai sobre a linha do cabeçalho. */}
+      <div className={cn("px-4 md:px-6 lg:px-8", tabs ? "pt-8" : "py-8")}>
         <div className="mx-auto flex w-full min-w-0 flex-col gap-2 max-w-[var(--page-frame,90rem)]">
         {back && (back.href
           ? <Button asChild variant="ghost" className={backCls}><a href={back.href}>{backBody}</a></Button>
@@ -210,6 +218,8 @@ export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions,
             </div>
           )}
         </div>
+        {/* Abas encostadas na base da faixa: a lista cresce 56px e o sublinhado cai sobre a borda do cabeçalho. */}
+        {tabs && <div className="mt-4">{tabs}</div>}
         </div>
       </div>
     </header>
