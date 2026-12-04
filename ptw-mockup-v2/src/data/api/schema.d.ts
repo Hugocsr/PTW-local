@@ -229,6 +229,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SPEC 038: a rubrica cadastrada da pessoa da sessão (404 = não tem). */
+        get: operations["getMySignature"];
+        /** SPEC 038: cadastra ou troca a própria rubrica (PNG já enviado). A anterior é desativada e guardada. */
+        put: operations["putMySignature"];
+        post?: never;
+        /** SPEC 038: remove a própria rubrica (fica guardada, desativada); a próxima assinatura pede outra. */
+        delete: operations["deleteMySignature"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/signature/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SPEC 038: a imagem (PNG) da própria rubrica cadastrada. */
+        get: operations["getMySignatureImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/session": {
         parameters: {
             query?: never;
@@ -578,6 +614,26 @@ export interface paths {
         put?: never;
         /** Cria uma pessoa (com ou sem login). */
         post: operations["createPerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{id}/signature/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** SPEC 038: desativa a rubrica cadastrada de uma pessoa, com motivo (grant de cadastro). Ninguém cadastra a de outra pessoa. */
+        post: operations["revokePersonSignature"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1018,13 +1074,33 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Assinar uma assinatura da etapa em curso. Conclui com o botão; não pede login de novo.
+         * Assinar uma assinatura da etapa em curso, com a rubrica (SPEC 038). Não pede login de novo.
          * @description A assinatura é da pessoa da sessão, na revisão informada (`rev` diferente da atual → `PTW07`).
          *     Quando ela completa a etapa, o estado avança na mesma transação (em análise → emitida → ativa →
          *     entregue → encerrada; suspensa → ativa depois da Retomada). Não usa `If-Match`: a revisão assinada
          *     (`rev`) é a garantia.
          */
         post: operations["signPermit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signatures/{id}/mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** SPEC 038: a imagem (PNG) da rubrica de uma assinatura, para quem vê a PT. */
+        get: operations["getSignatureMark"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2377,7 +2453,24 @@ export interface components {
             windowEnd?: components["schemas"]["Instant"];
             scope?: string;
         };
+        /** @description SPEC 038: a rubrica do ato. `cadastrada` usa a rubrica ativa da pessoa (copiada agora); `desenho` e `nome` levam o SHA-256 de um PNG já enviado por `PUT /blobs/{sha256}`. Sem `mark`, vale a cadastrada; sem cadastrada, `422 PTW38`. */
+        MarkInput: {
+            /** @enum {string} */
+            kind: "cadastrada" | "desenho" | "nome";
+            sha256?: components["schemas"]["Sha256"];
+        };
+        SignatureMark: {
+            /** @enum {string} */
+            kind: "cadastrada" | "desenho" | "nome";
+            sha256: components["schemas"]["Sha256"];
+        };
+        MySignature: {
+            sha256: components["schemas"]["Sha256"];
+            createdAt: components["schemas"]["Instant"];
+        };
         SignatureRec: {
+            /** @description SPEC 038: a rubrica; nula nas assinaturas anteriores a ela. */
+            mark?: components["schemas"]["SignatureMark"] | null;
             /** Format: uuid */
             delegationId?: string | null;
             /** Format: uuid */
@@ -3385,6 +3478,97 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getMySignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A rubrica ativa. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySignature"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    putMySignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sha256: components["schemas"]["Sha256"];
+                };
+            };
+        };
+        responses: {
+            /** @description A rubrica ativa. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySignature"];
+                };
+            };
+            422: components["responses"]["Rule"];
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    deleteMySignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removida (ou não havia). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getMySignatureImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A imagem. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            "4XX": components["responses"]["Error"];
+        };
+    };
     getSession: {
         parameters: {
             query?: never;
@@ -4145,6 +4329,42 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Rule"];
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    revokePersonSignature: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description uuid gerado pelo cliente para esta criação; repetir a chamada não cria de novo (guardada por 24 h). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Resultado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        revoked: boolean;
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
             "4XX": components["responses"]["Error"];
         };
     };
@@ -5002,7 +5222,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    mark?: components["schemas"]["MarkInput"];
+                };
+            };
+        };
         responses: {
             200: components["responses"]["PermitOk"];
             403: components["responses"]["Forbidden"];
@@ -5031,6 +5257,7 @@ export interface operations {
                     id?: components["schemas"]["Uuid"];
                     slotId: components["schemas"]["Uuid"];
                     rev: number;
+                    mark?: components["schemas"]["MarkInput"];
                 };
             };
         };
@@ -5038,6 +5265,31 @@ export interface operations {
             200: components["responses"]["PermitOk"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["Rule"];
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getSignatureMark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description uuid do registro. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A imagem. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
             "4XX": components["responses"]["Error"];
         };
     };

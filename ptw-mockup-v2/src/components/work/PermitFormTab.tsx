@@ -22,6 +22,7 @@ import { fmtDateTime, useSim } from "@/sim/SimProvider"
 import { msOf } from "@/core/time"
 import { NotRequired, NotRequiredGroup, StageCard } from "./StageCard"
 import { AssinarDialog } from "./AssinarDialog"
+import { SignatureMark } from "../signature/SignatureMark"
 import { HolderText } from "./HolderText"
 import { RequestDataCard } from "./RequestDataCard"
 import { RequiredLegend } from "@/components/ui/required"
@@ -151,6 +152,7 @@ export function StageSignatures({ permit, view, form }: { permit: Permit; view: 
             {v.signed.map((g) => (
               <span key={g.id} className={cn("stamp my-1.5 w-fit max-w-full", TONE_TEXT.ok, fresh(g.signedAt) && "stamp-in")}>
                 <span className="flex items-center gap-1 text-[0.625rem] leading-3 font-bold tracking-[0.14em] uppercase"><CheckIcon className="size-3 shrink-0" strokeWidth={3} aria-hidden />Assinado</span>
+                <SignatureMark sig={g} personName={who(g.personId)} className="my-0.5" />
                 <span className="type-section break-words">{who(g.personId)}</span>
                 {g.representedPersonId && <span className="type-meta">Em nome de {who(g.representedPersonId)} · delegação registrada</span>}
                 <span className="type-data">{fmtDateTime(g.signedAt)} · r{g.rev}</span>

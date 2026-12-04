@@ -452,6 +452,87 @@ create table ptw.permit_revision (
 create trigger permit_revision_frozen before update or delete on ptw.permit_revision
   for each row execute function ptw.forbid_change();
 
+-- ---------- Rubrica (SPEC 038) ----------
+-- A imagem que acompanha uma assinatura: PNG de até 200 KB, guardado como blob (endereçado pelo SHA-256).
+create function ptw.mark_check(p_unit uuid, p_sha bytea) returns void
+  language plpgsql stable as $$
+declare b record;
+begin
+  select mime, size into b from ptw.blob where unit_id = p_unit and sha256 = p_sha;
+  if not found or b.mime <> 'image/png' or b.size > 204800 then
+    raise exception 'A rubrica deve ser uma imagem PNG de até 200 KB enviada antes de assinar' using errcode = '23514';
+  end if;
+end $$;
+
+-- Rubrica cadastrada da pessoa: só a própria pessoa cadastra; no máximo uma ativa. Nunca é apagada nem
+-- alterada: trocar ou remover desativa a atual (as assinaturas antigas continuam apontando para a imagem).
+create table ptw.person_signature (
+  unit_id        uuid not null,
+  id             uuid not null default uuidv7(),
+  person_id      uuid not null,
+  sha256         bytea not null check (length(sha256) = 32),
+  created_at     timestamptz not null default now(),
+  revoked_at     timestamptz,
+  revoked_reason text check (length(btrim(revoked_reason)) between 1 and 500),
+  revoked_by     uuid,
+  primary key (unit_id, id),
+  foreign key (unit_id, person_id) references ptw.person (unit_id, id),
+  foreign key (unit_id, sha256) references ptw.blob (unit_id, sha256),
+  foreign key (unit_id, revoked_by) references ptw.person (unit_id, id),
+  check ((revoked_at is null) = (revoked_reason is null))
+);
+create unique index person_signature_live_uq on ptw.person_signature (unit_id, person_id) where revoked_at is null;
+
+-- Inclusão: a pessoa da sessão, imagem válida. Alteração: só desativar, pela própria pessoa ou por quem
+-- tem o grant de cadastro, com motivo. Exclusão: nunca. O dono (superusuário) passa, para manutenção.
+create function ptw.person_signature_guard() returns trigger language plpgsql as $$
+declare su boolean := coalesce((select r.rolsuper from pg_catalog.pg_roles r where r.rolname = current_user), false);
+begin
+  if tg_op = 'DELETE' then
+    raise exception 'Rubrica cadastrada não se apaga: desative' using errcode = 'PTW01';
+  end if;
+  if tg_op = 'INSERT' then
+    if new.person_id is distinct from ptw.current_person() and not su then
+      raise exception 'A rubrica é cadastrada só pela própria pessoa' using errcode = '42501';
+    end if;
+    new.created_at := now(); new.revoked_at := null; new.revoked_reason := null; new.revoked_by := null;
+    perform ptw.mark_check(new.unit_id, new.sha256);
+    return new;
+  end if;
+  if old.revoked_at is not null or new.revoked_at is null
+     or (new.person_id, new.sha256, new.created_at) is distinct from (old.person_id, old.sha256, old.created_at) then
+    raise exception 'Rubrica cadastrada só pode ser desativada' using errcode = 'PTW01';
+  end if;
+  if old.person_id is distinct from ptw.current_person() and not 'cadastro' = any (ptw.actor_grants()) and not su then
+    raise exception 'Só a própria pessoa ou quem cuida do cadastro desativa a rubrica' using errcode = '42501';
+  end if;
+  new.revoked_at := now(); new.revoked_by := ptw.current_person();
+  return new;
+end $$;
+create trigger person_signature_guard before insert or update or delete on ptw.person_signature
+  for each row execute function ptw.person_signature_guard();
+
+-- A pessoa da sessão cadastra (ou troca) a própria rubrica: desativa a atual e inclui a nova.
+create function ptw.my_signature_set(p_sha bytea) returns uuid
+  language plpgsql as $$
+declare me uuid := ptw.current_person(); nid uuid;
+begin
+  if me is null then raise exception 'Sem pessoa na sessão' using errcode = '42501'; end if;
+  update ptw.person_signature set revoked_at = now(), revoked_reason = 'Trocada pela própria pessoa'
+   where unit_id = ptw.current_unit() and person_id = me and revoked_at is null;
+  insert into ptw.person_signature (unit_id, person_id, sha256) values (ptw.current_unit(), me, p_sha) returning id into nid;
+  return nid;
+end $$;
+
+-- Desativa a rubrica ativa de uma pessoa (a própria, ou de outra com o grant de cadastro). true = havia uma.
+create function ptw.person_signature_revoke(p_person uuid, p_reason text) returns boolean
+  language plpgsql as $$
+begin
+  update ptw.person_signature set revoked_at = now(), revoked_reason = p_reason
+   where unit_id = ptw.current_unit() and person_id = p_person and revoked_at is null;
+  return found;
+end $$;
+
 -- Assinatura não muda nem some; só pode ser anulada, uma vez (reenvio, Retomada), e continua no
 -- histórico.
 create table ptw.signature (
@@ -466,8 +547,14 @@ create table ptw.signature (
   represented_person_id uuid,
   voided_at     timestamptz,
   voided_reason text check (length(voided_reason) between 1 and 500),
+  -- SPEC 038: a rubrica do ato (cadastrada, desenhada ou o nome escrito), copiada no instante da assinatura.
+  -- Nula só nas assinaturas anteriores à rubrica (e nas do dono, em manutenção).
+  mark_kind     text check (mark_kind in ('cadastrada', 'desenho', 'nome')),
+  mark_sha256   bytea,
   primary key (unit_id, id),
   foreign key (unit_id, permit_id) references ptw.permit (unit_id, id),
+  foreign key (unit_id, mark_sha256) references ptw.blob (unit_id, sha256),
+  check ((mark_kind is null) = (mark_sha256 is null)),
   foreign key (unit_id, slot_id) references ptw.sign_slot (unit_id, id),
   foreign key (unit_id, person_id) references ptw.person (unit_id, id),
   foreign key (unit_id, delegation_id) references ptw.delegation(unit_id,id),
@@ -519,9 +606,9 @@ end $$;
 -- pessoa (42501). Só o superusuário (o dono, em manutenção) grava sem essa conferência.
 create function ptw.signature_before_insert() returns trigger language plpgsql as $$
 declare p record; sl record; who record; why text; cur uuid; k ptw.stage_kind; stg text;
+  su boolean := coalesce((select r.rolsuper from pg_catalog.pg_roles r where r.rolname = current_user), false);
 begin
-  if new.person_id is distinct from ptw.current_person()
-     and not coalesce((select r.rolsuper from pg_catalog.pg_roles r where r.rolname = current_user), false) then
+  if new.person_id is distinct from ptw.current_person() and not su then
     raise exception 'A assinatura fica em nome de quem está na sessão' using errcode = '42501';
   end if;
   new.signed_at := now(); new.voided_at := null; new.voided_reason := null;
@@ -625,6 +712,21 @@ begin
   if found then
     raise exception 'Você já assinou esta etapa (%)', stg using errcode = 'PTW30';
   end if;
+  -- SPEC 038 (depois das regras de quem pode assinar): toda assinatura nova leva a rubrica. "cadastrada" copia a imagem ativa da pessoa agora
+  -- (trocá-la depois não muda esta assinatura); desenho e nome escrito chegam como blob PNG.
+  if new.mark_kind = 'cadastrada' then
+    select ps.sha256 into new.mark_sha256 from ptw.person_signature ps
+     where ps.unit_id = new.unit_id and ps.person_id = new.person_id and ps.revoked_at is null;
+    if new.mark_sha256 is null then
+      if not su then raise exception 'Você ainda não cadastrou sua rubrica: desenhe para assinar' using errcode = 'PTW38'; end if;
+      new.mark_kind := null;
+    end if;
+  elsif new.mark_kind is not null then
+    perform ptw.mark_check(new.unit_id, new.mark_sha256);
+  end if;
+  if new.mark_kind is null and not su then
+    raise exception 'Falta a sua rubrica para assinar' using errcode = 'PTW38';
+  end if;
   return new;
 end $$;
 create trigger signature_bi before insert on ptw.signature
@@ -633,8 +735,8 @@ create trigger signature_bi before insert on ptw.signature
 create function ptw.signature_guard() returns trigger language plpgsql as $$
 begin
   if tg_op = 'DELETE' or old.voided_at is not null or new.voided_at is null
-     or (new.permit_id, new.rev, new.slot_id, new.person_id, new.signed_at, new.delegation_id, new.represented_person_id)
-        is distinct from (old.permit_id, old.rev, old.slot_id, old.person_id, old.signed_at, old.delegation_id, old.represented_person_id) then
+     or (new.permit_id, new.rev, new.slot_id, new.person_id, new.signed_at, new.delegation_id, new.represented_person_id, new.mark_kind, new.mark_sha256)
+        is distinct from (old.permit_id, old.rev, old.slot_id, old.person_id, old.signed_at, old.delegation_id, old.represented_person_id, old.mark_kind, old.mark_sha256) then
     raise exception 'Assinatura só pode ser anulada' using errcode = 'PTW01';
   end if;
   return new;
@@ -822,7 +924,9 @@ $$;
 -- etapa "solicitacao", se a versão tem e ela é a etapa em curso. A assinatura passa por todas as
 -- regras (elegível PTW08, bloqueio do formulário PTW16, janela encerrada PTW23): recusada, nada é
 -- enviado.
-create function ptw.permit_submit(p_unit uuid, p_permit uuid, p_sign boolean default true) returns text
+-- p_mark_kind/p_mark_sha: a rubrica da assinatura da Solicitação (SPEC 038); nula = a cadastrada da pessoa.
+create function ptw.permit_submit(p_unit uuid, p_permit uuid, p_sign boolean default true,
+                                  p_mark_kind text default null, p_mark_sha bytea default null) returns text
   language plpgsql as $$
 declare pm ptw.permit; h bytea; nrev integer; st uuid; sl uuid;
 begin
@@ -852,8 +956,9 @@ begin
     select g.id into st from ptw.stage g where g.unit_id = p_unit and g.version_id = pm.version_id and g.kind = 'solicitacao';
     select s.id into sl from ptw.sign_slot s where s.unit_id = p_unit and s.stage_id = st order by s.position, s.id limit 1;
     if sl is not null and ptw.permit_current_stage(p_unit, p_permit) = st then
-      insert into ptw.signature (unit_id, permit_id, rev, slot_id, person_id)
-      values (p_unit, p_permit, nrev, sl, ptw.current_person());
+      insert into ptw.signature (unit_id, permit_id, rev, slot_id, person_id, mark_kind, mark_sha256)
+      values (p_unit, p_permit, nrev, sl, ptw.current_person(), coalesce(p_mark_kind, 'cadastrada'),
+              case when p_mark_kind is null or p_mark_kind = 'cadastrada' then null else p_mark_sha end);
     end if;
   end if;
   return pm.number;
@@ -911,7 +1016,9 @@ end $$;
 -- A linha da PT fica travada do começo ao fim: duas assinaturas ao mesmo tempo entram uma depois da
 -- outra, e a segunda já vê o estado (e a etapa em curso) que a primeira deixou.
 -- p_id: id da assinatura gerado pelo cliente; repetir a chamada com o mesmo id não assina de novo.
-create function ptw.permit_sign(p_unit uuid, p_permit uuid, p_slot uuid, p_rev integer, p_id uuid default null)
+-- p_mark_kind/p_mark_sha: a rubrica (SPEC 038); nula = a cadastrada da pessoa (sem ela, PTW38).
+create function ptw.permit_sign(p_unit uuid, p_permit uuid, p_slot uuid, p_rev integer, p_id uuid default null,
+                                p_mark_kind text default null, p_mark_sha bytea default null)
   returns ptw.permit_state language plpgsql as $$
 declare me uuid := ptw.current_person(); pm record; g record; k ptw.stage_kind; nxt ptw.permit_state;
 begin
@@ -929,8 +1036,9 @@ begin
       return pm.state;
     end if;
   end if;
-  insert into ptw.signature (unit_id, id, permit_id, rev, slot_id, person_id)
-  values (p_unit, coalesce(p_id, uuidv7()), p_permit, p_rev, p_slot, me);
+  insert into ptw.signature (unit_id, id, permit_id, rev, slot_id, person_id, mark_kind, mark_sha256)
+  values (p_unit, coalesce(p_id, uuidv7()), p_permit, p_rev, p_slot, me, coalesce(p_mark_kind, 'cadastrada'),
+          case when p_mark_kind is null or p_mark_kind = 'cadastrada' then null else p_mark_sha end);
   select st.kind into k from ptw.sign_slot sl join ptw.stage st on st.unit_id = sl.unit_id and st.id = sl.stage_id
    where sl.unit_id = p_unit and sl.id = p_slot;
   select state, version_id, work_window into pm from ptw.permit where unit_id = p_unit and id = p_permit;

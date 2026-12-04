@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { SignatureMark } from "../signature/SignatureMark"
 import { ArrowRightIcon, CircleAlertIcon, CopyIcon, DownloadIcon, ShieldAlertIcon, ShieldCheckIcon, ShieldIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -436,6 +437,16 @@ function EventDetail({ e, prev, reader, unitName, target }: {
             ),
           },
           ...(rec ? [{ label: "Registro", value: <Button asChild variant="link" className="h-auto min-h-11 justify-start px-0 md:min-h-9"><a href={rec.href}>{rec.label}<ArrowRightIcon data-icon="inline-end" /></a></Button> }] : []),
+          // SPEC 038: a rubrica da assinatura, com o SHA-256 que está na cadeia.
+          ...(e.entity === "signature" && e.entityId && typeof e.data.rubrica_sha256 === "string" ? [{
+            label: "Rubrica", value: (
+              <span className="flex flex-col items-start gap-1">
+                <SignatureMark sig={{ id: e.entityId, permitId: e.permit ?? "", rev: e.rev ?? 1, slotId: "", personId: e.actor ?? "", signedAt: "", voidedAt: null, voidedReason: null,
+                  mark: { kind: (e.data.rubrica as "cadastrada" | "desenho" | "nome") ?? "desenho", sha256: e.data.rubrica_sha256 } }} personName={who(e.actor)} className="h-12 border" />
+                <span className="type-data break-all">{e.data.rubrica_sha256}</span>
+              </span>
+            ),
+          }] : []),
         ]} />
       </PageSection>
 

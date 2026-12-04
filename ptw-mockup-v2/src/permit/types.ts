@@ -73,6 +73,8 @@ export interface SignatureRec {
   signedAt: string
   voidedAt: string | null
   voidedReason: string | null
+  /** SPEC 038: a rubrica do ato (cadastrada, desenho ou nome escrito); ausente/nula nas assinaturas anteriores a ela. */
+  mark?: { kind: "cadastrada" | "desenho" | "nome"; sha256: string } | null
 }
 
 /** `ptw.permit_revision`: one row per resend (no row for the first revision). */

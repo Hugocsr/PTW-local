@@ -6,7 +6,7 @@
  * Só os campos do rascunho (criar e alterar: local, ativos, equipe, janela, escopo) são instruções
  * diretas, e mesmo nelas o banco força o solicitante, a versão em uso e a trava de equipamento.
  */
-import type { OpBody } from "../../contract/types.js"
+import type { OpBody, Schemas } from "../../contract/types.js"
 import type { Tx } from "../../db.js"
 import { ApiError, pta } from "../../errors/apiError.js"
 import { staleOrMissing } from "../../http/ifMatch.js"
@@ -191,11 +191,19 @@ export async function removeAnswer(tx: Tx, id: string, itemId: string): Promise<
 
 // ---------------------------------------------------------------- atos
 
-/** Enviar / Reenviar, com a assinatura da Solicitação na mesma chamada. */
-export async function submit(tx: Tx, id: string): Promise<void> {
+/** SPEC 038: a rubrica do ato. Desenho e nome escrito levam o SHA-256 do PNG; sem `mark`, a cadastrada. */
+export type Mark = Schemas["MarkInput"]
+export function markArgs(q: Q, mark: Mark | undefined): string {
+  if (mark && mark.kind !== "cadastrada" && !mark.sha256) throw pta.badRequest("A rubrica desenhada precisa do SHA-256 da imagem enviada")
+  const sha = mark && mark.kind !== "cadastrada" ? mark.sha256! : null
+  return `${q.p(mark?.kind ?? null, "text")}, decode(${q.p(sha, "text")}, 'hex')`
+}
+
+/** Enviar / Reenviar, com a assinatura da Solicitação (e a rubrica) na mesma chamada. */
+export async function submit(tx: Tx, id: string, mark?: Mark): Promise<void> {
   await assertTeamEligible(tx, id)
   const q = new Q()
-  await run(tx, `select ptw.permit_submit(ptw.current_unit(), ${q.p(id, "uuid")}, true) as number`, q.params)
+  await run(tx, `select ptw.permit_submit(ptw.current_unit(), ${q.p(id, "uuid")}, true, ${markArgs(q, mark)}) as number`, q.params)
 }
 
 /**
@@ -227,7 +235,7 @@ export async function sign(tx: Tx, id: string, body: OpBody<"signPermit">): Prom
   const q = new Q()
   await run(
     tx,
-    `select ptw.permit_sign(ptw.current_unit(), ${q.p(id, "uuid")}, ${q.p(body.slotId, "uuid")}, ${q.p(body.rev, "integer")}, ${q.p(body.id, "uuid")}) as state`,
+    `select ptw.permit_sign(ptw.current_unit(), ${q.p(id, "uuid")}, ${q.p(body.slotId, "uuid")}, ${q.p(body.rev, "integer")}, ${q.p(body.id, "uuid")}, ${markArgs(q, body.mark)}) as state`,
     q.params,
   )
 }

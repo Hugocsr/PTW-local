@@ -103,7 +103,7 @@ export default defineRoutes((api) => {
       reply,
       async (tx) => {
         await lockRevision(tx, id, rev)
-        await submit(tx, id)
+        await submit(tx, id, (req.body as { mark?: Parameters<typeof submit>[2] } | undefined)?.mark)
         return loadDetail(tx, id)
       },
       { etag },

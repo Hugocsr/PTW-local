@@ -11,6 +11,7 @@ import type { Permit } from "@/permit/types"
 import type { FormSpec, RegistryState } from "@/registry/types"
 import { BrandLogo, BrandMark } from "../shell/BrandMark"
 import { SheetItem, type SheetCtx } from "./SheetItem"
+import { SignatureMark } from "../signature/SignatureMark"
 
 const STAGE_STATUS = { feita: "Concluída", atual: "Em andamento", futura: "Não iniciada", pulada: "Não realizada" } as const
 const css = (s: string) => s.replace(/[\\"]/g, "").replace(/\s+/g, " ")
@@ -103,7 +104,7 @@ export function PermitSheet({ permit, form, rail, registry, tplName, versionNumb
                       <strong>{slot.meaning}</strong>
                       <span className="sheet-sub">{who}</span>
                       {done.length > 0
-                        ? done.map((g) => <p key={g.id} className="sheet-signed"><b>{person(g.personId)}</b>{g.representedPersonId && <span>Em nome de {person(g.representedPersonId)} · delegação {g.delegationId}</span>}<span>Assinado no sistema em {dmHms(g.signedAt)} · revisão {g.rev}</span></p>)
+                        ? done.map((g) => <p key={g.id} className="sheet-signed"><SignatureMark sig={g} personName={person(g.personId)} className="sheet-mark" /><b>{person(g.personId)}</b>{g.representedPersonId && <span>Em nome de {person(g.representedPersonId)} · delegação {g.delegationId}</span>}<span>{g.mark ? "Rubrica e registro no sistema" : "Assinado no sistema"} em {dmHms(g.signedAt)} · revisão {g.rev}</span></p>)
                         : <><span className="sheet-line">Nome</span><span className="sheet-line">Assinatura</span><span className="sheet-line">Data e hora</span></>}
                     </div>
                   )

@@ -61,6 +61,20 @@ export async function createTestDb(pacote: string): Promise<TestDb> {
   const sums = Object.fromEntries(files.map((f) => [f, createHash("sha256").update(readFileSync(join(dir, f))).digest("hex")]))
   await owner.unsafe(`select ptw.schema_record('${JSON.stringify(sums)}'::jsonb)`)
 
+  // SPEC 038: só nos bancos de teste, toda pessoa nasce com uma rubrica cadastrada, para os testes que assinam
+  // sem mandar rubrica (o banco usa a cadastrada). Os testes da rubrica desativam ou mandam a sua.
+  await owner.unsafe(`create schema if not exists t;
+    create function t.auto_mark() returns trigger language plpgsql security definer set search_path = ptw, public as $f$
+    declare prev text := current_setting('ptw.person_id', true);
+    begin
+      insert into ptw.blob (unit_id, sha256, size, mime) values (new.unit_id, sha256(('rubrica ' || new.id)::bytea), 100, 'image/png') on conflict do nothing;
+      perform set_config('ptw.person_id', new.id::text, true);
+      insert into ptw.person_signature (unit_id, person_id, sha256) values (new.unit_id, new.id, sha256(('rubrica ' || new.id)::bytea));
+      perform set_config('ptw.person_id', coalesce(prev, ''), true);
+      return null;
+    end $f$;
+    create trigger t_auto_mark after insert on ptw.person for each row execute function t.auto_mark();`)
+
   await owner.begin(async (tx) => {
     await tx.unsafe(`insert into ptw.unit (id, code, name) values ('${T_UNIT}', '${T_UNIT_CODE}', 'Unidade de teste')`)
     await tx.unsafe(`select ptw.set_context('${T_UNIT}', null, null, 'servico', 'teste', 'semente')`)

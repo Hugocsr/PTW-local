@@ -83,12 +83,12 @@ dialog#zoom .close{position:absolute;right:12px;top:10px;z-index:1;padding:6px 1
 </section>
 <div class="cards">
   <a class="card" href="#acessos"><b>Acessos</b><span>Ambientes, endereços, logins, permissões e variáveis.</span></a>
-  <a class="card" href="#arquitetura"><b>Arquitetura</b><span>Módulos do app e da API, 109 operações da API, integrações.</span></a>
+  <a class="card" href="#arquitetura"><b>Arquitetura</b><span>Módulos do app e da API, 115 operações da API, integrações.</span></a>
   <a class="card" href="#banco"><b>Banco de dados</b><span>55 tabelas em 5 domínios, 107 chaves estrangeiras, diagramas.</span></a>
   <a class="card" href="#workflows"><b>Workflows</b><span>Ciclo da PT, etapas, assinatura, login, modelos, delegação.</span></a>
   <a class="card" href="#guia"><b>Guia do usuário</b><span>Passo a passo: cadastros, modelo de PT, criar e conduzir uma PT.</span></a>
   <a class="card" href="#requisitos"><b>Requisitos</b><span>Propósito, princípios, requisitos funcionais e não funcionais, regras.</span></a>
-  <a class="card" href="#specs"><b>Specs e mudanças</b><span>37 specs do produto, 28 da fábrica e 18 publicações.</span></a>
+  <a class="card" href="#specs"><b>Specs e mudanças</b><span>38 specs do produto, 28 da fábrica e 19 publicações.</span></a>
 </div>
 <h2>O sistema em uma página</h2>
 <div class="grid2">
@@ -241,10 +241,10 @@ npm run gen:api                                                    # regenera o 
 <tr><td>Índices</td><td><code>permit (unit_id, template_id)</code> e <code>(unit_id, version_id)</code> (script <code>2026-12-03-desempenho.sql</code>)</td><td>PTs de um modelo ~4 ms</td></tr>
 <tr><td>Consultas de fundo do app</td><td><code>/status</code> a cada 30 s com o fluxo de eventos aberto (5 s sem ele ou com Parar na fila); <code>/session</code> a cada 60 s e no aviso de grupos/pessoas</td><td>~1 020 → ~300 chamadas por hora por aba</td></tr>
 </tbody></table>
-<h2>API: 109 operações</h2>
+<h2>API: 115 operações</h2>
 <p>Contrato em <code>ptw-server/api/openapi.yaml</code>, prefixo <code>/api/v1</code>.</p>
 <input class="filter" data-target="api-table" placeholder="Filtrar operações (ex.: permits, signatures, templates)">
-<table id="api-table" class="compact"><thead><tr><th>Método</th><th>Caminho</th><th>Descrição</th></tr></thead><tbody><tr class="group"><td colspan="3">Cadastro</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/access-profiles</code></td><td>Perfis de acesso da unidade (leitura para quem está na sessão).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/access-profiles</code></td><td>createAccessProfile</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/access-profiles/{id}</code></td><td>updateAccessProfile</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/asset-relations</code></td><td>Relações entre ativos.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/asset-relations</code></td><td>Cria uma relação (não se altera; remove e cria). &quot;Desfazer&quot; de uma remoção = criar com o mesmo `id` e `X-Ptw-Undo`.</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/asset-relations/{id}</code></td><td>Remove uma relação.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/assets</code></td><td>Ativos, com busca por trecho do código, nome ou apelido (trigram, sem acento).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/assets</code></td><td>Cria um ativo.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/assets/{id}</code></td><td>O ativo, as relações dele e a PT que o prende agora (contando &quot;parte de&quot;).</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/assets/{id}</code></td><td>Altera o ativo; `locationIds` substitui as linhas de `asset_location`. Desativar = `status: inativo`.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/equipment-holds</code></td><td>Quem prende cada equipamento agora (`v_equipment_hold`), contando &quot;parte de&quot; nos dois sentidos.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/locations</code></td><td>Locais. A árvore inteira cabe em poucas páginas (`pageSize` até 1000).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/locations</code></td><td>Cria um local.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/locations/asset-counts</code></td><td>Contagem distinta de ativos nos locais solicitados e seus descendentes.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/locations/with-assets</code></td><td>Locais que têm ao menos um ativo ativo (contando os descendentes), com a contagem.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/locations/{id}</code></td><td>Um local.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/locations/{id}</code></td><td>Altera o local (mover = trocar `parentId`). Desativar = `status: inativo`.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/option-lists</code></td><td>Listas de opções, com os itens.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/option-lists</code></td><td>Cria uma lista de opções.</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/option-lists/{id}</code></td><td>Remove a lista. Usada pelo formulário de um modelo → 409 (`23503`).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/option-lists/{id}</code></td><td>Uma lista, com os itens.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/option-lists/{id}</code></td><td>Altera o nome e os itens (a ordem é a posição; item nunca muda de id; desativar item = `active: false`).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/people</code></td><td>Pessoas com os cargos. Com `eligibleAt`, cada linha diz se é elegível hoje naquele local (`person_ineligible`).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/people</code></td><td>Cria uma pessoa (com ou sem login).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/people/{id}</code></td><td>Uma pessoa, com os cargos.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/people/{id}</code></td><td>Altera a pessoa; `roles` substitui as linhas de `person_role` (concede, altera, revoga). Desativar = `status: inativo` ou `enabled: false`.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/people/{id}/access</code></td><td>Permissões concedidas à pessoa pelos grupos (origem: grupo e perfil). Para quem tem cadastro, ou a própria pessoa.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/types</code></td><td>Tipos configuráveis (`type_def`): local, ativo, cargo, relação, trabalho e status.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/types</code></td><td>Cria um tipo (também refaz um tipo removido, com o mesmo `id` e `X-Ptw-Undo`). Status da PT (`family: status`) também pode ser criado com a permissão Modelos (SPEC 025).</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/types/{id}</code></td><td>Remove um tipo sem uso. Em uso → 409 (`23503`); tipo do sistema (`systemKey`) → 422 (`23514`).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/types/{id}</code></td><td>Um tipo.</td></tr><tr><td><span class="m m-patch">PATCH</span></td><td><code>/types/{id}</code></td><td>Renomeia, troca o ícone, desativa ou reativa. `type_def` não tem revisão (última escrita vale).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/unit</code></td><td>A unidade da sessão. Só leitura (a API não cria nem altera unidade).</td></tr><tr class="group"><td colspan="3">Permissões de trabalho</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits</code></td><td>Quadro (`v_permit_board`), com filtros, busca, ordem e página no servidor.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits</code></td><td>Cria um rascunho na versão em uso do modelo. O solicitante é a pessoa da sessão.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/counts</code></td><td>Totais do Quadro por estado e por segmento (mesmos filtros de `GET /permits`, sem `segment`, `state` e página).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/mine</code></td><td>Minha área — as PTs que dizem respeito à pessoa da sessão, completas.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/{id}</code></td><td>A PT inteira — formulário (congelado ou o da versão), respostas, assinaturas, revisões, prorrogações e anexos.</td></tr><tr><td><span class="m m-patch">PATCH</span></td><td><code>/permits/{id}</code></td><td>Campos da PT em rascunho ou devolvida — local, ativos, equipe, janela, escopo. A janela também em análise.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/access</code></td><td>Registra que a pessoa abriu a PT na tela (quando o conteúdo veio de `GET /permits/mine` ou do cache).</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/permits/{id}/answers/{itemId}</code></td><td>Apaga a resposta do item.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/permits/{id}/answers/{itemId}</code></td><td>Grava a resposta de um item (uma linha de `permit_answer`). Sem `If-Match`, cada item é a sua linha.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/discard</code></td><td>Descartar rascunho (decisão D3) — só o solicitante, com o motivo; o rascunho vira cancelada e não prende equipamento.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/extensions</code></td><td>Prorrogar a janela (`ptw.permit_extend`) — novo fim depois do atual e justificativa.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/{id}/history</code></td><td>Histórico da PT (`v_permit_history`, sem as leituras `acesso.*`).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/resume</code></td><td>Retomar — limpa a parada e registra a retomada; na suspensa, anula o Aceite no campo.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/return</code></td><td>Devolver ao solicitante (em análise → devolvida), com o motivo.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/revalidations</code></td><td>Revalidar para um turno, com avaliação local e novo aceite no campo.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/signatures</code></td><td>Assinar uma assinatura da etapa em curso. Conclui com o botão; não pede login de novo.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/stop</code></td><td>Parar — registra a parada (`hold_*`); a PT ativa fica suspensa na mesma escrita.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/submit</code></td><td>Enviar (rascunho) ou Reenviar (devolvida) — número, formulário congelado, em análise e a assinatura da Solicitação.</td></tr><tr class="group"><td colspan="3">Modelos</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/templates</code></td><td>Modelos com todas as versões. `content=ativa` (padrão) traz etapas e formulário só da versão em uso e dos rascunhos.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates</code></td><td>Cria o modelo com a primeira versão em rascunho (etapas fixas do produto, formulário vazio).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates/import/confirm</code></td><td>Cria, numa transação só, o que a prévia listou; a versão nasce rascunho &quot;Sugerida pela importação&quot;.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates/import/preview</code></td><td>Lê um pacote `ptw.modelo/1` e devolve a lista completa do que seria criado. Não grava nada.</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/templates/{id}</code></td><td>Remove um modelo que só tem rascunhos. Com versão ativa ou arquivada → 422 (`PTW03`); usado por PT → 409.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/templates/{id}</code></td><td>O modelo com todas as versões completas.</td></tr><tr><td><span class="m m-patch">PATCH</span></td><td><code>/templates/{id}</code></td><td>Nome e classe de retenção.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/templates/{id}/export</code></td><td>Pacote `ptw.modelo/1` de uma versão (padrão, a ativa), para levar a outra planta.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates/{id}/versions</code></td><td>Novo rascunho, copiado de uma versão (`copyFrom`) ou com o conteúdo enviado.</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/templates/{id}/versions/{versionId}</code></td><td>Remove um rascunho (`PTW03` se não for rascunho).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/templates/{id}/versions/{versionId}</code></td><td>Uma versão do modelo, completa.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/templates/{id}/versions/{versionId}</code></td><td>Grava o rascunho inteiro (escopo, etapas, assinaturas, separações, formulário, prazo, &quot;prende o equipamento&quot;).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates/{id}/versions/{versionId}/activate</code></td><td>Ativa o rascunho e arquiva a versão em uso (`ptw.version_activate`).</td></tr><tr class="group"><td colspan="3">Auditoria</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/chain</code></td><td>Situação da cadeia — a ponta e a última verificação registrada (`sistema.verificacao`).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/audit/chain/verify</code></td><td>Recalcula a cadeia da unidade agora (`ptw.audit_verify`). Pode levar segundos.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/events</code></td><td>Trilha (`v_audit`), do mais novo para o mais antigo.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/events/{seq}</code></td><td>Um evento, com o anterior (para conferir o elo).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/exports</code></td><td>Exportações já registradas.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/audit/exports</code></td><td>Exporta um período (JSONL + manifesto `ptw-auditoria/2`). Motivo obrigatório; fica na trilha.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/exports/{id}/events.jsonl</code></td><td>O JSONL da exportação (uma linha canônica por evento).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/exports/{id}/manifest.json</code></td><td>O manifesto da exportação (mesmos bytes cujo SHA-256 foi registrado).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/facets</code></td><td>O que os filtros da tela oferecem — pessoas que agiram, áreas e o total de eventos.</td></tr><tr class="group"><td colspan="3">Sessão</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/delegations</code></td><td>Delegações próprias ou todas, para administração de cadastro.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/session</code></td><td>Quem está na sessão (pessoa, unidade, permissões) e a hora do servidor.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/session/activity</code></td><td>Marca interação humana na sessão; polling não renova inatividade.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/session/dev-login</code></td><td>Entrada de desenvolvimento, só com o login de uma pessoa do cadastro, sem senha.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/session/dev-people</code></td><td>Pessoas disponíveis para a entrada de demonstração, sem senha.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/session/login</code></td><td>Entrada com o login da empresa (LDAP/AD), quando configurado.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/session/logout</code></td><td>Sai e apaga o cookie.</td></tr><tr class="group"><td colspan="3">Governança</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/delegations</code></td><td>createDelegation</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/delegations/{id}</code></td><td>Edita uma delegação agendada (SPEC 003), inclusive o delegante; depois do início, só revogar.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/delegations/{id}/revoke</code></td><td>revokeDelegation</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/people/{id}/access-assignments</code></td><td>SPEC 007: entra e sai de grupos e troca os cargos da pessoa numa só transação. Só os grupos listados mudam; cada um com a revisão lida. If-Match = revisão da pessoa.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/person-groups</code></td><td>Grupos e seus membros da unidade; exige cadastro.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/person-groups</code></td><td>createPersonGroup</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/person-groups/{id}</code></td><td>updatePersonGroup</td></tr><tr class="group"><td colspan="3">Anexos</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/attachments/{id}</code></td><td>Metadados do anexo (não é leitura do conteúdo).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/attachments/{id}/content</code></td><td>O arquivo. O acesso é registrado antes de o conteúdo ser entregue.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/attachments/{id}/preview</code></td><td>Miniatura da foto ou capa do vídeo (`preview_sha256`). Faz parte de abrir a PT; não gera evento próprio.</td></tr><tr><td><span class="m m-head">HEAD</span></td><td><code>/blobs/{sha256}</code></td><td>O arquivo já está guardado? (o mesmo conteúdo é gravado uma vez só)</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/blobs/{sha256}</code></td><td>Envia o conteúdo de um arquivo. A API confere o SHA-256 e o tamanho antes de aceitar.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/attachments</code></td><td>Liga um arquivo já enviado (e a miniatura, se houver) a um item da PT. Somente inclusão.</td></tr><tr class="group"><td colspan="3">Sistema</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/appearance/assets/{file}</code></td><td>Imagem da identidade atualmente publicada nesta unidade.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/appearance/public</code></td><td>Marca pública da unidade, sem identidade de pessoas ou dados administrativos.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/events</code></td><td>Avisos em tempo real (SSE) do `NOTIFY ptw` — o cliente relê o que mudou.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/health</code></td><td>A API responde? Sem sessão, sem banco. Traz a hora do servidor (o app acerta o relógio da tela por ela).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/status</code></td><td>Banco, armazenamento, relógio e versão. Banco fora → 503 `PTA01` (o app trava o que salva; Parar continua).</td></tr><tr class="group"><td colspan="3">Análise visual</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/{id}/visual-analyses</code></td><td>A análise vigente (a mais recente) de cada foto da PT, com as conferências vigentes.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/visual-analyses</code></td><td>Pede a análise de uma foto de um item `verificacao_visual`. Responde na hora (202, pendente); o resultado vem por consulta.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/visual-analyses/{id}</code></td><td>Estado e resultado de uma análise.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/visual-analyses/{id}/reviews</code></td><td>Confirma ou descarta uma verificação (ou mantém a foto com `nova_foto`). Somente inclusão; vale a mais recente.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/visual-analysis/catalog</code></td><td>O que a unidade oferece de análise visual: análises, verificações com rótulo e política padrão, limites da imagem. É a única fonte do app (SPEC 020 §5.10).</td></tr><tr class="group"><td colspan="3">Identidade visual</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/appearance</code></td><td>Configuração da identidade; exige grant modelos inclusive para leitura.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/appearance</code></td><td>Publica identidade ou restaura fallback; exige grant modelos.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/appearance/assets</code></td><td>Imagem PNG limitada, por hash; só fica pública quando referenciada pela marca ativa.</td></tr><tr class="group"><td colspan="3">Integrações</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/integrations/{key}</code></td><td>Situação da integração na unidade (a credencial nunca é exibida: só se existe no servidor).</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/integrations/{key}</code></td><td>Habilita ou desabilita a integração na unidade.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/integrations/{key}/test</code></td><td>Testa a conexão com o provedor (feito pelo servidor).</td></tr></tbody></table>
+<table id="api-table" class="compact"><thead><tr><th>Método</th><th>Caminho</th><th>Descrição</th></tr></thead><tbody><tr class="group"><td colspan="3">Cadastro</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/access-profiles</code></td><td>Perfis de acesso da unidade (leitura para quem está na sessão).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/access-profiles</code></td><td>createAccessProfile</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/access-profiles/{id}</code></td><td>updateAccessProfile</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/asset-relations</code></td><td>Relações entre ativos.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/asset-relations</code></td><td>Cria uma relação (não se altera; remove e cria). &quot;Desfazer&quot; de uma remoção = criar com o mesmo `id` e `X-Ptw-Undo`.</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/asset-relations/{id}</code></td><td>Remove uma relação.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/assets</code></td><td>Ativos, com busca por trecho do código, nome ou apelido (trigram, sem acento).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/assets</code></td><td>Cria um ativo.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/assets/{id}</code></td><td>O ativo, as relações dele e a PT que o prende agora (contando &quot;parte de&quot;).</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/assets/{id}</code></td><td>Altera o ativo; `locationIds` substitui as linhas de `asset_location`. Desativar = `status: inativo`.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/equipment-holds</code></td><td>Quem prende cada equipamento agora (`v_equipment_hold`), contando &quot;parte de&quot; nos dois sentidos.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/locations</code></td><td>Locais. A árvore inteira cabe em poucas páginas (`pageSize` até 1000).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/locations</code></td><td>Cria um local.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/locations/asset-counts</code></td><td>Contagem distinta de ativos nos locais solicitados e seus descendentes.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/locations/with-assets</code></td><td>Locais que têm ao menos um ativo ativo (contando os descendentes), com a contagem.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/locations/{id}</code></td><td>Um local.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/locations/{id}</code></td><td>Altera o local (mover = trocar `parentId`). Desativar = `status: inativo`.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/option-lists</code></td><td>Listas de opções, com os itens.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/option-lists</code></td><td>Cria uma lista de opções.</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/option-lists/{id}</code></td><td>Remove a lista. Usada pelo formulário de um modelo → 409 (`23503`).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/option-lists/{id}</code></td><td>Uma lista, com os itens.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/option-lists/{id}</code></td><td>Altera o nome e os itens (a ordem é a posição; item nunca muda de id; desativar item = `active: false`).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/people</code></td><td>Pessoas com os cargos. Com `eligibleAt`, cada linha diz se é elegível hoje naquele local (`person_ineligible`).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/people</code></td><td>Cria uma pessoa (com ou sem login).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/people/{id}</code></td><td>Uma pessoa, com os cargos.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/people/{id}</code></td><td>Altera a pessoa; `roles` substitui as linhas de `person_role` (concede, altera, revoga). Desativar = `status: inativo` ou `enabled: false`.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/people/{id}/access</code></td><td>Permissões concedidas à pessoa pelos grupos (origem: grupo e perfil). Para quem tem cadastro, ou a própria pessoa.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/people/{id}/signature/revoke</code></td><td>SPEC 038: desativa a rubrica cadastrada de uma pessoa, com motivo (grant de cadastro). Ninguém cadastra a de outra pessoa.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/types</code></td><td>Tipos configuráveis (`type_def`): local, ativo, cargo, relação, trabalho e status.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/types</code></td><td>Cria um tipo (também refaz um tipo removido, com o mesmo `id` e `X-Ptw-Undo`). Status da PT (`family: status`) também pode ser criado com a permissão Modelos (SPEC 025).</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/types/{id}</code></td><td>Remove um tipo sem uso. Em uso → 409 (`23503`); tipo do sistema (`systemKey`) → 422 (`23514`).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/types/{id}</code></td><td>Um tipo.</td></tr><tr><td><span class="m m-patch">PATCH</span></td><td><code>/types/{id}</code></td><td>Renomeia, troca o ícone, desativa ou reativa. `type_def` não tem revisão (última escrita vale).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/unit</code></td><td>A unidade da sessão. Só leitura (a API não cria nem altera unidade).</td></tr><tr class="group"><td colspan="3">Permissões de trabalho</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits</code></td><td>Quadro (`v_permit_board`), com filtros, busca, ordem e página no servidor.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits</code></td><td>Cria um rascunho na versão em uso do modelo. O solicitante é a pessoa da sessão.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/counts</code></td><td>Totais do Quadro por estado e por segmento (mesmos filtros de `GET /permits`, sem `segment`, `state` e página).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/mine</code></td><td>Minha área — as PTs que dizem respeito à pessoa da sessão, completas.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/{id}</code></td><td>A PT inteira — formulário (congelado ou o da versão), respostas, assinaturas, revisões, prorrogações e anexos.</td></tr><tr><td><span class="m m-patch">PATCH</span></td><td><code>/permits/{id}</code></td><td>Campos da PT em rascunho ou devolvida — local, ativos, equipe, janela, escopo. A janela também em análise.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/access</code></td><td>Registra que a pessoa abriu a PT na tela (quando o conteúdo veio de `GET /permits/mine` ou do cache).</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/permits/{id}/answers/{itemId}</code></td><td>Apaga a resposta do item.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/permits/{id}/answers/{itemId}</code></td><td>Grava a resposta de um item (uma linha de `permit_answer`). Sem `If-Match`, cada item é a sua linha.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/discard</code></td><td>Descartar rascunho (decisão D3) — só o solicitante, com o motivo; o rascunho vira cancelada e não prende equipamento.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/extensions</code></td><td>Prorrogar a janela (`ptw.permit_extend`) — novo fim depois do atual e justificativa.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/{id}/history</code></td><td>Histórico da PT (`v_permit_history`, sem as leituras `acesso.*`).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/resume</code></td><td>Retomar — limpa a parada e registra a retomada; na suspensa, anula o Aceite no campo.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/return</code></td><td>Devolver ao solicitante (em análise → devolvida), com o motivo.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/revalidations</code></td><td>Revalidar para um turno, com avaliação local e novo aceite no campo.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/signatures</code></td><td>Assinar uma assinatura da etapa em curso, com a rubrica (SPEC 038). Não pede login de novo.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/stop</code></td><td>Parar — registra a parada (`hold_*`); a PT ativa fica suspensa na mesma escrita.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/submit</code></td><td>Enviar (rascunho) ou Reenviar (devolvida) — número, formulário congelado, em análise e a assinatura da Solicitação.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/signatures/{id}/mark</code></td><td>SPEC 038: a imagem (PNG) da rubrica de uma assinatura, para quem vê a PT.</td></tr><tr class="group"><td colspan="3">Modelos</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/templates</code></td><td>Modelos com todas as versões. `content=ativa` (padrão) traz etapas e formulário só da versão em uso e dos rascunhos.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates</code></td><td>Cria o modelo com a primeira versão em rascunho (etapas fixas do produto, formulário vazio).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates/import/confirm</code></td><td>Cria, numa transação só, o que a prévia listou; a versão nasce rascunho &quot;Sugerida pela importação&quot;.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates/import/preview</code></td><td>Lê um pacote `ptw.modelo/1` e devolve a lista completa do que seria criado. Não grava nada.</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/templates/{id}</code></td><td>Remove um modelo que só tem rascunhos. Com versão ativa ou arquivada → 422 (`PTW03`); usado por PT → 409.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/templates/{id}</code></td><td>O modelo com todas as versões completas.</td></tr><tr><td><span class="m m-patch">PATCH</span></td><td><code>/templates/{id}</code></td><td>Nome e classe de retenção.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/templates/{id}/export</code></td><td>Pacote `ptw.modelo/1` de uma versão (padrão, a ativa), para levar a outra planta.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates/{id}/versions</code></td><td>Novo rascunho, copiado de uma versão (`copyFrom`) ou com o conteúdo enviado.</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/templates/{id}/versions/{versionId}</code></td><td>Remove um rascunho (`PTW03` se não for rascunho).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/templates/{id}/versions/{versionId}</code></td><td>Uma versão do modelo, completa.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/templates/{id}/versions/{versionId}</code></td><td>Grava o rascunho inteiro (escopo, etapas, assinaturas, separações, formulário, prazo, &quot;prende o equipamento&quot;).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/templates/{id}/versions/{versionId}/activate</code></td><td>Ativa o rascunho e arquiva a versão em uso (`ptw.version_activate`).</td></tr><tr class="group"><td colspan="3">Auditoria</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/chain</code></td><td>Situação da cadeia — a ponta e a última verificação registrada (`sistema.verificacao`).</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/audit/chain/verify</code></td><td>Recalcula a cadeia da unidade agora (`ptw.audit_verify`). Pode levar segundos.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/events</code></td><td>Trilha (`v_audit`), do mais novo para o mais antigo.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/events/{seq}</code></td><td>Um evento, com o anterior (para conferir o elo).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/exports</code></td><td>Exportações já registradas.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/audit/exports</code></td><td>Exporta um período (JSONL + manifesto `ptw-auditoria/2`). Motivo obrigatório; fica na trilha.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/exports/{id}/events.jsonl</code></td><td>O JSONL da exportação (uma linha canônica por evento).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/exports/{id}/manifest.json</code></td><td>O manifesto da exportação (mesmos bytes cujo SHA-256 foi registrado).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/audit/facets</code></td><td>O que os filtros da tela oferecem — pessoas que agiram, áreas e o total de eventos.</td></tr><tr class="group"><td colspan="3">Sessão</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/delegations</code></td><td>Delegações próprias ou todas, para administração de cadastro.</td></tr><tr><td><span class="m m-delete">DELETE</span></td><td><code>/me/signature</code></td><td>SPEC 038: remove a própria rubrica (fica guardada, desativada); a próxima assinatura pede outra.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/me/signature</code></td><td>SPEC 038: a rubrica cadastrada da pessoa da sessão (404 = não tem).</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/me/signature</code></td><td>SPEC 038: cadastra ou troca a própria rubrica (PNG já enviado). A anterior é desativada e guardada.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/me/signature/image</code></td><td>SPEC 038: a imagem (PNG) da própria rubrica cadastrada.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/session</code></td><td>Quem está na sessão (pessoa, unidade, permissões) e a hora do servidor.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/session/activity</code></td><td>Marca interação humana na sessão; polling não renova inatividade.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/session/dev-login</code></td><td>Entrada de desenvolvimento, só com o login de uma pessoa do cadastro, sem senha.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/session/dev-people</code></td><td>Pessoas disponíveis para a entrada de demonstração, sem senha.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/session/login</code></td><td>Entrada com o login da empresa (LDAP/AD), quando configurado.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/session/logout</code></td><td>Sai e apaga o cookie.</td></tr><tr class="group"><td colspan="3">Governança</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/delegations</code></td><td>createDelegation</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/delegations/{id}</code></td><td>Edita uma delegação agendada (SPEC 003), inclusive o delegante; depois do início, só revogar.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/delegations/{id}/revoke</code></td><td>revokeDelegation</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/people/{id}/access-assignments</code></td><td>SPEC 007: entra e sai de grupos e troca os cargos da pessoa numa só transação. Só os grupos listados mudam; cada um com a revisão lida. If-Match = revisão da pessoa.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/person-groups</code></td><td>Grupos e seus membros da unidade; exige cadastro.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/person-groups</code></td><td>createPersonGroup</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/person-groups/{id}</code></td><td>updatePersonGroup</td></tr><tr class="group"><td colspan="3">Anexos</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/attachments/{id}</code></td><td>Metadados do anexo (não é leitura do conteúdo).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/attachments/{id}/content</code></td><td>O arquivo. O acesso é registrado antes de o conteúdo ser entregue.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/attachments/{id}/preview</code></td><td>Miniatura da foto ou capa do vídeo (`preview_sha256`). Faz parte de abrir a PT; não gera evento próprio.</td></tr><tr><td><span class="m m-head">HEAD</span></td><td><code>/blobs/{sha256}</code></td><td>O arquivo já está guardado? (o mesmo conteúdo é gravado uma vez só)</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/blobs/{sha256}</code></td><td>Envia o conteúdo de um arquivo. A API confere o SHA-256 e o tamanho antes de aceitar.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/attachments</code></td><td>Liga um arquivo já enviado (e a miniatura, se houver) a um item da PT. Somente inclusão.</td></tr><tr class="group"><td colspan="3">Sistema</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/appearance/assets/{file}</code></td><td>Imagem da identidade atualmente publicada nesta unidade.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/appearance/public</code></td><td>Marca pública da unidade, sem identidade de pessoas ou dados administrativos.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/events</code></td><td>Avisos em tempo real (SSE) do `NOTIFY ptw` — o cliente relê o que mudou.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/health</code></td><td>A API responde? Sem sessão, sem banco. Traz a hora do servidor (o app acerta o relógio da tela por ela).</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/status</code></td><td>Banco, armazenamento, relógio e versão. Banco fora → 503 `PTA01` (o app trava o que salva; Parar continua).</td></tr><tr class="group"><td colspan="3">Análise visual</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/permits/{id}/visual-analyses</code></td><td>A análise vigente (a mais recente) de cada foto da PT, com as conferências vigentes.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/permits/{id}/visual-analyses</code></td><td>Pede a análise de uma foto de um item `verificacao_visual`. Responde na hora (202, pendente); o resultado vem por consulta.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/visual-analyses/{id}</code></td><td>Estado e resultado de uma análise.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/visual-analyses/{id}/reviews</code></td><td>Confirma ou descarta uma verificação (ou mantém a foto com `nova_foto`). Somente inclusão; vale a mais recente.</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/visual-analysis/catalog</code></td><td>O que a unidade oferece de análise visual: análises, verificações com rótulo e política padrão, limites da imagem. É a única fonte do app (SPEC 020 §5.10).</td></tr><tr class="group"><td colspan="3">Identidade visual</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/appearance</code></td><td>Configuração da identidade; exige grant modelos inclusive para leitura.</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/appearance</code></td><td>Publica identidade ou restaura fallback; exige grant modelos.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/appearance/assets</code></td><td>Imagem PNG limitada, por hash; só fica pública quando referenciada pela marca ativa.</td></tr><tr class="group"><td colspan="3">Integrações</td></tr><tr><td><span class="m m-get">GET</span></td><td><code>/integrations/{key}</code></td><td>Situação da integração na unidade (a credencial nunca é exibida: só se existe no servidor).</td></tr><tr><td><span class="m m-put">PUT</span></td><td><code>/integrations/{key}</code></td><td>Habilita ou desabilita a integração na unidade.</td></tr><tr><td><span class="m m-post">POST</span></td><td><code>/integrations/{key}/test</code></td><td>Testa a conexão com o provedor (feito pelo servidor).</td></tr></tbody></table>
 </section><section class="panel" id="p-banco" data-tab="banco" hidden>
 <h1>Banco de dados</h1>
 <p>55 tabelas no schema <code>ptw</code>. Toda tabela da unidade tem <code>unit_id</code> e chave <code>(unit_id, id)</code>; as referências são compostas, então nada aponta para outra unidade (omitido nos diagramas). Chaves <code>uuid</code> v7. Os diagramas são gerados do banco real; o detalhe de regras está na referência abaixo (<code>ptw-server/db/MODELO.md</code>).</p>
@@ -521,7 +521,12 @@ npm run gen:api                                                    # regenera o 
 <tr>
 <td><code>signature</code></td>
 <td>Assinatura</td>
-<td><code>id</code>, <code>permit_id</code>, <code>rev</code>, <code>slot_id</code>, <code>person_id</code>, <code>signed_at</code> (do servidor), <code>voided_at?</code> + <code>voided_reason?</code> (anulada: só uma vez; não muda nem some, <code>PTW01</code>)</td>
+<td><code>id</code>, <code>permit_id</code>, <code>rev</code>, <code>slot_id</code>, <code>person_id</code>, <code>signed_at</code> (do servidor), <code>voided_at?</code> + <code>voided_reason?</code> (anulada: só uma vez; não muda nem some, <code>PTW01</code>), <code>mark_kind</code> + <code>mark_sha256</code> (SPEC 038: a rubrica — <code>cadastrada</code> copiada no ato, <code>desenho</code> ou <code>nome</code>, PNG até 200 KB; obrigatória em assinatura nova, <code>PTW38</code>; nula nas antigas)</td>
+</tr>
+<tr>
+<td><code>person_signature</code></td>
+<td>Rubrica cadastrada (SPEC 038)</td>
+<td><code>person_id</code>, <code>sha256</code> (blob PNG), <code>created_at</code>, <code>revoked_at?</code> + <code>revoked_reason?</code> + <code>revoked_by?</code>. Só a própria pessoa inclui; no máximo uma ativa; só se desativa (a própria pessoa ou o grant de cadastro), nunca se apaga. <code>ptw.my_signature_set</code>, <code>ptw.person_signature_revoke</code></td>
 </tr>
 <tr>
 <td><code>permit_extension</code></td>
@@ -1051,6 +1056,10 @@ npm run gen:api                                                    # regenera o 
 <td>Conferência visual: análise não concluída ou de outra PT, verificação que não está em <code>conferir</code>, descarte sem motivo (5+) ou foto mantida sem justificativa (10+), PT encerrada</td>
 </tr>
 <tr>
+<td><code>PTW38</code></td>
+<td>Rubrica (SPEC 038): assinatura nova sem rubrica, ou "usar a cadastrada" sem rubrica cadastrada ativa</td>
+</tr>
+<tr>
 <td><code>42501</code></td>
 <td>Sem permissão (ex.: a API tentou apagar PT, assinatura, anexo ou auditoria, ou assinar em nome de outra pessoa)</td>
 </tr>
@@ -1168,7 +1177,7 @@ npm run gen:api                                                    # regenera o 
 
 <h2 id="g-cond">Conduzir a PT até o encerramento</h2>
 <table><thead><tr><th>Ação</th><th>Quem</th><th>Quando</th></tr></thead><tbody>
-<tr><td><b>Assinar</b> a etapa da vez</td><td>Quem tem o cargo da assinatura no local (ou a pessoa indicada)</td><td>Quando a etapa é a atual e o formulário dela está completo e sem bloqueios</td></tr>
+<tr><td><b>Assinar</b> a etapa da vez, com a rubrica (a cadastrada, um rabisco ou o nome escrito; SPEC 038). Menu da conta › <b>Minha assinatura</b> guarda a rubrica</td><td>Quem tem o cargo da assinatura no local (ou a pessoa indicada)</td><td>Quando a etapa é a atual e o formulário dela está completo e sem bloqueios</td></tr>
 <tr><td><b>Devolver</b> com motivo</td><td>Quem pode assinar a etapa em curso (não o solicitante)</td><td>Em análise</td></tr>
 <tr><td><b>Prorrogar</b> a janela</td><td>Quem pode emitir</td><td>Emitida ou Ativa, antes do fim</td></tr>
 <tr><td><b>Parar</b> / <b>Retomar</b></td><td>Qualquer pessoa com login para parar; quem pode emitir para retomar</td><td>Parar anula a liberação; retomar exige novo Aceite no campo</td></tr>
@@ -1378,6 +1387,10 @@ npm run gen:api                                                    # regenera o 
 <td>Conferência visual: análise não concluída ou de outra PT, verificação que não está em <code>conferir</code>, descarte sem motivo (5+) ou foto mantida sem justificativa (10+), PT encerrada</td>
 </tr>
 <tr>
+<td><code>PTW38</code></td>
+<td>Rubrica (SPEC 038): assinatura nova sem rubrica, ou "usar a cadastrada" sem rubrica cadastrada ativa</td>
+</tr>
+<tr>
 <td><code>42501</code></td>
 <td>Sem permissão (ex.: a API tentou apagar PT, assinatura, anexo ou auditoria, ou assinar em nome de outra pessoa)</td>
 </tr>
@@ -1401,8 +1414,8 @@ npm run gen:api                                                    # regenera o 
 <input class="filter-specs" placeholder="Buscar nas specs (título e texto)">
 <label><input type="checkbox" class="only-pending"> Só pendentes</label>
 </div>
-<h2>Specs do produto (37)</h2>
-<p>Cada spec traz problema, proposta, critérios de aceite e, quando executada, os resultados. Status: 29 executadas, 1 em execução, 7 pendentes ou propostas.</p>
+<h2>Specs do produto (38)</h2>
+<p>Cada spec traz problema, proposta, critérios de aceite e, quando executada, os resultados. Status: 30 executadas, 1 em execução, 7 pendentes ou propostas.</p>
 <div class="spec-list"><details class="spec" id="s-001-dashboard-md" data-kind="ok"><summary><span class="b b-ok">Executada</span><span class="st">SPEC 001: Dashboard (une &quot;Minha área&quot; e &quot;Desabilitados agora&quot;)</span><small>24/11/2026</small></summary><p class="status">Implementada (aprovada em 24/11/2026 com as propostas da seção 11)</p><div class="md"><h1>SPEC 001: Dashboard (une "Minha área" e "Desabilitados agora")</h1>
 <table>
 <thead>
@@ -10393,10 +10406,289 @@ type ScanRefusal = &quot;nao_e_ativo&quot; | &quot;nao_encontrado&quot; | &quot;
 <ul>
 <li><strong>Remover <code>components/registry/IntegrationsView.tsx</code>:</strong> a revisão trouxe de volta essa tela "em breve" que não está ligada a nada. Ela já tinha sido removida nas SPECs 022 e 033, e a rota de Integrações usa <code>features/visual-analysis</code>.</li>
 <li><strong>Atualizar o guia do projeto:</strong> aba Etapas, Escopo como etapa 1 e pendências por etapa.</li>
-</ul></div></details></div>
-<h2>Publicações (18)</h2>
+</ul></div></details><details class="spec" id="s-038-assinatura-desenhada-md" data-kind="ok"><summary><span class="b b-ok">Executada</span><span class="st">SPEC 038: Assinatura desenhada nas etapas da PT</span><small>04/12/2026</small></summary><p class="status">Executada (04/12/2026)</p><div class="md"><h1>SPEC 038: Assinatura desenhada nas etapas da PT</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status</td>
+<td><strong>Executada (04/12/2026)</strong></td>
+</tr>
+<tr>
+<td>Autor</td>
+<td>Claude (Cowork), a pedido de Hugo Silva</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>04/12/2026</td>
+</tr>
+<tr>
+<td>Base</td>
+<td><code>ptw-sgi</code> com as SPECs 030 a 037</td>
+</tr>
+<tr>
+<td>Banco e API</td>
+<td>Sim: tabela nova (assinatura cadastrada), duas colunas em <code>ptw.signature</code> (obrigatórias em assinatura nova), um campo novo no corpo de <code>signPermit</code> e <code>submitPermit</code>, rotas de "minha assinatura" e da imagem</td>
+</tr>
+</tbody>
+</table>
+<h2>1. Problema e objetivo</h2>
+<p>Hoje, assinar uma etapa é <strong>segurar o botão</strong> "Segure para assinar" (<code>HoldButton</code>, 900 ms, em <code>AssinarDialog</code>). O ato fica gravado no banco com pessoa, cargo, instante, revisão e delegação, e entra na trilha encadeada. Mas não há nada que a pessoa reconheça como "a minha assinatura", nem na tela nem na folha impressa.</p>
+<p>O objetivo é um <strong>componente de assinatura</strong> que, no momento de assinar:</p>
+<ul>
+<li><strong>Para quem ainda não tem assinatura cadastrada:</strong> pergunta se a pessoa quer <strong>cadastrar uma</strong> (desenha, guarda para as próximas vezes e já usa) ou <strong>rabiscar só desta vez</strong> com o mouse, o dedo ou a caneta.</li>
+<li><strong>Para quem já tem:</strong> pergunta se quer <strong>usar a cadastrada</strong> ou <strong>rabiscar agora</strong>.</li>
+</ul>
+<p>A imagem passa a acompanhar a assinatura na PT, na folha impressa e no detalhe da auditoria.</p>
+<p><strong>Decidido (§9):</strong>
+- <strong>Rubrica obrigatória:</strong> toda etapa que pede assinatura exige a rubrica, incluindo Enviar e Reenviar, que assinam a Solicitação.
+- <strong>Fim do "segurar para assinar":</strong> o <code>HoldButton</code> sai do app. O ato passa a ser confirmado pela própria rubrica.</p>
+<h2>2. O que não muda</h2>
+<ul>
+<li><strong>Quem pode assinar:</strong> as regras são as mesmas (cargo, escopo, separação de funções, delegação, etapa em curso, formulário completo), e quem decide continua sendo o banco.</li>
+<li><strong>Valor da assinatura:</strong> continua vindo da <strong>sessão autenticada</strong> e da <strong>trilha encadeada</strong> (quem, quando, o quê). A imagem é a <strong>marca visual</strong> do ato, não um certificado digital. Essa diferença fica clara no texto da tela e no §8.</li>
+<li><strong>Assinaturas antigas:</strong> continuam válidas, sem imagem ("assinada pelo sistema, sem rubrica").</li>
+<li><strong>Ações sem assinatura:</strong> Parar, Devolver, Retomar e Prorrogar não pedem a marca.</li>
+</ul>
+<h2>3. A experiência</h2>
+<h3>3.1 No diálogo de assinar (<code>AssinarDialog</code>)</h3>
+<p>Abaixo das conferências que já existem (formulário completo, bloqueios), entra o passo <strong>"Sua assinatura"</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Situação</th>
+<th>Opções (a primeira vem marcada)</th>
+<th>Confirmar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tem assinatura cadastrada</td>
+<td><strong>Usar minha assinatura</strong> (mostra a imagem) · Rabiscar agora</td>
+<td>Botão "Assinar" (ou "Emitir", "Aceitar"…, conforme o verbo da etapa). Com a cadastrada, o botão mostra a miniatura da rubrica, para a pessoa ver o que vai assinar.</td>
+</tr>
+<tr>
+<td>Não tem</td>
+<td><strong>Cadastrar minha assinatura</strong> (desenha; uma caixa "Guardar para as próximas vezes" vem marcada) · Rabiscar só desta vez</td>
+<td>Botão "Assinar", ativo só com um desenho válido</td>
+</tr>
+</tbody>
+</table>
+<p>Não há mais "Segure para assinar". O gesto deliberado é escolher a rubrica e clicar no botão, sempre com a imagem à vista. Sem rubrica escolhida ou desenhada, o botão fica desativado e explica o porquê.</p>
+<ul>
+<li><strong>Rabiscar:</strong> abre o quadro de desenho (§3.3) no próprio diálogo, sem outra janela. No celular, o quadro ocupa a largura toda.</li>
+<li><strong>Alternativa acessível:</strong> quem não consegue desenhar (teclado, leitor de tela, tremor) tem <strong>"Escrever meu nome"</strong>. O nome da pessoa é desenhado com uma fonte manuscrita embutida e vira a imagem da mesma forma (decisão 4).</li>
+<li><strong>Delegação:</strong> na assinatura por delegação, a marca é sempre a de <strong>quem assina</strong>. O nome do representado aparece no texto ao lado, como hoje.</li>
+<li><strong>Enviar e Reenviar</strong> (que assinam a Solicitação) usam o mesmo passo.</li>
+</ul>
+<h3>3.2 Minha assinatura (menu da conta)</h3>
+<p>No menu da conta (SimControl, SPEC 033), entra o item <strong>"Minha assinatura"</strong>:</p>
+<ul>
+<li><strong>Ver a atual:</strong> mostra a cadastrada, com a data.</li>
+<li><strong>Trocar:</strong> desenha uma nova. A anterior fica guardada, mas sai de uso.</li>
+<li><strong>Remover:</strong> a pessoa passa a ser perguntada de novo no próximo ato.</li>
+<li><strong>Quem pode cadastrar:</strong> só a própria pessoa, na própria sessão. Nenhum administrador cadastra nem troca a assinatura de outra pessoa (evita falsificação). O administrador só pode <strong>desativar</strong> uma assinatura cadastrada (por exemplo, a pedido da pessoa), com motivo, e isso fica na trilha.</li>
+</ul>
+<h3>3.3 O quadro de desenho (<code>SignaturePad</code>, componente do design system)</h3>
+<ul>
+<li><strong>Entrada:</strong> Pointer Events (mouse, toque e caneta) com traço suavizado, espessura que varia com a pressão quando a caneta informa, e <code>touch-action: none</code> para a página não rolar enquanto se desenha.</li>
+<li><strong>Ações:</strong> Limpar e Desfazer o último traço.</li>
+<li><strong>Desenho válido:</strong> pelo menos 120 px de tinta no total e caixa mínima de 40 × 15 px; uma assinatura de um traço só vale. Ponto solto e risco reto curto não valem, e o motivo aparece em âmbar.</li>
+<li><strong>Saída:</strong></li>
+<li>PNG com fundo transparente, recortado ao desenho com margem e normalizado para até 600 × 200 px, em tinta escura (<code>--foreground</code>);</li>
+<li>funciona nos temas claro e escuro: é gravado em tinta escura e, no tema escuro, mostrado sobre um cartão claro;</li>
+<li>tamanho típico de 5 a 20 KB, com limite de 200 KB.</li>
+<li><strong>Acessibilidade:</strong> o quadro tem <code>role="img"</code> com rótulo, as ações são botões com nome, e "Escrever meu nome" fica sempre disponível.</li>
+<li><strong>Storybook:</strong> estados vazio, desenhando, inválido, válido e só leitura.</li>
+</ul>
+<h2>4. Dados e API</h2>
+<h3>4.1 Banco</h3>
+<ul>
+<li><strong>Tabela nova <code>ptw.person_signature</code></strong> (só inclusão, como as outras de registro):</li>
+<li>colunas: <code>unit_id</code>, <code>id</code>, <code>person_id</code>, <code>sha256</code> (o blob), <code>created_at</code>, <code>revoked_at</code>, <code>revoked_reason</code>;</li>
+<li>no máximo uma ativa por pessoa (índice único parcial);</li>
+<li>RLS por unidade; a API lê e grava só a da pessoa da sessão (desativar exige o grant de cadastro).</li>
+<li><strong>Duas colunas em <code>ptw.signature</code>:</strong></li>
+<li><code>mark_kind</code>: <code>cadastrada</code>, <code>desenho</code>, <code>nome</code> ou nulo (antigas);</li>
+<li><code>mark_sha256</code>: o blob da imagem.</li>
+<li><strong>A imagem é copiada no ato:</strong> com "usar a cadastrada", o banco grava em <code>mark_sha256</code> o sha da cadastrada <strong>naquele instante</strong>. Trocar a assinatura depois não muda as assinaturas já feitas.</li>
+<li><strong>Arquivo da imagem:</strong> é um <code>ptw.blob</code> como os anexos (endereçado por SHA-256, imutável, <code>image/png</code>).</li>
+<li><strong>Trilha:</strong> o <code>audit_row</code> da assinatura passa a levar <code>mark_kind</code> e <code>mark_sha256</code> nos dados do evento, então a imagem fica presa à cadeia pelo hash.</li>
+<li><strong>Rubrica obrigatória (decisão 1):</strong> o banco recusa assinatura nova sem <code>mark_kind</code> e <code>mark_sha256</code>, com um código <code>PTW</code> novo e a mensagem "Falta a sua rubrica para assinar". Por um gatilho na inclusão: as linhas antigas, sem marca, continuam válidas.</li>
+<li><strong>Fora da tela:</strong> assinaturas feitas pelo sistema, como as de importação e de teste, também precisam de marca. A semente de demonstração passa a gerar uma rubrica de exemplo por pessoa.</li>
+</ul>
+<h3>4.2 API (OpenAPI)</h3>
+<ul>
+<li><strong><code>PUT /blobs/{sha256}</code></strong> (já existe): envia o PNG antes do ato.</li>
+<li><strong><code>POST /permits/{id}/signatures</code> e <code>POST /permits/{id}/submit</code>:</strong> o corpo ganha <code>mark</code>, com uma destas formas:</li>
+<li><code>{ "kind": "cadastrada" }</code></li>
+<li><code>{ "kind": "desenho", "sha256": "…" }</code></li>
+<li><code>{ "kind": "nome", "sha256": "…" }</code></li>
+<li><strong>Conferências:</strong> sem <code>mark</code>, vale a cadastrada da pessoa (e, sem cadastrada, o banco recusa com <code>PTW38</code>): a rubrica é sempre obrigatória. Desenho e nome sem SHA-256 são <code>400</code>. O banco confere que o blob existe, é PNG e tem até 200 KB (<code>23514</code>); o tamanho em pixels não é conferido no servidor (o app grava no máximo 600 × 200).</li>
+<li><strong>Rotas novas:</strong></li>
+<li><code>GET /me/signature</code>: a minha, com sha e data, ou 404.</li>
+<li><code>PUT /me/signature</code>: cadastrar ou trocar, com sha do blob.</li>
+<li><code>DELETE /me/signature</code>: remover a minha.</li>
+<li><code>POST /people/{id}/signature/revoke</code>: desativar com motivo; grant de cadastro.</li>
+<li><code>GET /signatures/{id}/mark</code>: a imagem de uma assinatura, para quem pode ver a PT.</li>
+<li><strong>Detalhe da PT (<code>PermitDetail</code>):</strong> cada assinatura ganha <code>mark: { kind, url } | null</code>.</li>
+</ul>
+<h3>4.3 Núcleo e app</h3>
+<ul>
+<li><strong><code>core/signing.ts</code>:</strong> sem mudança de regra. Só valida a forma de <code>mark</code> antes de enviar.</li>
+<li><strong>Porta de dados:</strong></li>
+<li><code>act({ kind: "sign", …, mark })</code> envia o blob e depois o ato;</li>
+<li>na demonstração, guarda a imagem em memória (object URL), como os anexos.</li>
+<li><strong>Fila de Parar:</strong> sem mudança (Parar não leva marca).</li>
+</ul>
+<h2>5. Onde a assinatura aparece</h2>
+<table>
+<thead>
+<tr>
+<th>Lugar</th>
+<th>O que mostra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Etapas da PT</td>
+<td>Ao lado de nome, cargo e hora, a imagem pequena (altura de 32 px), com ampliação ao clicar</td>
+</tr>
+<tr>
+<td>Folha impressa (<code>PermitSheet</code>)</td>
+<td>A imagem dentro da caixa da assinatura, com nome e hora abaixo; sem imagem, "assinado no sistema"</td>
+</tr>
+<tr>
+<td>Auditoria, detalhe do evento</td>
+<td>A imagem e o sha256</td>
+</tr>
+<tr>
+<td>Histórico da PT</td>
+<td>Ícone indicando que há rubrica; a imagem fica no detalhe</td>
+</tr>
+</tbody>
+</table>
+<h2>6. Segurança e privacidade</h2>
+<ul>
+<li><strong>Dado pessoal:</strong> a imagem da assinatura é tratada como dado pessoal. Só a vê quem pode ver a PT; a cadastrada só a própria pessoa (e a API, ao assinar). Ela não aparece em listas nem em buscas.</li>
+<li><strong>Sem retenção no navegador:</strong> a imagem não fica no <code>localStorage</code>. O cache do app guarda só a URL autenticada.</li>
+<li><strong>Política de segurança:</strong> as imagens vêm do próprio domínio, pelas rotas da API (<code>img-src 'self' blob: data:</code>, já permitido).</li>
+<li><strong>Retenção:</strong> a imagem segue a da PT e a da trilha (5 anos ou mais). A assinatura cadastrada removida fica guardada inativa, porque assinaturas antigas apontam para ela.</li>
+</ul>
+<h2>7. Plano</h2>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>O quê</th>
+<th>Tamanho</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>SignaturePad</code> (DS, stories, testes de traço válido e exportação) e "Escrever meu nome"</td>
+<td>Pequeno</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Banco (tabela, colunas, gatilhos, RLS, trilha), OpenAPI, rotas e testes com banco; script de publicação</td>
+<td>Médio</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>AssinarDialog</code>, Enviar e Reenviar com o passo "Sua assinatura"; remover o <code>HoldButton</code> (componente, story e uso); "Minha assinatura" no menu da conta; demonstração em memória com rubricas de exemplo</td>
+<td>Médio</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Exibição nas etapas, na folha impressa e na auditoria; ajuste dos testes que assinam (API com banco, app e invariantes do banco passam a enviar rubrica); <code>DESIGN.md</code>, guia do projeto e conferência visual (390 a 1440 px, mouse, toque e caneta)</td>
+<td>Pequeno a médio</td>
+</tr>
+</tbody>
+</table>
+<h2>8. Texto que a pessoa lê</h2>
+<p>Uma linha discreta junto ao quadro:</p>
+<blockquote>
+<p>"A rubrica identifica visualmente o seu ato. A validade vem do seu acesso ao sistema e do registro auditado de quem assinou, quando e o quê."</p>
+</blockquote>
+<p>Assim ninguém confunde a rubrica com certificado digital (ICP-Brasil), que fica fora do escopo (§10).</p>
+<h2>9. Decisões (04/12/2026)</h2>
+<ol>
+<li><strong>Rubrica obrigatória:</strong> toda etapa que pede assinatura exige a rubrica, inclusive Enviar e Reenviar. O banco recusa assinatura nova sem ela. Não há configuração por planta.</li>
+<li><strong>Fim do "segurar para assinar":</strong> o <code>HoldButton</code> é removido. Com a assinatura cadastrada, basta escolher "Usar minha assinatura" e clicar em "Assinar", com a rubrica à vista.</li>
+<li><strong>Ao cadastrar no próprio ato,</strong> a caixa "Guardar para as próximas vezes" vem marcada.</li>
+<li><strong>"Escrever meu nome"</strong> fica sempre disponível como alternativa acessível.</li>
+<li><strong>Desativar a assinatura cadastrada de outra pessoa:</strong> só quem tem o grant de cadastro, com motivo e registro na trilha.</li>
+</ol>
+<h2>10. Fora do escopo</h2>
+<ul>
+<li>Certificado digital (ICP-Brasil, PAdES), assinatura com PIN ou segundo fator: outra spec, se a planta exigir valor jurídico além da trilha.</li>
+<li>Assinatura do representado na delegação (sempre a de quem assina).</li>
+<li>Reconhecimento ou comparação automática de assinaturas.</li>
+<li>Assinatura sem conexão (a assinatura continua exigindo o servidor, como hoje).</li>
+</ul>
+<h2>11. Critérios de aceite</h2>
+<ol>
+<li><strong>Sem assinatura cadastrada:</strong> o diálogo oferece "Cadastrar minha assinatura" e "Rabiscar só desta vez". Com "Guardar" marcado, a próxima assinatura já oferece "Usar minha assinatura".</li>
+<li><strong>Sem segurar:</strong> "Segure para assinar" não existe mais em nenhuma tela. Sem rubrica, o botão de assinar fica desativado com o motivo, e a API e o banco recusam o ato.</li>
+<li><strong>Com assinatura cadastrada:</strong> o diálogo oferece "Usar minha assinatura" e "Rabiscar agora". Trocar a cadastrada depois não muda as assinaturas antigas.</li>
+<li><strong>Gravação:</strong> a imagem fica gravada com a assinatura, aparece nas etapas, na folha impressa e na auditoria, e o sha dela está nos dados do evento da trilha.</li>
+<li><strong>Quadro de desenho:</strong> funciona com mouse, toque e caneta, de 390 a 1440 px. Desenho vazio ou inválido não habilita "Assinar". "Escrever meu nome" funciona só com teclado.</li>
+<li><strong>Recusas da API:</strong> imagem que não é PNG, grande demais ou de outra pessoa (<code>cadastrada</code> sem ativa) é recusada.</li>
+<li><strong>Sem regressão:</strong> as regras de assinatura, os testes do banco, da API e do app e as assinaturas antigas continuam como estão.</li>
+</ol>
+<h2>12. Resultados (04/12/2026)</h2>
+<p><strong>Banco</strong> (<code>30_pt.sql</code>, <code>50_auditoria.sql</code>, <code>60_acesso.sql</code>; publicação <code>deploy/releases/2026-12-04-rubrica.sql</code>):
+- <strong>Tabela e funções:</strong> <code>ptw.person_signature</code> com guarda (só a própria pessoa inclui; só desativar; nunca apagar), <code>ptw.my_signature_set</code>, <code>ptw.person_signature_revoke</code> e <code>ptw.mark_check</code>.
+- <strong>Assinatura:</strong> colunas <code>mark_kind</code>/<code>mark_sha256</code> em <code>ptw.signature</code>. A rubrica é conferida no fim de <code>signature_before_insert</code>, depois das regras de quem pode assinar, então as recusas de sempre continuam com o código delas. Sem rubrica, <code>PTW38</code>.
+- <strong>Funções do ato:</strong> <code>permit_sign</code> e <code>permit_submit</code> recebem a rubrica; nula = a cadastrada.
+- <strong>Trilha:</strong> o evento <code>pt.assinatura</code> leva <code>rubrica</code> e <code>rubrica_sha256</code>; a rubrica cadastrada tem eventos <code>cadastro.pessoa.rubrica.*</code>.
+- <strong>Script de publicação:</strong> conferido sobre o esquema anterior. Funções, colunas, gatilhos e permissões ficaram iguais aos de um banco novo, e rodar duas vezes não dá erro.</p>
+<p><strong>API:</strong>
+- <strong>Rotas novas:</strong> <code>GET/PUT/DELETE /me/signature</code>, <code>GET /me/signature/image</code>, <code>POST /people/{id}/signature/revoke</code> (cadastro) e <code>GET /signatures/{id}/mark</code>.
+- <strong>Atos:</strong> <code>mark</code> em <code>signPermit</code> e <code>submitPermit</code>; <code>mark</code> em cada assinatura do detalhe da PT.</p>
+<p><strong>App:</strong>
+- <strong>Componentes:</strong> <code>SignaturePad</code> (DS, com stories), <code>SignatureChooser</code> e <code>MySignatureDialog</code>.
+- <strong>Diálogo Assinar:</strong> passo "Sua assinatura", botão de um clique com a miniatura da cadastrada e pé fixo. O <code>HoldButton</code> foi removido.
+- <strong>Menu e acesso:</strong> "Minha assinatura" no menu da conta; "Desativar rubrica" no Acesso do usuário.
+- <strong>Onde a rubrica aparece:</strong> no carimbo da etapa, na folha impressa e no detalhe da auditoria.
+- <strong>Demonstração:</strong> cada pessoa começa com uma rubrica de exemplo (o nome escrito).
+- <strong>Fonte:</strong> Dancing Script embutida (<code>@fontsource/dancing-script</code>, OFL).</p>
+<p><strong>Testes:</strong>
+- <strong>Invariantes do banco:</strong> 738 OK (antes 714), mais a corrida.
+- <strong>API com banco:</strong> 278 aprovados, com a rubrica no ato, <code>PTW38</code>, minha rubrica e a desativação por quem cuida do cadastro.
+- <strong>App:</strong> 552 aprovados, com o núcleo da rubrica, a porta da API e a demonstração.
+- <strong>Verificações:</strong> <code>tsc</code>, <code>eslint</code>, build e <code>sync-shared --check</code> (43 arquivos) sem erros.
+- <strong>Conferência visual na demonstração (1280 e 390 px):</strong> assinar com a cadastrada, rabiscar (o carimbo mostra o desenho), Minha assinatura (trocar) e detalhe da auditoria com a rubrica e o SHA-256.</p>
+<p><strong>Testes que mudaram:</strong> nos bancos de teste, um gatilho dá uma rubrica a cada pessoa criada. Os testes antigos assinam com a cadastrada, e os de rubrica a desativam quando precisam de uma pessoa sem ela.</p></div></details></div>
+<h2>Publicações (19)</h2>
 <p>Notas de publicação em <code>deploy/releases/</code>. As marcadas com SQL precisam do script no banco antes do push.</p>
-<div class="spec-list"><details class="spec"><summary><span class="b b-none">sem SQL</span><span class="st">Publicação 03/12/2026 · Nova PT: ativos em árvore (SPEC 035)</span><small>2026-12-03</small></summary><div class="md"><h1>Publicação 03/12/2026 · Nova PT: ativos em árvore (SPEC 035)</h1>
+<div class="spec-list"><details class="spec"><summary><span class="b b-sql">SQL</span><span class="st">Publicação 04/12/2026 · Rubrica na assinatura (SPEC 038)</span><small>2026-12-04</small></summary><div class="md"><h1>Publicação 04/12/2026 · Rubrica na assinatura (SPEC 038)</h1>
+<ul>
+<li><strong>Assinar com a rubrica:</strong> o "segure para assinar" saiu. No diálogo de assinar, a pessoa usa a rubrica cadastrada, rabisca com o mouse, o dedo ou a caneta, ou escreve o nome (letra manuscrita, sem desenhar). Quem ainda não tem rubrica pode cadastrar uma ali mesmo ("Guardar para as próximas vezes" já vem marcado).</li>
+<li><strong>Rubrica obrigatória:</strong> toda assinatura nova precisa dela, inclusive Enviar e Reenviar. As assinaturas antigas continuam válidas, sem imagem.</li>
+<li><strong>Minha assinatura:</strong> no menu da conta, a pessoa vê, troca ou remove a sua. Trocar não muda o que ela já assinou.</li>
+<li><strong>Desativar a de outra pessoa:</strong> em Usuários › Acesso do usuário, quem cuida do cadastro desativa a rubrica, com motivo. Ninguém cadastra a rubrica de outra pessoa.</li>
+<li><strong>Onde aparece:</strong> no carimbo da etapa, na folha impressa e no detalhe da auditoria (com o SHA-256 que está na cadeia).</li>
+</ul>
+<h2>Antes do push</h2>
+<p>Rode no editor SQL do Supabase, como <code>postgres</code>: <code>deploy/releases/2026-12-04-rubrica.sql</code>, primeiro a ETAPA 1 e depois a ETAPA 2 (conferência: seis linhas com <code>ok = true</code>). O script não mexe nas assinaturas existentes e pode ser rodado de novo.</p>
+<p>Rodado o script, quem tentar assinar com uma versão antiga do app (antes do push) recebe "Falta a sua rubrica para assinar" e fica sem conseguir assinar até a nova versão estar no ar. Faça o push logo depois do script.</p>
+<h2>Dependência nova</h2>
+<p><code>@fontsource/dancing-script</code> (fonte manuscrita, licença OFL), para "Escrever meu nome". Rode <code>npm install</code> em <code>ptw-mockup-v2</code> antes do build local.</p>
+<h2>Testes</h2>
+<ul>
+<li><strong>Invariantes do banco:</strong> 738 OK.</li>
+<li><strong>API com banco:</strong> 278 aprovados.</li>
+<li><strong>App:</strong> 552 aprovados.</li>
+<li><strong>Verificações:</strong> <code>tsc</code>, <code>eslint</code>, build e <code>sync-shared --check</code> sem erros.</li>
+</ul></div></details><details class="spec"><summary><span class="b b-none">sem SQL</span><span class="st">Publicação 03/12/2026 · Nova PT: ativos em árvore (SPEC 035)</span><small>2026-12-03</small></summary><div class="md"><h1>Publicação 03/12/2026 · Nova PT: ativos em árvore (SPEC 035)</h1>
 <ul>
 <li><strong>Mesma árvore da Gestão de Ativos:</strong> na Nova PT, os ativos do local aparecem em árvore. O equipamento que "é parte de" outro fica abaixo dele, em qualquer profundidade, e pode ser escolhido, seja pai ou filho. A busca mantém o caminho até o que casa.</li>
 <li><strong>Tipos aceitos pelo modelo continuam valendo:</strong> o modelo de PT só aceita os tipos de ativo marcados nele. Um pai de outro tipo aparece desabilitado, com "tipo não aceito pelo modelo", quando leva a um filho aceito.</li>

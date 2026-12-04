@@ -9,6 +9,7 @@
  *    reenvio, descarte, prorrogação além do prazo (PTW31), trava de equipamento (PTW10 → 409),
  *    assinatura de quem não pode, repetição idempotente e o evento de acesso por abertura.
  */
+import { createHash } from "node:crypto"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { buildApp, coverage } from "../src/app.js"
 import { defaultOpenapiPath } from "../src/config.js"
@@ -16,6 +17,7 @@ import { loadContract } from "../src/contract/openapi.js"
 import type { Schemas } from "../src/contract/types.js"
 import { postgresDriver, type Tx } from "../src/db.js"
 import permitRoutes from "../src/routes/permits/index.js"
+import marksRoutes from "../src/routes/marks.js"
 import { ANA, BASE_ROUTES, HOST, ORIGIN, PERMIT, UNIT, cookiePair, makeApp, testConfig, type TestApp } from "./helpers/app.js"
 import { FakeDriver } from "./helpers/fakeDb.js"
 import { HAS_DB, T_ANA, T_UNIT, createTestDb, type TestDb } from "./helpers/realDb.js"
@@ -91,7 +93,7 @@ let t: TestApp
 const open: TestApp[] = []
 async function start(seed: (d: FakeDriver) => void = seedPermit): Promise<TestApp> {
   const driver = new PermitDriver()
-  const made = await makeApp({ driver, routes: [permitRoutes] })
+  const made = await makeApp({ driver, routes: [permitRoutes, marksRoutes] })
   seed(driver)
   open.push(made)
   return made
@@ -109,7 +111,7 @@ describe("rotas da PT × contrato", () => {
     t = await start()
     const { withRoute } = coverage(t.app)
     expect(PT_OPS.filter((op) => !withRoute.includes(op))).toEqual([])
-    expect(PT_OPS).toHaveLength(18)
+    expect(PT_OPS).toHaveLength(19)
   })
 })
 
@@ -155,9 +157,26 @@ describe("atos: cada um a sua função do banco, com a pessoa da sessão", () =>
     expect(res.statusCode, res.body).toBe(200)
     const call = calls(/select ptw\.permit_sign\(/)
     expect(call).toHaveLength(1)
-    expect(call[0]!.statement.params).toEqual([PERMIT, SLOT, 1, SIG])
+    // Sem rubrica no corpo: o banco usa a cadastrada da pessoa (SPEC 038).
+    expect(call[0]!.statement.params).toEqual([PERMIT, SLOT, 1, SIG, null, null])
     expect(call[0]!.statement.text).toContain("ptw.current_unit()")
     expect(t.driver.contextOf(call[0]!.tx)).toMatchObject({ unit: UNIT, person: ANA, role: ROLE })
+  })
+
+  it("Assinar com rubrica desenhada: tipo e SHA-256 vão ao banco; desenho sem SHA-256 é 400 (SPEC 038)", async () => {
+    t = await start()
+    const s = await t.login()
+    const sha = "ab".repeat(32)
+    const res = await post("/signatures", { ...s.headers, "idempotency-key": "00000000-0000-7000-8000-00000000c381" }, { id: SIG, slotId: SLOT, rev: 1, mark: { kind: "desenho", sha256: sha } })
+    expect(res.statusCode, res.body).toBe(200)
+    const call = calls(/select ptw\.permit_sign\(/)
+    expect(call[0]!.statement.params).toEqual([PERMIT, SLOT, 1, SIG, "desenho", sha])
+    expect(call[0]!.statement.text).toMatch(/\$5::text, decode\(\$6::text, 'hex'\)\) as state$/)
+    const bad = await post("/signatures", { ...s.headers, "idempotency-key": "00000000-0000-7000-8000-00000000c382" }, { slotId: SLOT, rev: 1, mark: { kind: "nome" } })
+    expect(bad.statusCode).toBe(400)
+    const cad = await post("/signatures", { ...s.headers, "idempotency-key": "00000000-0000-7000-8000-00000000c383" }, { slotId: SLOT, rev: 1, mark: { kind: "cadastrada", sha256: sha } })
+    expect(cad.statusCode, cad.body).toBe(200)
+    expect(calls(/select ptw\.permit_sign\(/).at(-1)!.statement.params.slice(-2)).toEqual(["cadastrada", null])
   })
 
   it("Assinar não aceita outra pessoa no corpo (400 PTA05): a assinatura é sempre de quem está na sessão", async () => {
@@ -190,8 +209,8 @@ describe("atos: cada um a sua função do banco, com a pessoa da sessão", () =>
     expect(calls(/permit_submit/)).toHaveLength(0)
     const ok = await post("/submit", { ...s.headers, "if-match": '"4"' })
     expect(ok.statusCode, ok.body).toBe(200)
-    expect(calls(/select ptw\.permit_submit\(/)[0]!.statement.params).toEqual([PERMIT])
-    expect(calls(/select ptw\.permit_submit\(/)[0]!.statement.text).toMatch(/, true\) as number$/)
+    expect(calls(/select ptw\.permit_submit\(/)[0]!.statement.params).toEqual([PERMIT, null, null])
+    expect(calls(/select ptw\.permit_submit\(/)[0]!.statement.text).toMatch(/, true, \$2::text, decode\(\$3::text, 'hex'\)\) as number$/)
   })
 
   it("trava de equipamento (PTW10) → 409 com a PT que prende em detail; nada gravado; negação pt.estado em outra transação", async () => {
@@ -569,7 +588,7 @@ describe.skipIf(!HAS_DB)("com banco: o ciclo da PT pela API (PostgreSQL de verda
       config: testConfig({ unit: T_UNIT, db: db.config, checkResponses: true }),
       driver: postgresDriver(db.config),
       autoload: false,
-      routes: [...BASE_ROUTES, permitRoutes],
+      routes: [...BASE_ROUTES, permitRoutes, marksRoutes],
       storageProbe: async () => ({ ok: true }),
       logger: false,
     })
@@ -753,6 +772,42 @@ describe.skipIf(!HAS_DB)("com banco: o ciclo da PT pela API (PostgreSQL de verda
     expect(b.headers["idempotency-replayed"]).toBe("true")
     const n = await db.owner<{ n: number }[]>`select count(*)::int as n from ptw.signature where permit_id = ${d.permit.id}::uuid and slot_id = ${SL[1]}::uuid`
     expect(n[0]!.n).toBe(1)
+    // SPEC 038: sem rubrica no corpo, vale a cadastrada (copiada) e o detalhe devolve a rubrica.
+    const sig = (a.json() as unknown as Schemas["PermitDetail"]).signatures.find((g) => g.id === sigId)!
+    const mine = await call("carla", "GET", "/me/signature")
+    expect(sig.mark).toEqual({ kind: "cadastrada", sha256: (mine.json() as unknown as Schemas["MySignature"]).sha256 })
+  })
+
+  it("SPEC 038: minha rubrica (ver, remover, cadastrar, PNG obrigatório) e desativar a de outra pessoa com motivo", async () => {
+    const hex = (s: string) => createHash("sha256").update(s).digest("hex")
+    await db.owner.unsafe(`insert into ptw.blob (unit_id, sha256, size, mime) values
+      ('${T_UNIT}', decode('${hex("rubrica-davi")}', 'hex'), 900, 'image/png'), ('${T_UNIT}', decode('${hex("foto-davi")}', 'hex'), 900, 'image/jpeg')
+      on conflict do nothing`)
+    expect((await call("davi", "GET", "/me/signature")).status).toBe(200)
+    expect((await call("davi", "DELETE", "/me/signature")).status).toBe(204)
+    expect((await call("davi", "GET", "/me/signature")).status).toBe(404)
+    const bad = await call("davi", "PUT", "/me/signature", { sha256: hex("foto-davi") }, { "idempotency-key": crypto.randomUUID() })
+    expect(bad.status, bad.body).toBe(422)
+    const ok = await call("davi", "PUT", "/me/signature", { sha256: hex("rubrica-davi") }, { "idempotency-key": crypto.randomUUID() })
+    expect(ok.status, ok.body).toBe(200)
+    expect((await call("davi", "GET", "/me/signature")).json()).toMatchObject({ sha256: hex("rubrica-davi") })
+    const off = await call("ana", "POST", `/people/${P.davi}/signature/revoke`, { reason: "Pedido do Davi" }, { "idempotency-key": crypto.randomUUID() })
+    expect(off.status, off.body).toBe(200)
+    expect(off.json()).toMatchObject({ revoked: true })
+    expect((await call("davi", "GET", "/me/signature")).status).toBe(404)
+    const ev = await db.owner<{ actor_id: string }[]>`select actor_id from ptw.audit_event where action = 'cadastro.pessoa.rubrica.desativada' order by seq desc limit 1`
+    expect(ev[0]?.actor_id).toBe(T_ANA)
+    // Sem rubrica cadastrada e sem desenho, assinar é recusado (PTW38) e a negação fica na trilha.
+    const A4 = x(0x5c4)
+    await db.owner.unsafe(`insert into ptw.asset (unit_id, id, type_id, code, name) values ('${T_UNIT}', '${A4}', '${T.ativo}', 'P-104', 'Bomba 104')`)
+    const d = await submitted(A4)
+    await db.owner.unsafe(`insert into ptw.person_role (unit_id, person_id, role_id, valid_until) values ('${T_UNIT}', '${P.davi}', '${T.emi}', '2099-12-31') on conflict do nothing`)
+    const no = await signAs("davi", d, SL[1])
+    expect(no.status, no.body).toBe(422)
+    expect(no.json().code).toBe("PTW38")
+    const drawn = await call("davi", "POST", `/permits/${d.permit.id}/signatures`, { slotId: SL[1], rev: d.permit.revision, mark: { kind: "desenho", sha256: hex("rubrica-davi") } })
+    expect(drawn.status, drawn.body).toBe(200)
+    expect((drawn.json() as unknown as Schemas["PermitDetail"]).signatures.find((g) => g.slotId === SL[1])?.mark).toEqual({ kind: "desenho", sha256: hex("rubrica-davi") })
   })
 
   it("cada abertura grava acesso.pt.aberta (GET e POST /access), e o Quadro não mostra rascunho de outra pessoa", async () => {

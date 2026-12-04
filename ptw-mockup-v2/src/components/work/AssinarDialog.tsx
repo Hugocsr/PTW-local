@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react"
-import { HoldButton } from "@/components/signal/HoldButton"
 import { CheckIcon, CircleAlertIcon, LockIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -8,7 +7,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { pathIds, railOf } from "@/core/permitView"
 import { actionLabel, actionVerb, canReturn as mayReturn, planSign } from "@/core/signing"
-import { usePermitActs, usePlaceProblem } from "@/data/hooks"
+import { useData, useMySignature, usePermitActs, usePlaceProblem } from "@/data/hooks"
+import { choiceProblem, initialChoice, resolveChoice, SignatureChooser, type MarkChoice } from "../signature/SignatureChooser"
 import { equipmentOf } from "./useMyWork"
 import { usePermits } from "@/permit/store"
 import { label, useRegistry } from "@/registry/store"
@@ -26,8 +26,8 @@ import { PermitActDialog } from "./PermitActDialog"
 
 /**
  * Review and sign. Filling in happens on the PT's Etapas tab; this surface shows what the person
- * signs, the checks and the act itself (one button): Enviar, Reenviar, Assinar or
- * Entregar. A bottom sheet on a phone (thumb reach, clear of the keyboard), a centered dialog elsewhere.
+ * signs, the checks, the signature mark (SPEC 038: use the saved one, draw now or write the name) and the
+ * act itself (one button, no hold): Enviar, Reenviar, Assinar or Entregar. A bottom sheet on a phone (thumb reach, clear of the keyboard), a centered dialog elsewhere.
  */
 export function AssinarDialog({ permitId, returning = false, onClose }: { permitId: string | null; returning?: boolean; onClose: () => void }) {
   return permitId ? <Form key={`${permitId}${returning}`} permitId={permitId} startReturning={returning} onClose={onClose} /> : null
@@ -41,6 +41,11 @@ function Form({ permitId, startReturning, onClose }: { permitId: string; startRe
   const [reason, setReason] = useState("")
   const acts = usePermitActs()
   const feedback = useActFeedback()
+  const { session } = useData()
+  const mine = useMySignature()
+  // Até a pessoa mexer, a escolha segue a rubrica cadastrada (que chega depois da primeira pintura).
+  const [picked, setPicked] = useState<MarkChoice | null>(null)
+  const choice = picked ?? initialChoice(mine.saved)
 
   const permit = store.permits.find((p) => p.id === permitId)
   const ver = state.templates.find((t) => t.id === permit?.templateId)?.versions.find((v) => v.id === permit?.versionId)
@@ -67,10 +72,18 @@ function Form({ permitId, startReturning, onClose }: { permitId: string; startRe
 
   // Inside the PT it is a tab change (no history entry); from elsewhere it opens the PT.
   const toEtapas = () => { onClose(); navigate(`pt/${permitId}/etapas`, { replace: window.location.hash.startsWith(`#pt/${permitId}/`) }) }
+  const markWhy = choiceProblem(choice, mine.saved, mine.loading)
   const sign = async () => {
-    if (!slot || !canSign || feedback.busy) return
+    if (!slot || !canSign || markWhy || feedback.busy) return
+    // SPEC 038: a rubrica escolhida vai com o ato; guardar como a cadastrada vem depois do ato feito.
+    let mark: Awaited<ReturnType<typeof resolveChoice>>
+    try { mark = await resolveChoice(choice, me.name) } catch { toast.error("Não foi possível gerar a imagem da rubrica"); return }
     // The store checks everything again (the database's rules) and refuses with the code when it must.
-    if (!await feedback.run(() => acts.sign({ permitId, slotId: slot.slot.id, personId: me.id }))) return
+    if (!await feedback.run(() => acts.sign({ permitId, slotId: slot.slot.id, personId: me.id, mark: { kind: mark.kind }, ...(mark.png ? { markPng: mark.png } : {}) }))) return
+    if (mark.keep && mark.png) {
+      const e = await session.saveMySignature(mark.png)
+      if (e) toast.warning("Assinado, mas a rubrica não foi guardada", { description: e.message })
+    }
     const done = { Enviar: "PT enviada", Reenviar: "PT reenviada: nova revisão, assinaturas anteriores anuladas", Entregar: "Área entregue", Assinar: "Assinado" }[verb]
     toast.success(done, { description: `${permit.number ? `${permit.number} · ` : ""}${hms(sim.now)}` })
     onClose()
@@ -123,6 +136,14 @@ function Form({ permitId, startReturning, onClose }: { permitId: string; startRe
         </ul>
       )}
 
+      {!returning && !fillOpen && slot && (
+        <section aria-labelledby="mark-h" className="flex flex-col gap-2 border-t pt-3">
+          <h3 id="mark-h" className="type-section">Sua assinatura</h3>
+          <SignatureChooser personName={me.name} saved={mine.saved} loading={mine.loading} value={choice} disabled={feedback.busy}
+            onChange={setPicked} />
+        </section>
+      )}
+
       {returning && (
         // Devolver is a decision on record, like Assinar: the reason, then the button.
         <div className="flex flex-col gap-1.5">
@@ -134,7 +155,8 @@ function Form({ permitId, startReturning, onClose }: { permitId: string; startRe
 
       {/* Footer (DESIGN.md): the buttons on the right, primary last; on a phone stacked, primary on top,
           full width. Cancelar (or Voltar, back to signing) left of the primary; Devolver, a secondary, leftmost. */}
-      <div className="mt-auto flex flex-col gap-3">
+      {/* SPEC 038: com a rubrica o conteúdo cresce; os botões ficam sempre à vista, presos ao pé. */}
+      <div className="sticky bottom-0 z-10 mt-auto flex flex-col gap-3">
         <ActFeedback {...feedback} />
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-col-reverse md:flex-row md:items-center md:justify-end">
           {returning ? (
@@ -148,7 +170,10 @@ function Form({ permitId, startReturning, onClose }: { permitId: string; startRe
               <Button variant="outline" className="min-h-11 w-full md:min-h-9 md:w-auto" disabled={feedback.busy} onClick={onClose}>Cancelar</Button>
               {fillOpen
                 ? <Button className="min-h-11 w-full md:min-h-9 md:w-auto" disabled={feedback.busy} onClick={toEtapas}>{actionLabel(permit, plan, true)}</Button>
-                : <HoldButton className="min-h-11 w-full md:min-h-9 md:w-auto md:min-w-44" disabled={!canSign || feedback.busy} onConfirm={() => void sign()}>{feedback.busy ? "Registrando…" : `Segure para ${verb.toLowerCase()}`}</HoldButton>}
+                : <Button className="min-h-11 w-full md:min-h-9 md:w-auto md:min-w-36" disabled={!canSign || !!markWhy || feedback.busy} title={markWhy ?? undefined} onClick={() => void sign()}>
+                    {choice.option === "usar" && mine.saved && !feedback.busy && <img src={mine.saved.url} alt="" aria-hidden className="h-5 max-w-16 rounded-sm bg-white object-contain px-0.5" />}
+                    {feedback.busy ? "Registrando…" : verb}
+                  </Button>}
             </>
           )}
         </DialogFooter>

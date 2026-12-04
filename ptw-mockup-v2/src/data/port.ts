@@ -18,7 +18,7 @@ import type { AuditCtx, AuditDraft, AuditEvent, AuditGroup, ChainCheck } from "@
 import type { BoardRow } from "@/core/board"
 import type { RuleError } from "@/core/ptwErrors"
 import type { PermitAction } from "@/permit/reducer"
-import type { Permit, PermitAttachment, PermitData } from "@/permit/types"
+import type { Permit, PermitAttachment, PermitData, SignatureRec } from "@/permit/types"
 import type { Asset, AttachKind, RegistryState } from "@/registry/types"
 import type { RegistryAction } from "./memory/registry"
 import type { ResultadoImportacao } from "@/core/templatePackage"
@@ -118,7 +118,18 @@ export interface SessionPort extends Cell<SessionState> {
   advance?(minutes: number): void
   setServerDown?(down: boolean): void
   reset?(): void
+  /** SPEC 038: a rubrica cadastrada da pessoa da sessão (nula = não tem; erro = não deu para ler). */
+  mySignature(): Promise<MySignature | null | RuleError>
+  /** SPEC 038: cadastra ou troca a própria rubrica (PNG); a anterior fica guardada, desativada. */
+  saveMySignature(png: Blob): Promise<RuleError | null>
+  /** SPEC 038: remove a própria rubrica; a próxima assinatura pede outra. */
+  removeMySignature(): Promise<RuleError | null>
+  /** SPEC 038: desativa a rubrica de outra pessoa, com motivo (grant de cadastro). `revoked` = havia uma ativa. */
+  revokeSignature(personId: string, reason: string): Promise<{ revoked: boolean } | RuleError>
 }
+
+/** SPEC 038: a rubrica cadastrada: o SHA-256 da imagem, onde o navegador a lê, e quando foi cadastrada. */
+export interface MySignature { sha256: string; url: string; createdAt: string }
 
 /* ---------- cadastro e modelos (useRegistry) ---------- */
 
@@ -146,7 +157,10 @@ export type ImportPreview = ResultadoImportacao & { token?: string; sha256: stri
 /* ---------- PT (usePermits) ---------- */
 
 /** The acts a person does on a PT. `sign` on a rascunho or devolvida is Enviar / Reenviar (`POST /permits/{id}/submit`). */
-export type PermitAct = Exclude<PermitAction, { kind: "expire" } | { kind: "attach" }>
+export type PermitAct =
+  | Exclude<PermitAction, { kind: "expire" } | { kind: "attach" } | { kind: "sign" }>
+  /** SPEC 038: a rubrica desenhada ou o nome escrito chegam como PNG (`markPng`); a porta envia e assina com o SHA-256. */
+  | (Extract<PermitAction, { kind: "sign" }> & { markPng?: Blob })
 
 /**
  * The permit cache (permits, signatures, revisions, extensions, attachments, blobs, frozen forms): whole
@@ -169,6 +183,8 @@ export interface PermitPort extends Cell<PermitData> {
    * always there. Resolves with the PT, or null when it does not exist.
    */
   load(idOrNumber: string): Promise<Permit | null>
+  /** SPEC 038: onde o navegador lê a rubrica de uma assinatura (nula = sem rubrica). */
+  markUrl(sig: SignatureRec): string | undefined
   /** SPEC 034: the next page of Minha área's set (`GET /permits/mine?page=`); only in `api`. */
   loadMoreMine?(): Promise<RuleError | null>
 }

@@ -66,7 +66,7 @@ security:
 x-ptw-error-map:
   description: "Classe de erro (SQLSTATE do banco ou código da API) → status HTTP."
   "422":
-    - "PTW01–PTW09, PTW11, PTW15–PTW37 (recusa de regra; a mensagem é a do banco)"
+    - "PTW01–PTW09, PTW11, PTW15–PTW38 (recusa de regra; a mensagem é a do banco)"
     - "23514 (restrição de coluna)"
     - "PTA08 (Idempotency-Key reutilizada com outro corpo)"
     - "PTA09 (arquivo: SHA-256 ou tamanho não confere com o enviado)"
@@ -302,6 +302,50 @@ paths:
         "200": { description: PNG validado., content: { image/png: { schema: { type: string, format: binary } } } }
         "404": { $ref: "#/components/responses/NotFound" }
   # ------------------------------------------------------------------ sessão
+  /me/signature:
+    get:
+      tags: [sessao]
+      operationId: getMySignature
+      summary: "SPEC 038: a rubrica cadastrada da pessoa da sessão (404 = não tem)."
+      responses:
+        "200": { description: A rubrica ativa., content: { application/json: { schema: { $ref: "#/components/schemas/MySignature" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "4XX": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [sessao]
+      operationId: putMySignature
+      summary: "SPEC 038: cadastra ou troca a própria rubrica (PNG já enviado). A anterior é desativada e guardada."
+      x-ptw-codes: ["23514"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sha256]
+              properties:
+                sha256: { $ref: "#/components/schemas/Sha256" }
+      responses:
+        "200": { description: A rubrica ativa., content: { application/json: { schema: { $ref: "#/components/schemas/MySignature" } } } }
+        "422": { $ref: "#/components/responses/Rule" }
+        "4XX": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [sessao]
+      operationId: deleteMySignature
+      summary: "SPEC 038: remove a própria rubrica (fica guardada, desativada); a próxima assinatura pede outra."
+      responses:
+        "204": { description: Removida (ou não havia). }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /me/signature/image:
+    get:
+      tags: [sessao]
+      operationId: getMySignatureImage
+      summary: "SPEC 038: a imagem (PNG) da própria rubrica cadastrada."
+      responses:
+        "200": { description: A imagem., content: { image/png: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "4XX": { $ref: "#/components/responses/Error" }
   /session:
     get:
       tags: [sessao]
@@ -753,6 +797,27 @@ paths:
         "201": { $ref: "#/components/responses/PersonOk" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Rule" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /people/{id}/signature/revoke:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [cadastro]
+      operationId: revokePersonSignature
+      summary: "SPEC 038: desativa a rubrica cadastrada de uma pessoa, com motivo (grant de cadastro). Ninguém cadastra a de outra pessoa."
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200": { description: "Resultado.", content: { application/json: { schema: { type: object, required: [revoked], properties: { revoked: { type: boolean } } } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
         "4XX": { $ref: "#/components/responses/Error" }
   /people/{id}:
@@ -1270,8 +1335,17 @@ paths:
         Uma transação: `ptw.permit_submit` (a trava de equipamento dispara aqui; no reenvio, revisão
         seguinte e assinaturas anteriores anuladas) e a assinatura do solicitante na Solicitação. O
         formulário congelado é montado no servidor (opções das listas copiadas).
-      x-ptw-codes: [PTW04, PTW05, PTW08, PTW10, PTW15, PTW16, PTW17, PTW23, PTW31]
+      x-ptw-codes: [PTW04, PTW05, PTW08, PTW10, PTW15, PTW16, PTW17, PTW23, PTW31, PTW38]
       parameters: [{ $ref: "#/components/parameters/IfMatch" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                mark: { $ref: "#/components/schemas/MarkInput" }
       responses:
         "200": { $ref: "#/components/responses/PermitOk" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -1284,13 +1358,13 @@ paths:
     post:
       tags: [pt]
       operationId: signPermit
-      summary: "Assinar uma assinatura da etapa em curso. Conclui com o botão; não pede login de novo."
+      summary: "Assinar uma assinatura da etapa em curso, com a rubrica (SPEC 038). Não pede login de novo."
       description: |
         A assinatura é da pessoa da sessão, na revisão informada (`rev` diferente da atual → `PTW07`).
         Quando ela completa a etapa, o estado avança na mesma transação (em análise → emitida → ativa →
         entregue → encerrada; suspensa → ativa depois da Retomada). Não usa `If-Match`: a revisão assinada
         (`rev`) é a garantia.
-      x-ptw-codes: [PTW07, PTW08, PTW09, PTW16, PTW17, PTW19, PTW20, PTW21, PTW22, PTW23, PTW27, PTW30, PTW31]
+      x-ptw-codes: [PTW07, PTW08, PTW09, PTW16, PTW17, PTW19, PTW20, PTW21, PTW22, PTW23, PTW27, PTW30, PTW31, PTW38]
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       requestBody:
         required: true
@@ -1304,10 +1378,21 @@ paths:
                 id: { $ref: "#/components/schemas/Uuid" }
                 slotId: { $ref: "#/components/schemas/Uuid" }
                 rev: { type: integer, minimum: 1 }
+                mark: { $ref: "#/components/schemas/MarkInput" }
       responses:
         "200": { $ref: "#/components/responses/PermitOk" }
         "422": { $ref: "#/components/responses/Rule" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "4XX": { $ref: "#/components/responses/Error" }
+  /signatures/{id}/mark:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [pt]
+      operationId: getSignatureMark
+      summary: "SPEC 038: a imagem (PNG) da rubrica de uma assinatura, para quem vê a PT."
+      responses:
+        "200": { description: A imagem., content: { image/png: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
         "4XX": { $ref: "#/components/responses/Error" }
   /permits/{id}/return:
     parameters: [{ $ref: "#/components/parameters/Id" }]
@@ -2734,10 +2819,31 @@ components:
         windowStart: { $ref: "#/components/schemas/Instant" }
         windowEnd: { $ref: "#/components/schemas/Instant" }
         scope: { type: string, minLength: 1, maxLength: 500 }
+    MarkInput:
+      type: object
+      additionalProperties: false
+      description: "SPEC 038: a rubrica do ato. `cadastrada` usa a rubrica ativa da pessoa (copiada agora); `desenho` e `nome` levam o SHA-256 de um PNG já enviado por `PUT /blobs/{sha256}`. Sem `mark`, vale a cadastrada; sem cadastrada, `422 PTW38`."
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [cadastrada, desenho, nome] }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+    SignatureMark:
+      type: object
+      required: [kind, sha256]
+      properties:
+        kind: { type: string, enum: [cadastrada, desenho, nome] }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+    MySignature:
+      type: object
+      required: [sha256, createdAt]
+      properties:
+        sha256: { $ref: "#/components/schemas/Sha256" }
+        createdAt: { $ref: "#/components/schemas/Instant" }
     SignatureRec:
       type: object
       required: [id, permitId, rev, slotId, personId, signedAt, voidedAt, voidedReason]
       properties:
+        mark: { oneOf: [{ $ref: "#/components/schemas/SignatureMark" }, { type: "null" }], description: "SPEC 038: a rubrica; nula nas assinaturas anteriores a ela." }
         delegationId: { type: [string, "null"], format: uuid }
         representedPersonId: { type: [string, "null"], format: uuid }
         id: { $ref: "#/components/schemas/Uuid" }

@@ -12,6 +12,7 @@ import type { Permit, PermitAttachment, PermitData } from "@/permit/types"
 import type { AttachKind } from "@/registry/types"
 import { settled, type Act, type PermitAct, type PermitPort } from "../port"
 import { noServer, type Res } from "./http"
+import { uploadBlob } from "./blobs"
 import { addAssets, mergeDetail, refusal, undoNow, type PermitDetail, type Shared } from "./state"
 
 interface QueuedStop { permitId: string; reason: string; key: string; personId: string }
@@ -138,9 +139,17 @@ export function createPermitPort(s: Shared) {
   function call(a: PermitAct, p: Permit, undo: boolean, key: string): Promise<Res<PermitDetail>> {
     const path = `/permits/${p.id}`
     switch (a.kind) {
-      case "sign":
-        if (p.state === "rascunho" || p.state === "devolvida") return http.request({ method: "POST", path: `${path}/submit`, ifMatch: p.rowVersion, key, undo })
-        return http.request({ method: "POST", path: `${path}/signatures`, body: { id: uuidv7(), slotId: a.slotId, rev: p.revision }, key, undo })
+      case "sign": return (async (): Promise<Res<PermitDetail>> => {
+        // SPEC 038: a rubrica desenhada (ou o nome escrito) vai antes, como blob; o ato leva o SHA-256.
+        let mark: { kind: string; sha256?: string } | undefined
+        if (a.markPng && a.mark && a.mark.kind !== "cadastrada") {
+          const sha = await uploadBlob(http, a.markPng)
+          if (typeof sha !== "string") return { ok: false, error: sha, status: 0, down: sha.code === "sem_servidor" }
+          mark = { kind: a.mark.kind, sha256: sha }
+        } else if (a.mark) mark = { kind: "cadastrada" }
+        if (p.state === "rascunho" || p.state === "devolvida") return http.request({ method: "POST", path: `${path}/submit`, ifMatch: p.rowVersion, key, undo, ...(mark ? { body: { mark } } : {}) })
+        return http.request({ method: "POST", path: `${path}/signatures`, body: { id: uuidv7(), slotId: a.slotId, rev: p.revision, ...(mark ? { mark } : {}) }, key, undo })
+      })()
       case "refuse": return http.request({ method: "POST", path: `${path}/return`, body: { reason: a.reason }, ifMatch: p.rowVersion, undo })
       case "resume": return http.request({ method: "POST", path: `${path}/resume`, body: { reason: a.reason }, ifMatch: p.rowVersion, undo })
       case "extend": return http.request({ method: "POST", path: `${path}/extensions`, body: { newEnd: a.newEnd, reason: a.reason }, ifMatch: p.rowVersion, key, undo })
@@ -230,7 +239,9 @@ export function createPermitPort(s: Shared) {
       // The core checks first (the refusal is known at once); the server still decides and records a denial.
       const me = s.session.get().personId
       const epoch = sessionVersion
-      const pre = permitReducer(s.permits.get(), { ...a, personId: me }, { serverDown: down, audit: s.ctx(), registry: s.registry.get() })
+      const { markPng: _png, ...core } = a as PermitAct & { markPng?: Blob }
+      void _png
+      const pre = permitReducer(s.permits.get(), { ...core, personId: me } as Parameters<typeof permitReducer>[1], { serverDown: down, audit: s.ctx(), registry: s.registry.get() })
       const refused = pre.denied ?? null
       if (a.kind === "answer") {
         if (down) return settled(noServer())
@@ -283,6 +294,8 @@ export function createPermitPort(s: Shared) {
       const thumb = att.find((x) => x.previewSha256 === sha)
       return thumb ? http.url(`/attachments/${thumb.id}/preview`) : undefined
     },
+
+    markUrl: (sig) => (sig.mark ? http.url(`/signatures/${sig.id}/mark`) : undefined),
 
     async load(key) {
       const epoch = sessionVersion

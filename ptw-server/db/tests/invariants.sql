@@ -83,9 +83,20 @@ create function t.sig(p uuid, r int, slot uuid, who uuid) returns void language 
 declare prev text := current_setting('ptw.person_id', true);
 begin
   perform set_config('ptw.person_id', who::text, false);
-  insert into ptw.signature (unit_id, permit_id, rev, slot_id, person_id) values (ptw.current_unit(), p, r, slot, who);
+  insert into ptw.signature (unit_id, permit_id, rev, slot_id, person_id, mark_kind) values (ptw.current_unit(), p, r, slot, who, 'cadastrada');
   perform set_config('ptw.person_id', coalesce(prev, ''), false);
 end $$;
+-- SPEC 038: toda pessoa dos testes nasce com uma rubrica cadastrada (o dono inclui, como em manutenção).
+create function t.auto_mark() returns trigger language plpgsql security definer set search_path = ptw, public as $$
+declare prev text := current_setting('ptw.person_id', true);
+begin
+  insert into ptw.blob (unit_id, sha256, size, mime) values (new.unit_id, sha256(('rubrica ' || new.id)::bytea), 100, 'image/png') on conflict do nothing;
+  perform set_config('ptw.person_id', new.id::text, true);  -- a rubrica é da própria pessoa (mesmo sem superusuário)
+  insert into ptw.person_signature (unit_id, person_id, sha256) values (new.unit_id, new.id, sha256(('rubrica ' || new.id)::bytea));
+  perform set_config('ptw.person_id', coalesce(prev, ''), true);
+  return null;
+end $$;
+create trigger t_auto_mark after insert on ptw.person for each row execute function t.auto_mark();
 grant execute on all functions in schema t to ptw_app;
 
 -- ---------- Dados mínimos (como dono) ----------
@@ -1506,6 +1517,51 @@ select t.check(t.n() = :n0 and not exists (select 1 from ptw.signature where per
 select t.as('d1');
 select t.check(ptw.permit_sign(t.id('1'), t.id('806'), t.id('f86'), 1) = 'emitida', 'a pessoa da sessão assina por permit_sign');
 select t.check((select person_id = t.id('d1') from ptw.signature where permit_id = t.id('806') and slot_id = t.id('f86')), 'a assinatura fica em nome da pessoa da sessão');
+
+-- SPEC 038: rubrica obrigatória. A cadastrada é copiada no ato; desenho e nome chegam como PNG; sem rubrica, PTW38.
+select t.check((select mark_kind = 'cadastrada' and mark_sha256 = sha256(('rubrica ' || t.id('d1'))::bytea)
+                  from ptw.signature where permit_id = t.id('806') and slot_id = t.id('f86')), 'rubrica: sem escolha, vale a cadastrada da pessoa (copiada)');
+select t.check((select data ->> 'rubrica' = 'cadastrada' and data ->> 'rubrica_sha256' = encode(sha256(('rubrica ' || t.id('d1'))::bytea), 'hex')
+                  from t.ev('pt.assinatura')), 'rubrica: tipo e SHA-256 nos dados do evento da trilha');
+insert into ptw.asset (unit_id, id, type_id, code, name) values (t.id('1'), t.id('cca'), t.id('a2'), 'L-RB', 'Painel da rubrica');
+select t.l('8d9', 'cca');
+select ptw.permit_submit(t.id('1'), t.id('8d9'), true, 'cadastrada');
+insert into ptw.blob (unit_id, sha256, size, mime) values (t.id('1'), sha256('rubrica desenhada'), 900, 'image/png'),
+  (t.id('1'), sha256('rubrica jpeg'), 900, 'image/jpeg'), (t.id('1'), sha256('rubrica enorme'), 300000, 'image/png');
+select t.as('d1');
+select t.expect('23514', 'rubrica: desenho que não é PNG é recusado', $$select ptw.permit_sign(t.id('1'), t.id('8d9'), t.id('f86'), 1, null, 'desenho', sha256('rubrica jpeg'))$$);
+select t.expect('23514', 'rubrica: PNG acima de 200 KB é recusado', $$select ptw.permit_sign(t.id('1'), t.id('8d9'), t.id('f86'), 1, null, 'desenho', sha256('rubrica enorme'))$$);
+select t.expect('23514', 'rubrica: desenho que não foi enviado é recusado', $$select ptw.permit_sign(t.id('1'), t.id('8d9'), t.id('f86'), 1, null, 'nome', sha256('nada'))$$);
+select t.expect('PTW38', 'rubrica: assinatura direta sem rubrica é recusada', $$insert into ptw.signature (unit_id, permit_id, rev, slot_id, person_id) values (t.id('1'), t.id('8d9'), 1, t.id('f86'), t.id('d1'))$$);
+select t.check(ptw.person_signature_revoke(t.id('d1'), 'Teste: sem rubrica cadastrada'), 'rubrica: a própria pessoa desativa a dela');
+select t.expect('PTW38', 'rubrica: sem cadastrada, "usar a cadastrada" é recusado', $$select ptw.permit_sign(t.id('1'), t.id('8d9'), t.id('f86'), 1)$$);
+select t.check(ptw.permit_sign(t.id('1'), t.id('8d9'), t.id('f86'), 1, null, 'desenho', sha256('rubrica desenhada')) = 'emitida', 'rubrica: desenho PNG válido assina');
+select t.check((select mark_kind = 'desenho' and mark_sha256 = sha256('rubrica desenhada') from ptw.signature where permit_id = t.id('8d9') and slot_id = t.id('f86')), 'rubrica: o desenho fica na assinatura');
+select t.check((select mark_sha256 = sha256(('rubrica ' || t.id('d1'))::bytea) from ptw.signature where permit_id = t.id('806') and slot_id = t.id('f86')),
+               'rubrica: desativar a cadastrada não muda as assinaturas já feitas');
+select t.expect('42501', 'rubrica: a API não muda a imagem de uma assinatura', $$update ptw.signature set mark_sha256 = sha256('rubrica desenhada') where permit_id = t.id('806') and slot_id = t.id('f86')$$);
+select ptw.my_signature_set(sha256('rubrica desenhada'));
+select t.check((select count(*) = 1 from ptw.person_signature where person_id = t.id('d1') and revoked_at is null and sha256 = sha256('rubrica desenhada')), 'rubrica: cadastrar de novo deixa uma só ativa');
+select ptw.my_signature_set(sha256(('rubrica ' || t.id('d1'))::bytea));
+select t.check((select count(*) = 1 from ptw.person_signature where person_id = t.id('d1') and revoked_at is null)
+               and (select count(*) = 3 from ptw.person_signature where person_id = t.id('d1')), 'rubrica: trocar desativa a anterior e guarda o histórico');
+select t.expect('23514', 'rubrica: cadastrar imagem que não é PNG é recusado', $$select ptw.my_signature_set(sha256('rubrica jpeg'))$$);
+select t.expect('42501', 'rubrica: ninguém cadastra a rubrica de outra pessoa', $$insert into ptw.person_signature (unit_id, person_id, sha256) values (t.id('1'), t.id('d2'), sha256('rubrica desenhada'))$$);
+select t.expect('42501', 'rubrica: a API não apaga rubrica cadastrada', $$delete from ptw.person_signature where person_id = t.id('d1')$$);
+select t.expect('42501', 'rubrica: a API não troca a imagem da cadastrada', $$update ptw.person_signature set sha256 = sha256('rubrica desenhada') where person_id = t.id('d1') and revoked_at is null$$);
+select set_config('ptw.grants', '', false);
+select t.expect('42501', 'rubrica: sem o grant de cadastro, não se desativa a de outra pessoa', $$select ptw.person_signature_revoke(t.id('d2'), 'Pedido da pessoa')$$);
+select set_config('ptw.grants', 'cadastro', false);
+select t.check(ptw.person_signature_revoke(t.id('d2'), 'Pedido da pessoa'), 'rubrica: com o grant de cadastro, desativa a de outra pessoa');
+select t.check((select revoked_by = t.id('d1') and revoked_reason = 'Pedido da pessoa' from ptw.person_signature where person_id = t.id('d2') order by created_at desc limit 1)
+               and (select text like 'Rubrica%' or action = 'cadastro.pessoa.rubrica.desativada' from t.ev('cadastro.pessoa.rubrica.desativada')), 'rubrica: quem desativou e o motivo ficam, com evento na trilha');
+reset role;
+select t.expect('PTW01', 'rubrica: nem o dono muda a imagem de uma assinatura', $$update ptw.signature set mark_sha256 = sha256('rubrica desenhada') where permit_id = t.id('806') and slot_id = t.id('f86')$$);
+select t.expect('PTW01', 'rubrica: nem o dono apaga rubrica cadastrada', $$delete from ptw.person_signature where person_id = t.id('d1')$$);
+select t.expect('PTW01', 'rubrica: nem o dono troca a imagem da cadastrada', $$update ptw.person_signature set sha256 = sha256('rubrica desenhada') where person_id = t.id('d1') and revoked_at is null$$);
+insert into ptw.person_signature (unit_id, person_id, sha256) values (t.id('1'), t.id('d2'), sha256(('rubrica ' || t.id('d2'))::bytea));
+select set_config('ptw.grants', '', false);
+set role ptw_api_test;
 select t.as('d2');
 select t.expect('42501', 'API não apaga PT', $$delete from ptw.permit where id = t.id('802')$$);
 select t.expect('42501', 'API não apaga anexo', $$delete from ptw.attachment where id = t.id('aa8')$$);
@@ -1679,13 +1735,13 @@ reset role;
 select t.expect('23514', 'tipo do sistema: nem o dono remove', $$delete from ptw.type_def where id = t.id('a5')$$);
 select t.check((select system_key = 'parte_de' from ptw.type_def where id = t.id('a5')), 'tipo do sistema: continua com a chave');
 
--- Os códigos PTW que o esquema levanta são exatamente os da tabela do README (PTW01–PTW37).
+-- Os códigos PTW que o esquema levanta são exatamente os da tabela do README (PTW01–PTW38).
 -- Código novo: entra no esquema, no README, em db/MODELO.md e aqui (e db/tests/ptw_codes.sh confere o README).
 select t.check((select array_agg(distinct c order by c) from (
                   select (regexp_matches(p.prosrc, 'errcode\s*=\s*''(PTW\d\d)''', 'g'))[1] as c
                     from pg_proc p where p.pronamespace = 'ptw'::regnamespace) x)
-               = (select array_agg('PTW' || lpad(g::text, 2, '0') order by g) from generate_series(1, 37) g),
-               'códigos PTW do esquema = tabela do README (PTW01–PTW37)');
+               = (select array_agg('PTW' || lpad(g::text, 2, '0') order by g) from generate_series(1, 38) g),
+               'códigos PTW do esquema = tabela do README (PTW01–PTW38)');
 
 -- Âncora, adulteração de um byte e reescrita completa.
 select t.check(ptw.audit_verify(:U) is null, 'cadeia íntegra');

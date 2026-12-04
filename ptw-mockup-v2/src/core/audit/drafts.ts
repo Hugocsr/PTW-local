@@ -13,6 +13,7 @@ const ctxPart = (ctx: AuditCtx) => ({
 
 /** Column labels of the sentences (ptw.audit_field_label). */
 export const AUDIT_FIELD_LABEL: Record<string, string> = {
+  rubrica: "rubrica", rubrica_sha256: "SHA-256 da rubrica", revoked_reason: "motivo da desativação", revoked_at: "desativada em", revoked_by: "desativada por",
   name: "nome", code: "código", aliases: "apelidos", status: "situação", type_id: "tipo", parent_id: "local pai", origin: "origem",
   login: "login", enabled: "conta ativa", account_expires: "validade da conta", valid_until: "validade", scope_location_id: "escopo",
   label: "rótulo", active: "em uso", position: "posição", meaning: "significado", kind: "tipo", role_id: "cargo", person_id: "pessoa",
@@ -179,7 +180,7 @@ export function rowEvent(table: AuditTable, before: Row | undefined, after: Row 
   return { ...ctxPart(ctx), action: act, ok: true, permit: pid, rev: rv, asset: aid, entity: table, entityId: eid, text: txt, data }
 }
 
-type SigLike = { id: string; permitId: string; rev: number; slotId: string; personId: string; delegationId?: string | null; representedPersonId?: string | null }
+type SigLike = { id: string; permitId: string; rev: number; slotId: string; personId: string; delegationId?: string | null; representedPersonId?: string | null; mark?: { kind: string; sha256: string } | null }
 /**
  * A signature (ptw.signature_audit): the actor is who signed. With `voidedReason`, its annulment
  * (actor = the session). Text "Assinou: <significado>" / "Assinatura anulada (<significado>): motivo".
@@ -187,7 +188,9 @@ type SigLike = { id: string; permitId: string; rev: number; slotId: string; pers
 export function signatureEvent(sig: SigLike, meaning: string, voidedReason: string | null, ctx: AuditCtx): AuditDraft {
   const base = { ...ctxPart(ctx), ok: true, permit: sig.permitId, rev: sig.rev, asset: null, entity: "signature", entityId: sig.id }
   if (voidedReason === null) {
-    return { ...base, actor: sig.personId, action: "pt.assinatura", text: `Assinou: ${meaning}`, data: { slot: sig.slotId, pessoa: sig.personId, ...(sig.delegationId ? { delegacao: sig.delegationId, representado: sig.representedPersonId ?? null } : {}) } }
+    return { ...base, actor: sig.personId, action: "pt.assinatura", text: `Assinou: ${meaning}`, data: { slot: sig.slotId, pessoa: sig.personId, ...(sig.delegationId ? { delegacao: sig.delegationId, representado: sig.representedPersonId ?? null } : {}),
+      // SPEC 038: como ptw.signature_audit, o tipo e o SHA-256 da rubrica.
+      ...(sig.mark ? { rubrica: sig.mark.kind, rubrica_sha256: sig.mark.sha256 } : {}) } }
   }
   return { ...base, action: "pt.assinatura.anulada", text: `Assinatura anulada (${meaning}): ${voidedReason}`, data: { slot: sig.slotId, pessoa: sig.personId, motivo: voidedReason } }
 }

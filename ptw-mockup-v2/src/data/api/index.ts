@@ -19,6 +19,8 @@ import { DOMAINS, noticeDomains, syncCoordinator, type Domain } from "./sync"
 import { scoped } from "./scope"
 import { isUndoing, type AuditExportFiles, type AuditPort, type DataPort, type EntryPerson, type SessionGrant, type SessionPort, type SessionState } from "../port"
 import { createHttp, noServer, type HttpOptions } from "./http"
+import { uploadBlob } from "./blobs"
+import { uuidv7 } from "@/lib/id"
 import { createQueries } from "./queries"
 import { createPermitPort } from "./permits"
 import { createRegistryWrites, loadReference, syncReference } from "./registry"
@@ -218,6 +220,27 @@ export async function createApiPort(opts: ApiOptions = {}): Promise<DataPort> {
       s.permits.set(emptyPermits()); s.registry.set(emptyRegistry()); s.audit.set([])
       patch({ status: "ausente", personId: "", isAuditor: false, grants: [] })
       return null
+    },
+
+    // SPEC 038: a rubrica cadastrada da pessoa da sessão.
+    async mySignature() {
+      const r = await http.request<{ sha256: string; createdAt: string }>({ method: "GET", path: "/me/signature" })
+      if (!r.ok) return r.status === 404 ? null : r.error
+      return { ...r.data, url: http.url("/me/signature/image", { v: r.data.sha256.slice(0, 12) }) }
+    },
+    async saveMySignature(png) {
+      const sha = await uploadBlob(http, png)
+      if (typeof sha !== "string") return sha
+      const r = await http.request<{ sha256: string }>({ method: "PUT", path: "/me/signature", body: { sha256: sha }, key: uuidv7() })
+      return r.ok ? null : r.error
+    },
+    async removeMySignature() {
+      const r = await http.request<void>({ method: "DELETE", path: "/me/signature" })
+      return r.ok ? null : r.error
+    },
+    async revokeSignature(personId, reason) {
+      const r = await http.request<{ revoked: boolean }>({ method: "POST", path: `/people/${personId}/signature/revoke`, body: { reason }, key: uuidv7() })
+      return r.ok ? r.data : r.error
     },
   }
 

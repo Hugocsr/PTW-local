@@ -22,7 +22,7 @@ import type { Asset, TemplateVersion } from "@/registry/types"
 import { useSim } from "@/sim/SimProvider"
 import { useCell, useData } from "./context"
 import { assetLocal, assetsUnder, auditFacetsOf, auditPageOf, auditRows, boardLocal, pageOf } from "./memory/query"
-import type { AuditFacets, AuditQuery, EquipmentHold, ListLocal, ListView, Page, PermitAct } from "./port"
+import type { AuditFacets, AuditQuery, EquipmentHold, ListLocal, ListView, MySignature, Page, PermitAct } from "./port"
 
 export { useData, useDataMode } from "./context"
 export { useAppearance } from "./useAppearance"
@@ -300,4 +300,27 @@ export function useAuditFacets(): AuditFacets & Loading {
   const remote = useRemote(!port.whole, "facets", () => port.queries.auditFacets(), "audit")
   const none = useMemo<AuditFacets>(() => ({ actorIds: [], areas: [], total: 0 }), [])
   return here ? { ...here, loading: false, error: null } : { ...(remote.data ?? none), loading: remote.loading, error: remote.error }
+}
+
+/**
+ * SPEC 038: a rubrica cadastrada da pessoa da sessão, lida ao abrir e de novo com `reload` (depois de
+ * cadastrar, trocar ou remover). `saved` nulo = não tem.
+ */
+export function useMySignature(): { saved: MySignature | null; loading: boolean; error: RuleError | null; reload: () => void } {
+  const { session } = useData()
+  const personId = useCell(session).personId
+  const [tick, setTick] = useState(0)
+  const [state, setState] = useState<{ key: string; saved: MySignature | null; error: RuleError | null } | null>(null)
+  const key = `${personId}:${tick}`
+  useEffect(() => {
+    let live = true
+    void session.mySignature().then((r) => {
+      if (!live) return
+      if (r && "code" in r) setState({ key, saved: null, error: r })
+      else setState({ key, saved: r, error: null })
+    })
+    return () => { live = false }
+  }, [session, key])
+  const current = state?.key === key ? state : null
+  return { saved: current?.saved ?? (state?.saved ?? null), loading: !current, error: current?.error ?? null, reload: () => setTick((n) => n + 1) }
 }

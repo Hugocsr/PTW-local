@@ -1,5 +1,5 @@
 ﻿import { useState } from "react"
-import { ChevronDownIcon, ChevronsUpDownIcon, ClockIcon, LogOutIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronsUpDownIcon, ClockIcon, LogOutIcon, SignatureIcon } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -10,6 +10,7 @@ import { fmtDateTime } from "@/sim/SimProvider"
 import { useCell, useData } from "@/data/context"
 import { TONE_TEXT } from "../shell/Status"
 import { useT } from "../shell/i18n"
+import { MySignatureDialog } from "../signature/MySignatureDialog"
 
 /** The current database session; passwordless switching is enabled only by the server. */
 export function SimControl() {
@@ -19,6 +20,7 @@ export function SimControl() {
   const current = useCell(session)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [markOpen, setMarkOpen] = useState(false)
   const me = state.people.find((p) => p.id === current.personId)
   // Cargo(s) da pessoa: rótulos distintos dos person_role, sem repetir. Subtítulo no cabeçalho e na lista.
   const roleOf = (p?: typeof me) => [...new Set(p?.roles.map((r) => r.roleId) ?? [])].map((id) => label(state.roleTypes, id)).filter(Boolean).join(" · ")
@@ -100,10 +102,13 @@ export function SimControl() {
         </div>
         <Separator />
         {/* Sair como linha de menu (ghost), ícone alinhado ao avatar e ao relógio (px-4). */}
-        <div className="p-2">
+        <div className="flex flex-col p-2">
+          {/* SPEC 038: a rubrica cadastrada da pessoa (ver, trocar, remover). */}
+          <Button variant="ghost" disabled={busy || current.serverDown || !me} onClick={() => setMarkOpen(true)} className="min-h-11 w-full justify-start px-2 md:min-h-9"><SignatureIcon data-icon="inline-start" />{t("user.mySignature")}</Button>
           <Button variant="ghost" disabled={busy || current.serverDown} onClick={() => void logout()} className="min-h-11 w-full justify-start px-2 md:min-h-9"><LogOutIcon data-icon="inline-start" />{busy ? t("common.wait") : t("user.logout")}</Button>
         </div>
       </PopoverContent>
+      {me && <MySignatureDialog open={markOpen} onOpenChange={setMarkOpen} personName={me.name} />}
     </Popover>
   )
 }

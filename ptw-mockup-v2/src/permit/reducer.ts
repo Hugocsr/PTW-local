@@ -24,7 +24,7 @@ import type { BlobRec, Permit, PermitAttachment, PermitData, PermitExtension, Si
  */
 export type PermitAction =
   /** Enviar / Reenviar (rascunho, devolvida) or a signature of the current stage. */
-  | { kind: "sign"; permitId: string; slotId: string; personId: string }
+  | { kind: "sign"; permitId: string; slotId: string; personId: string; /** SPEC 038: a rubrica do ato (a porta resolve o SHA-256). */ mark?: { kind: "cadastrada" | "desenho" | "nome"; sha256?: string } }
   | { kind: "refuse"; permitId: string; personId: string; reason: string }
   /** One answer of the form, saved as it is given; null removes it. */
   | { kind: "answer"; permitId: string; personId: string; itemId: string; value: ItemAnswer | null }
@@ -54,6 +54,8 @@ export interface PermitCtx {
 export interface PermitStep { data: PermitData; events: AuditDraft[]; /** Why the guard refused the act (nothing applied). */ denied?: RuleError }
 
 const MIME_RE = /^(image|video|application|text)\/[a-z0-9.+-]{1,100}$/
+/** SPEC 038: a rubrica gravada na assinatura (só com o SHA-256 resolvido pela porta). */
+const markOf = (m: Extract<PermitAction, { kind: "sign" }>["mark"]): Pick<SignatureRec, "mark"> => (m?.sha256 ? { mark: { kind: m.kind, sha256: m.sha256 } } : {})
 
 /** The attempted action recorded with a refusal. */
 function deniedAction(a: PermitAction, p: Permit): string {
@@ -195,7 +197,7 @@ export function permitReducer(data: PermitData, a: PermitAction, ctx: PermitCtx)
           const re = row("permit_revision", undefined, permitRevisionRow(r, unitId), roleCtx)
           if (re) events.push(re)
         }
-        const sig: SignatureRec = { id: newId(), permitId: p.id, rev, slotId, personId: a.personId, signedAt: now, voidedAt: null, voidedReason: null }
+        const sig: SignatureRec = { id: newId(), permitId: p.id, rev, slotId, personId: a.personId, signedAt: now, voidedAt: null, voidedReason: null, ...markOf(a.mark) }
         events.push(signatureEvent(sig, meaningOf(slotId), null, roleCtx))
         const formSnapshots = data.formSnapshots[snapshotSha256] ? data.formSnapshots : { ...data.formSnapshots, [snapshotSha256]: form }
         return { data: { ...data, permits: replace(np), signatures: [...signatures, sig], revisions, formSnapshots }, events }
@@ -203,7 +205,7 @@ export function permitReducer(data: PermitData, a: PermitAction, ctx: PermitCtx)
 
       const mandate = pl.slot?.eligible.find((e) => e.person.id === a.personId && e.ok)?.delegation
       const sig: SignatureRec = { id: newId(), permitId: p.id, rev: p.revision, slotId, personId: a.personId, signedAt: now, voidedAt: null, voidedReason: null,
-        ...(mandate ? { delegationId: mandate.id, representedPersonId: mandate.delegatorId } : {}) }
+        ...(mandate ? { delegationId: mandate.id, representedPersonId: mandate.delegatorId } : {}), ...markOf(a.mark) }
       const next = stateAfterSign(p, ver, [...data.signatures, sig])
       const denied = actDenied(p, { kind: "sign", next }, ctx.serverDown) ?? planDenied(pl)
         ?? (stage ? signatureBlocker({ ver, permit: p, form, people: reg.people, pathIds: path, now, today, lists: reg.optionLists }, stage.id) : null)

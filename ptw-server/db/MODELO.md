@@ -103,7 +103,8 @@ Importar = uma transação: versão `sugerida` com `source_sha256` e `import_sou
 | `blob` | Arquivo no S3 | `sha256`, `size` (1 B a 2 GiB), `mime`, `object_key` (gerado: `<unidade>/<aa>/<sha256>`), `stored_at`; somente inclusão |
 | `attachment` | Anexo da PT | `id`, `permit_id`, `item_id`, `kind`, `sha256`, `file_name`, `preview_sha256?` (miniatura/capa), `width?`, `height?`, `duration_ms?`, `captured_by`, `captured_at`; somente inclusão |
 | `permit_revision` | Revisão aberta | `permit_id`, `rev`, `at`, `reason`, `sha256` (conteúdo); somente inclusão |
-| `signature` | Assinatura | `id`, `permit_id`, `rev`, `slot_id`, `person_id`, `signed_at` (do servidor), `voided_at?` + `voided_reason?` (anulada: só uma vez; não muda nem some, `PTW01`) |
+| `signature` | Assinatura | `id`, `permit_id`, `rev`, `slot_id`, `person_id`, `signed_at` (do servidor), `voided_at?` + `voided_reason?` (anulada: só uma vez; não muda nem some, `PTW01`), `mark_kind` + `mark_sha256` (SPEC 038: a rubrica — `cadastrada` copiada no ato, `desenho` ou `nome`, PNG até 200 KB; obrigatória em assinatura nova, `PTW38`; nula nas antigas) |
+| `person_signature` | Rubrica cadastrada (SPEC 038) | `person_id`, `sha256` (blob PNG), `created_at`, `revoked_at?` + `revoked_reason?` + `revoked_by?`. Só a própria pessoa inclui; no máximo uma ativa; só se desativa (a própria pessoa ou o grant de cadastro), nunca se apaga. `ptw.my_signature_set`, `ptw.person_signature_revoke` |
 | `permit_extension` | Prorrogação da janela | `id`, `permit_id`, `revision`, `old_end`, `new_end` (> `old_end`), `reason` (1–500), `person_id` (a da sessão), `at`; preenchidos e conferidos pelo banco; somente inclusão |
 
 **Estado** (`can_move`; outra mudança → `PTW05`):
@@ -290,6 +291,7 @@ Seção sem `stageId` vale para todas as etapas. Ids de item únicos no formulá
 | `PTW35` | Análise visual: integração `visao` desabilitada na unidade, foto que não é anexo do item da PT, PT encerrada/cancelada, ou ativar versão com item `verificacao_visual` sem a integração habilitada |
 | `PTW36` | Análise visual: já há uma pendente para a foto, limite de 3 análises por foto, ou teto diário da unidade (500; `ptw.visual_daily_limit` no contexto, só testes) |
 | `PTW37` | Conferência visual: análise não concluída ou de outra PT, verificação que não está em `conferir`, descarte sem motivo (5+) ou foto mantida sem justificativa (10+), PT encerrada |
+| `PTW38` | Rubrica (SPEC 038): assinatura nova sem rubrica, ou "usar a cadastrada" sem rubrica cadastrada ativa |
 | `42501` | Sem permissão (ex.: a API tentou apagar PT, assinatura, anexo ou auditoria, ou assinar em nome de outra pessoa) |
 | `23503` / `23505` / `23514` | Chave estrangeira (inclui PT inexistente num ato), unicidade (inclui o mesmo id de assinatura em outra assinatura), restrição de coluna (ex.: versão sugerida sem pacote; ato sem motivo ou com motivo acima de 500; tipo do sistema removido ou com a chave mudada) |
 | `23502` | Responder sem pessoa na sessão (`permit_answer_put`) |

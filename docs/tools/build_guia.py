@@ -411,7 +411,7 @@ guia = f"""
 
 <h2 id="g-cond">Conduzir a PT até o encerramento</h2>
 <table><thead><tr><th>Ação</th><th>Quem</th><th>Quando</th></tr></thead><tbody>
-<tr><td><b>Assinar</b> a etapa da vez</td><td>Quem tem o cargo da assinatura no local (ou a pessoa indicada)</td><td>Quando a etapa é a atual e o formulário dela está completo e sem bloqueios</td></tr>
+<tr><td><b>Assinar</b> a etapa da vez, com a rubrica (a cadastrada, um rabisco ou o nome escrito; SPEC 038). Menu da conta › <b>Minha assinatura</b> guarda a rubrica</td><td>Quem tem o cargo da assinatura no local (ou a pessoa indicada)</td><td>Quando a etapa é a atual e o formulário dela está completo e sem bloqueios</td></tr>
 <tr><td><b>Devolver</b> com motivo</td><td>Quem pode assinar a etapa em curso (não o solicitante)</td><td>Em análise</td></tr>
 <tr><td><b>Prorrogar</b> a janela</td><td>Quem pode emitir</td><td>Emitida ou Ativa, antes do fim</td></tr>
 <tr><td><b>Parar</b> / <b>Retomar</b></td><td>Qualquer pessoa com login para parar; quem pode emitir para retomar</td><td>Parar anula a liberação; retomar exige novo Aceite no campo</td></tr>

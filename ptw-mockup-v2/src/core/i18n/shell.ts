@@ -49,6 +49,7 @@ export const shellDict: Dict = {
     "user.current": "Pessoa atual: {name}",
     "user.switch": "Trocar de pessoa",
     "user.logout": "Sair",
+    "user.mySignature": "Minha assinatura",
     "user.noRole": "Sem cargo",
     "user.now": "Agora na sessão",
 
@@ -162,6 +163,7 @@ export const shellDict: Dict = {
     "user.current": "Current person: {name}",
     "user.switch": "Switch person",
     "user.logout": "Sign out",
+    "user.mySignature": "My signature",
     "user.noRole": "No role",
     "user.now": "Now in session",
 

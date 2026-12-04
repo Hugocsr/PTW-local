@@ -12,6 +12,7 @@ import { addMinutes, DEFAULT_TZ, dayOf } from "@/core/time"
 import type { AppearanceRecord } from "@/core/appearance"
 import type { Scenario } from "@/demo/types"
 import { uuidv7 } from "@/lib/id"
+import type { RuleError } from "@/core/ptwErrors"
 import { permitReducer, type PermitAction } from "@/permit/reducer"
 import type { PermitAttachment, PermitData } from "@/permit/types"
 import type { RegistryState } from "@/registry/types"
@@ -100,6 +101,29 @@ export function createMemoryPort(scenario: Scenario, { tz = DEFAULT_TZ, onReset 
   const registry = box<RegistryState>(scenario.registry)
   const permits = box<PermitData>(scenario.permits)
 
+  // SPEC 038: rubricas da demonstração por pessoa (null = removida). Sem registro, gera uma de exemplo com o
+  // nome escrito na primeira leitura; sem canvas (testes), a pessoa fica sem rubrica.
+  const marks = new Map<string, { sha256: string; url: string; createdAt: string } | null>()
+  const putBlob = (sha256: string, size: number, url: string, at: string) => {
+    const d = permits.get()
+    if (!d.blobs[sha256]) permits.set({ ...d, blobs: { ...d.blobs, [sha256]: { sha256, size, mime: "image/png", storedAt: at, url } } })
+  }
+  async function mySignatureOf(personId: string) {
+    if (marks.has(personId)) return marks.get(personId) ?? null
+    const name = registry.get().people.find((p) => p.id === personId)?.name
+    if (!name || typeof document === "undefined") return null
+    try {
+      const { nameToPng } = await import("@/components/signature/render")
+      const png = await nameToPng(name)
+      const c = await readCapture(new File([png], "rubrica.png", { type: "image/png" }))
+      const at = ctx().at
+      putBlob(c.sha256, c.size, c.url, at)
+      const rec = { sha256: c.sha256, url: c.url, createdAt: at }
+      if (!marks.has(personId)) marks.set(personId, rec)
+      return marks.get(personId) ?? null
+    } catch { return null }
+  }
+
   // One synchronous step from the latest data; its drafts go to the audit log once.
   const runPermit = (a: PermitAction, auditCtx: AuditCtx = ctx()) => {
     const step = permitReducer(permits.get(), a, { serverDown: session.get().serverDown, audit: auditCtx, registry: registry.get() })
@@ -162,6 +186,21 @@ export function createMemoryPort(scenario: Scenario, { tz = DEFAULT_TZ, onReset 
       advance: (minutes) => setNow(addMinutes(session.get().now, minutes, tz)),
       setServerDown: (serverDown) => setSession({ serverDown }),
       reset: () => onReset?.(),
+      // SPEC 038: na demonstração, cada pessoa começa com uma rubrica de exemplo (o nome escrito).
+      mySignature: async () => mySignatureOf(session.get().personId),
+      async saveMySignature(png) {
+        const at = ctx().at
+        const c = await readCapture(new File([png], "rubrica.png", { type: "image/png" }))
+        putBlob(c.sha256, c.size, c.url, at)
+        marks.set(session.get().personId, { sha256: c.sha256, url: c.url, createdAt: at })
+        return null
+      },
+      async removeMySignature() { marks.set(session.get().personId, null); return null },
+      async revokeSignature(personId) {
+        const had = !!(await mySignatureOf(personId))
+        marks.set(personId, null)
+        return { revoked: had }
+      },
     },
 
     registry: {
@@ -178,7 +217,23 @@ export function createMemoryPort(scenario: Scenario, { tz = DEFAULT_TZ, onReset 
 
     permits: {
       get: permits.get, subscribe: permits.subscribe,
-      act: (a) => settled(runPermit(a)),
+      act(a) {
+        if (a.kind !== "sign" || !a.mark) return settled(runPermit(a))
+        // SPEC 038: a rubrica vira blob da demonstração e o ato grava o SHA-256 (cadastrada = a da pessoa agora).
+        const { markPng, ...sign } = a
+        const done = (async (): Promise<RuleError | null> => {
+          let sha256: string | undefined
+          if (sign.mark!.kind === "cadastrada") sha256 = (await mySignatureOf(sign.personId))?.sha256
+          else if (markPng) {
+            const c = await readCapture(new File([markPng], "rubrica.png", { type: "image/png" }))
+            putBlob(c.sha256, c.size, c.url, ctx().at)
+            sha256 = c.sha256
+          }
+          if (!sha256) return { code: "PTW38", message: "Falta a sua rubrica para assinar" }
+          return runPermit({ ...sign, mark: { kind: sign.mark!.kind, sha256 } })
+        })()
+        return { refused: null, done }
+      },
       async capture(permitId, personId, itemId, kind, file) {
         const c = await readCapture(file)
         const at = ctx().at
@@ -190,6 +245,7 @@ export function createMemoryPort(scenario: Scenario, { tz = DEFAULT_TZ, onReset 
         return ok ? attachment : null
       },
       urlOf: (sha) => permits.get().blobs[sha]?.url,
+      markUrl: (sig) => (sig.mark ? permits.get().blobs[sig.mark.sha256]?.url : undefined),
       load: async (key) => permits.get().permits.find((p) => p.id === key || p.number === key) ?? null,
     },
 

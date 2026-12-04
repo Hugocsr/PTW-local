@@ -459,7 +459,7 @@ do $$
 declare t text;
 begin
   foreach t in array array[
-    'type_def', 'location', 'asset', 'asset_location', 'asset_relation', 'asset_part', 'person', 'person_role',
+    'type_def', 'location', 'asset', 'asset_location', 'asset_relation', 'asset_part', 'person', 'person_role', 'person_signature',
     'option_list', 'option_item', 'template', 'template_version', 'version_location_type', 'version_asset_type', 'version_work_type',
     'stage', 'stage_status', 'sign_slot', 'separation', 'form_snapshot', 'permit_counter', 'permit', 'permit_asset', 'permit_team',
     'permit_answer', 'blob', 'attachment', 'visual_analysis', 'visual_review', 'unit_integration', 'permit_revision', 'permit_extension', 'permit_revalidation', 'signature',
@@ -525,6 +525,8 @@ grant insert, update (status, result, raw, error_code, finished_at, provider_key
 grant insert, update (enabled, last_test_at, last_test_ok) on ptw.unit_integration to ptw_app;
 grant insert, update (last_at) on ptw.system_tick to ptw_app;
 grant insert on ptw.form_snapshot, ptw.blob, ptw.attachment, ptw.permit_revision, ptw.permit_extension, ptw.permit_revalidation to ptw_app;
+-- Rubrica cadastrada (SPEC 038): inclui e desativa; nunca apaga.
+grant insert, update (revoked_at, revoked_reason, revoked_by) on ptw.person_signature to ptw_app;
 -- Assinatura: inclui; da linha, só anula.
 grant insert, update (voided_at, voided_reason) on ptw.signature to ptw_app;
 -- Sessão: inclui, renova e encerra; idempotência: reserva e guarda a resposta. Nunca apaga.

@@ -49,7 +49,8 @@ const DETAIL_JSON = `jsonb_build_object(
   'form', ptw.permit_form(p.unit_id, p.id),
   'signatures', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'permitId', g.permit_id, 'rev', g.rev, 'slotId', g.slot_id,
                                    'personId', g.person_id, 'signedAt', g.signed_at, 'voidedAt', g.voided_at, 'voidedReason', g.voided_reason,
-                                   'delegationId', g.delegation_id, 'representedPersonId', g.represented_person_id)
+                                   'delegationId', g.delegation_id, 'representedPersonId', g.represented_person_id,
+                                   'mark', case when g.mark_kind is null then null else jsonb_build_object('kind', g.mark_kind, 'sha256', encode(g.mark_sha256, 'hex')) end)
                                  order by g.signed_at, g.id)
                             from ptw.signature g where g.unit_id = p.unit_id and g.permit_id = p.id), '[]'::jsonb),
   'revisions', coalesce((select jsonb_agg(jsonb_build_object('permitId', r.permit_id, 'rev', r.rev, 'at', r.at, 'reason', r.reason,

@@ -432,6 +432,7 @@ begin
     ['asset_relation',        'cadastro.ativo.relacao.criada',  'cadastro.ativo.relacao.alterada',  'cadastro.ativo.relacao.removida',  'Relação entre ativos', 'id'],
     ['person',                'cadastro.pessoa.criada',         'cadastro.pessoa.alterada',         'cadastro.pessoa.removida',         'Pessoa',               'id'],
     ['person_role',           'cadastro.cargo.concedido',       'cadastro.cargo.alterado',          'cadastro.cargo.revogado',          'Cargo',                'id'],
+    ['person_signature',      'cadastro.pessoa.rubrica.cadastrada', 'cadastro.pessoa.rubrica.desativada', 'cadastro.pessoa.rubrica.removida', 'Rubrica',           'person_id'],
     ['option_list',           'cadastro.lista.criada',          'cadastro.lista.alterada',          'cadastro.lista.removida',          'Lista',                'id'],
     ['option_item',           'cadastro.lista.item.criado',     'cadastro.lista.item.alterado',     'cadastro.lista.item.removido',     'Item de lista',        'id'],
     ['template',              'modelo.criado',                  'modelo.alterado',                  'modelo.removido',                  'Modelo',               'id'],
@@ -464,7 +465,8 @@ begin
   select s.meaning into meaning from ptw.sign_slot s where s.unit_id = new.unit_id and s.id = new.slot_id;
   if tg_op = 'INSERT' then
     perform ptw.audit_emit(new.unit_id, 'pt.assinatura', true, 'Assinou: ' || meaning,
-      jsonb_build_object('slot', new.slot_id, 'pessoa', new.person_id) || case when new.delegation_id is null then '{}'::jsonb else jsonb_build_object('delegacao',new.delegation_id,'representado',new.represented_person_id) end, new.permit_id, new.rev, null,
+      jsonb_build_object('slot', new.slot_id, 'pessoa', new.person_id) || case when new.delegation_id is null then '{}'::jsonb else jsonb_build_object('delegacao',new.delegation_id,'representado',new.represented_person_id) end
+        || case when new.mark_kind is null then '{}'::jsonb else jsonb_build_object('rubrica', new.mark_kind, 'rubrica_sha256', encode(new.mark_sha256, 'hex')) end, new.permit_id, new.rev, null,
       'signature', new.id, new.person_id);
   elsif new.voided_at is not null and old.voided_at is null then
     perform ptw.audit_emit(new.unit_id, 'pt.assinatura.anulada', true,

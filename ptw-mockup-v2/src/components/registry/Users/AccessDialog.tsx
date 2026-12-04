@@ -3,12 +3,13 @@ import { CheckIcon, LockIcon, PlusIcon, UserCogIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { GRANT_INFO, type AccessProfile, type PersonGroup } from "@/core/governance"
 import { accessOfGroups, groupLocked, membershipChanges } from "@/core/userAccess"
-import { useAccessAssignments } from "@/data/hooks"
+import { useAccessAssignments, useData } from "@/data/hooks"
 import { cn } from "@/lib/utils"
 import { label, locationPath, newId, useRegistry } from "@/registry/store"
 import type { Person, RoleAssignment } from "@/registry/types"
 import { useSim } from "@/sim/SimProvider"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { useT } from "@/components/shell/i18n"
 import { FormDialog, SelectField, TextField } from "../forms"
@@ -169,7 +170,43 @@ export function AccessDialog({ person, groups, profiles, groupsUnavailable, onCl
         </div>
       </Field>
 
+      <RevokeMark personId={person.id} personName={person.name} />
+
       {assignments.error && <p role="alert" className="type-body text-st-stop-fg">{assignments.error.message}</p>}
     </FormDialog>
+  )
+}
+
+/**
+ * SPEC 038: quem cuida do cadastro desativa a rubrica cadastrada da pessoa (com motivo, na trilha). Ninguém
+ * cadastra a rubrica de outra pessoa: depois disso, ela desenha outra na próxima assinatura.
+ */
+function RevokeMark({ personId, personName }: { personId: string; personName: string }) {
+  const { session } = useData()
+  const sim = useSim()
+  const [reason, setReason] = useState("")
+  const [busy, setBusy] = useState(false)
+  const revoke = async () => {
+    if (!reason.trim() || busy) return
+    setBusy(true)
+    const r = await session.revokeSignature(personId, reason.trim())
+    setBusy(false)
+    if ("code" in r) { toast.error("Rubrica não desativada", { description: r.message }); return }
+    setReason("")
+    if (r.revoked) toast.success("Rubrica desativada", { description: `${personName} vai desenhar outra na próxima assinatura.` })
+    else toast.info("Sem rubrica ativa", { description: `${personName} não tinha rubrica cadastrada.` })
+  }
+  return (
+    <Field>
+      <FieldLabel htmlFor="revoke-mark">Rubrica cadastrada</FieldLabel>
+      <FieldDescription>Só a própria pessoa cadastra a rubrica. Aqui você pode desativá-la, com motivo (fica na auditoria).</FieldDescription>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input id="revoke-mark" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motivo (ex.: pedido da pessoa)" maxLength={500}
+          className="min-h-11 flex-1 md:min-h-9" disabled={busy || sim.serverDown} />
+        <Button type="button" variant="ghost-destructive" className="min-h-11 md:min-h-9" disabled={!reason.trim() || busy || sim.serverDown} onClick={() => void revoke()}>
+          {busy ? "Desativando…" : "Desativar rubrica"}
+        </Button>
+      </div>
+    </Field>
   )
 }
