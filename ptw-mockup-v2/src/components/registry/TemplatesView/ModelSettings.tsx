@@ -1,11 +1,14 @@
 /** Escopo: where and on what a permit of this model may be issued, the window limit and the equipment rule. */
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { cn } from "cn"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import { RequiredMark } from "@/components/ui/required"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { NumberInput } from "../NumberInput"
 import { PageSection } from "@/components/shell/Page"
+import { TONE_TEXT } from "@/components/shell/Status"
 import { useT } from "@/components/shell/i18n"
 import { useRegistry } from "@/registry/store"
 import { type TemplateContent } from "@/registry/types"
@@ -81,10 +84,16 @@ function ReadList({ items }: { items: { id: string; label: string; icon?: React.
  * The longest work window a permit of this version may have (R3, PTW31: checked at Enviar, at the
  * Emissão and at Prorrogar). Typed in hours or days; empty = no limit; shown as "até 3 dias".
  */
-export function WindowLimit({ hours, disabled, onChange }: { hours: number | null; disabled: boolean; onChange: (h: number | null) => void }) {
+export function WindowLimit({ hours, disabled, showErrors, onChange, onIncomplete }: { hours: number | null; disabled: boolean; showErrors?: boolean; onChange: (h: number | null) => void; /** Avisa o editor quando o prazo ficou por decidir (desmarcado e sem número), para barrar a ativação. */ onIncomplete?: (v: boolean) => void }) {
   const { t } = useT()
   const [unit, setUnit] = useState<"horas" | "dias">(hours !== null && hours % 24 === 0 ? "dias" : "horas")
+  // "Sem prazo máximo" é uma marcação explícita (não o campo vazio): marcada, os campos ficam inertes e o limite é nulo.
+  const [limited, setLimited] = useState(hours !== null)
+  const noLimitId = useId()
   const shown = hours === null ? undefined : unit === "dias" ? hours / 24 : hours
+  // Por decidir: quer prazo (desmarcou "Sem prazo máximo") mas não digitou nenhum número. null (marcado) é "sem limite", resposta válida.
+  const incomplete = !disabled && limited && shown === undefined
+  useEffect(() => { onIncomplete?.(incomplete) }, [incomplete, onIncomplete])
   const put = (n: number | undefined, u = unit) => onChange(n === undefined || n <= 0 ? null : u === "dias" ? n * 24 : n)
   // "até N horas/dias" traduzido (a função do núcleo é pt, só para a mensagem de regra PTW31).
   const upTo = (n: number, u: "horas" | "dias") =>
@@ -99,12 +108,14 @@ export function WindowLimit({ hours, disabled, onChange }: { hours: number | nul
         </>
       ) : (
         <>
-          {/* Rótulo na gramática do formulário (type-field, 20px de linha): não cola no campo como o Label puro. */}
-          <Label htmlFor="ver-max-window" className="contents"><span className="type-field text-foreground">{t("ms.maxWindowLabel")}</span></Label>
-          {/* Separados: campo de número (menos/mais nas pontas) e a unidade (Horas/Dias) como Select ao lado. */}
-          <div className="flex flex-wrap items-start gap-3">
-            <NumberInput id="ver-max-window" value={shown} decimals={0} step={1} onChange={(n) => put(n)} describedBy="ver-max-window-help" className="w-36" />
-            <Select value={unit} onValueChange={(v) => { const u = v as typeof unit; setUnit(u); if (shown !== undefined) put(shown, u) }}>
+          {/* Rótulo na gramática do formulário (type-field, 20px de linha): não cola no campo como o Label puro.
+              Obrigatório = asterisco vermelho (RequiredMark). A validação na ativação fica para quando a EM decidir. */}
+          <Label htmlFor="ver-max-window" className="contents"><span className="type-field flex w-fit items-center gap-2 text-foreground">{t("ms.maxWindowLabel")}<RequiredMark /></span></Label>
+          {/* Separados: campo de número (menos/mais nas pontas) e a unidade (Horas/Dias) como Select ao lado.
+              Com "Sem prazo máximo" marcado, número e unidade ficam desabilitados juntos (cinza, sem interação). */}
+          <div className="flex flex-wrap items-start gap-3" {...(showErrors && incomplete ? { "data-field-error": "" } : {})}>
+            <NumberInput id="ver-max-window" value={shown} decimals={0} step={1} disabled={!limited} invalid={showErrors && incomplete} onChange={(n) => put(n)} describedBy={showErrors && incomplete ? "ver-max-window-help ver-max-window-err" : "ver-max-window-help"} className="w-36" />
+            <Select value={unit} disabled={!limited} onValueChange={(v) => { const u = v as typeof unit; setUnit(u); if (shown !== undefined) put(shown, u) }}>
               <SelectTrigger aria-label={t("ms.windowUnit")} className="w-28"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="horas">{t("ms.hours")}</SelectItem>
@@ -112,7 +123,15 @@ export function WindowLimit({ hours, disabled, onChange }: { hours: number | nul
               </SelectContent>
             </Select>
           </div>
-          <p id="ver-max-window-help" className="type-meta">{hours === null || shown === undefined ? t("ms.windowEmptyHelp") : `${cap(upTo(shown, unit))}, ${t("ms.windowHelpTail")}`}</p>
+          {/* Ajuda preservada nos dois estados (marcada ou não): só número e unidade mudam de habilitado/desabilitado. */}
+          <p id="ver-max-window-help" className="type-meta">{shown === undefined ? cap(t("ms.windowHelpTail")) : `${cap(upTo(shown, unit))}, ${t("ms.windowHelpTail")}`}</p>
+          {/* Por decidir: o campo fica obrigatório (vermelho) só ao tentar ativar; marcar "Sem prazo máximo" resolve. */}
+          {showErrors && incomplete && <p id="ver-max-window-err" className={cn("type-meta", TONE_TEXT.stop)} role="status">{t("ms.windowRequired")}</p>}
+          {/* "Sem prazo máximo" abaixo dos campos e da ajuda: marca o limite como nulo (janela sem prazo). */}
+          <div className="flex items-center gap-2">
+            <Checkbox id={noLimitId} checked={!limited} onCheckedChange={(v) => { const noLimit = v === true; setLimited(!noLimit); if (noLimit) onChange(null) }} />
+            <Label htmlFor={noLimitId} className="type-body cursor-pointer text-foreground">{t("ms.noMaxWindow")}</Label>
+          </div>
         </>
       )}
     </div>

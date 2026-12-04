@@ -20,7 +20,7 @@ import { useT } from "@/components/shell/i18n"
  * direita e o número no centro, cada botão de altura cheia, separado por borda e recortado no raio do
  * campo; ↑/↓ no teclado também passam. A altura é a do próprio InputGroup do DS (40px, o Input padrão).
  */
-export function NumberInput({ id, value, onChange, decimals, unit, negative, step, invalid, label, describedBy, className }: {
+export function NumberInput({ id, value, onChange, decimals, unit, negative, step, invalid, label, describedBy, className, disabled }: {
   id?: string; value: number | undefined; onChange: (v: number | undefined) => void
   decimals: number; unit?: string; negative?: boolean
   /** Passo das setas. Presente, o campo ganha os incrementadores do DS (e ↑/↓ no teclado). */
@@ -28,6 +28,8 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, ste
   invalid?: boolean; label?: string
   /** Ids of the lines that explain the field (allowed range, out-of-range message). */
   describedBy?: string; className?: string
+  /** Desabilitado: campo e botões sem interação, cinza (ex.: janela "sem prazo máximo"). */
+  disabled?: boolean
 }) {
   const { t } = useT()
   const unitId = useId()
@@ -58,15 +60,21 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, ste
     // Botão lateral de altura cheia (menos/mais); desabilita o menos quando já está no zero sem negativo.
     const sideBtn = "flex h-full w-10 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 md:w-9"
     const atFloor = !negative && (value ?? 0) <= 0
+    // No piso (campo vazio), o menos fica inativo só no visual: `disabled` real dispararia o `has-disabled`
+    // do InputGroup e esmaeceria o campo todo. O esmaecer do grupo fica reservado ao `disabled` de verdade.
+    const minusOff = disabled || atFloor
+    // O 40% é só o caso vazio-habilitado; com o campo desabilitado quem esmaece é o grupo (has-disabled, 50%,
+    // igual ao seletor de dias/horas ao lado), então os botões não somam opacidade e não ficam mais claros que ele.
+    const minusDim = atFloor && !disabled
     return (
       <div className={cn("flex min-w-0 flex-col gap-1", className)}>
         <InputGroup className="min-w-0 bg-surface-row">
           {/* Menos à esquerda: altura cheia, separado por borda e recortado no raio do campo (padrão do DS). */}
           <InputGroupAddon align="inline-start" className="ml-0 h-full self-stretch overflow-hidden rounded-l-md border-r p-0 has-[>button]:ml-0">
-            <button type="button" aria-label={t("ni.decrease")} onClick={() => bump(-1)} disabled={atFloor} className={sideBtn}><MinusIcon className="size-3.5" /></button>
+            <button type="button" aria-label={t("ni.decrease")} aria-disabled={minusOff || undefined} onClick={() => { if (!minusOff) bump(-1) }} className={cn(sideBtn, minusOff && "pointer-events-none", minusDim && "opacity-40")}><MinusIcon className="size-3.5" /></button>
           </InputGroupAddon>
           <InputGroupInput
-            id={id} value={draft ?? saved} inputMode="decimal" autoComplete="off" aria-label={label}
+            id={id} value={draft ?? saved} inputMode="decimal" autoComplete="off" aria-label={label} disabled={disabled}
             aria-invalid={invalid || !!problem} aria-describedby={describedByAll}
             className="h-full text-center tabular-nums"
             onFocus={(e) => e.currentTarget.select()}
@@ -79,7 +87,7 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, ste
           {u && <InputGroupAddon align="inline-end" className="mr-0"><span className="type-body text-muted-foreground">{u}</span></InputGroupAddon>}
           {/* Mais à direita: mesma faixa de altura cheia, do outro lado. */}
           <InputGroupAddon align="inline-end" className="mr-0 h-full self-stretch overflow-hidden rounded-r-md border-l p-0 has-[>button]:mr-0">
-            <button type="button" aria-label={t("ni.increase")} onClick={() => bump(1)} className={sideBtn}><PlusIcon className="size-3.5" /></button>
+            <button type="button" aria-label={t("ni.increase")} aria-disabled={disabled || undefined} onClick={() => { if (!disabled) bump(1) }} className={cn(sideBtn, disabled && "pointer-events-none")}><PlusIcon className="size-3.5" /></button>
           </InputGroupAddon>
         </InputGroup>
         {note}
@@ -92,9 +100,9 @@ export function NumberInput({ id, value, onChange, decimals, unit, negative, ste
       <div className="flex min-w-0 items-center gap-2">
         {negative && (
           <Button type="button" variant="outline" size="icon" className="size-11 shrink-0 md:size-9" aria-label={t("ni.flipSign")}
-            disabled={value === undefined || value === 0} onClick={() => { if (value !== undefined) { setDraft(null); setProblem(null); onChange(-value) } }}>±</Button>
+            disabled={disabled || value === undefined || value === 0} onClick={() => { if (value !== undefined) { setDraft(null); setProblem(null); onChange(-value) } }}>±</Button>
         )}
-        <Input id={id} value={draft ?? saved} inputMode="decimal" autoComplete="off" aria-label={label} aria-invalid={invalid || !!problem}
+        <Input id={id} value={draft ?? saved} inputMode="decimal" autoComplete="off" aria-label={label} aria-invalid={invalid || !!problem} disabled={disabled}
             aria-describedby={describedByAll}
             className="min-h-11 min-w-0 flex-1 bg-surface-row text-right tabular-nums md:min-h-9"
             onFocus={(e) => e.currentTarget.select()}

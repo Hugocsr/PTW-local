@@ -52,7 +52,7 @@ export function StageChip({ n, name, meta, on, onClick, corner, status, disabled
       </button>
   )
   return (
-    <li className={cn("group/chip relative", fill ? "min-w-40 flex-1" : "shrink-0")}>
+    <li className={cn("group/chip relative snap-start", fill ? "min-w-40 flex-1" : "shrink-0")}>
       {/* The open chip's top line (a tab marker): drawn over the border, so it never changes the chip's height. */}
       {on && <span aria-hidden className="pointer-events-none absolute inset-x-px top-px z-10 h-1 rounded-t-[7px] bg-primary" />}
       {/* Same width for every stage; name and meta truncate, so renaming never reflows the rail. */}

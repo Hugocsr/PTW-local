@@ -23,7 +23,7 @@ import { HoldsEquipment, Scope, WindowLimit } from "./ModelSettings"
 import { ReadinessCard } from "./ReadinessCard"
 import { TryPanel } from "./TryPanel"
 import { NameDialog } from "./list"
-import { VERSION_ORIGIN, VERSION_STATUS, VersionBadge, OriginLabel, DateLabel, activeOf, latestOf, plural, problems, shortDate } from "./shared"
+import { VERSION_ORIGIN, VERSION_STATUS, VersionBadge, OriginLabel, DateLabel, activeOf, latestOf, plural, problems, shortDate, type StageIssues } from "./shared"
 
 /**
  * Etapas: 1 · Escopo (the scope: where, on what, for how long) and then, per stage, what is
@@ -34,6 +34,13 @@ const TABS: Record<Tab, { titleKey: string; icon: typeof WorkflowIcon }> = {
   etapas: { titleKey: "md.tab.etapas", icon: WorkflowIcon },
   json: { titleKey: "md.tab.json", icon: FileBracesIcon },
   test: { titleKey: "md.tab.test", icon: EyeIcon },
+}
+
+/** Acrescenta uma pendência ao grupo Escopo (prazo máximo por decidir), reaproveitando o grupo se já houver. */
+function addScopeIssue(groups: StageIssues[], text: string): StageIssues[] {
+  const scope = groups.find((g) => g.key === "dados")
+  if (scope) return groups.map((g) => (g === scope ? { ...g, items: [...g.items, text] } : g))
+  return [{ key: "dados", n: 1, name: "Escopo", items: [text] }, ...groups]
 }
 
 export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { tpl: PermitTemplate; onBack: () => void; onImport: () => void; initialVersion?: string | null }) {
@@ -53,6 +60,8 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
   // "Tentou ativar": com pendências, o botão Ativar não dispara a ativação; só revela os erros (painel em
   // vermelho + marcações vermelhas no editor). Zera ao trocar de versão (a tela é remontada por chave).
   const [triedActivate, setTriedActivate] = useState(false)
+  // Prazo máximo por decidir (desmarcado e sem número): o WindowLimit avisa, e isso barra a ativação como as demais pendências.
+  const [windowIncomplete, setWindowIncomplete] = useState(false)
   const ver = tpl.versions.find((v) => v.id === verId) ?? null
   const hasHistory = tpl.versions.some((v) => v.status !== "rascunho")
   const base = activeOf(tpl) ?? latestOf(tpl)
@@ -88,7 +97,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
   /* level 3: one version, tabs on the left, state and actions on the right (like the PT) */
   if (ver) {
     const draft = ver.status === "rascunho"
-    const issues = problems(ver, state, today)
+    const issues = windowIncomplete ? addScopeIssue(problems(ver, state, today), t("ms.windowRequired")) : problems(ver, state, today)
     const active = activeOf(tpl)
     // Activating with problems lights the errors and leads to the first: the Etapas tab, Escopo
     // when it is a scope problem, then the first marked field (data-field-error), else the top of the tab.
@@ -138,7 +147,7 @@ export function ModelDetail({ tpl, onBack, onImport, initialVersion = null }: { 
     const requestData = (
       <Narrow size="list" className="gap-8">
         <Scope tpl={ver} set={set} disabled={!editable} showErrors={triedActivate} />
-        <WindowLimit key={ver.id} hours={ver.maxWindowHours} disabled={!editable} onChange={(maxWindowHours) => patchVersion(ver.id, { maxWindowHours })} />
+        <WindowLimit key={ver.id} hours={ver.maxWindowHours} disabled={!editable} showErrors={triedActivate} onChange={(maxWindowHours) => patchVersion(ver.id, { maxWindowHours })} onIncomplete={setWindowIncomplete} />
         <HoldsEquipment holds={ver.holdsEquipment} disabled={!editable} onChange={(holdsEquipment) => patchVersion(ver.id, { holdsEquipment })} />
         {/* Asterisk legend, at the foot (only with editable required fields). */}
         {editable && <RequiredLegend />}

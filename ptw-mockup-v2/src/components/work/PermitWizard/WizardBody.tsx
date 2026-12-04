@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react"
-import { ClockIcon, FileTextIcon, PrinterIcon, Trash2Icon, UsersIcon } from "lucide-react"
+import { ClipboardClockIcon, FileTextIcon, PrinterIcon, Trash2Icon, UserRoundGroupIcon, WorkflowIcon } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Page, PageHeader, PanelCard, SidePanel } from "@/components/shell/Page"
 import { EmptyState } from "@/components/shell/EmptyState"
@@ -37,7 +37,8 @@ import { WizardFacts, WizardState, WizardStatus } from "./WizardSide"
 const SKELETON = ["Solicitação", "Emissão", "Aceite no campo", "Entrega", "Aceite da área"]
 
 /** "PT completa": every stage reached, read in one scroll (who issues or accepts checks the earlier ones, as on paper). */
-const TABS = [["etapas", "Etapas"], ["completa", "PT completa"], ["equipe", "Equipe"], ["historico", "Histórico"]] as const
+// Cada aba com seu ícone: Etapas = Workflow (o mesmo da aba Etapas do Modelo); os outros três repetem o ícone do próprio empty state.
+const TABS = [["etapas", "Etapas", WorkflowIcon], ["completa", "PT completa", FileTextIcon], ["equipe", "Equipe", UserRoundGroupIcon], ["historico", "Histórico", ClipboardClockIcon]] as const
 
 /**
  * One page for the whole life of a PT, from the first field to the end: the rail of its steps (1 · Escopo,
@@ -126,14 +127,30 @@ export function WizardBody({ permit, tab: tabIn, startTemplate }: { permit: Perm
   }, [open])
   // A long rail scrolls sideways to the open stage, after layout (never the page itself): on opening and on each change.
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const nav = railRef.current, cur = nav?.querySelector<HTMLElement>("[aria-current=step]")
-      if (!nav || !cur) return
-      // Measured on screen: the chip's own offsetParent is its list item, not the rail.
-      const r = cur.getBoundingClientRect(), n = nav.getBoundingClientRect()
-      nav.scrollTo({ left: Math.max(0, nav.scrollLeft + r.left - n.left - (n.width - r.width) / 2), behavior: "smooth" })
-    })
-    return () => cancelAnimationFrame(id)
+    const nav = railRef.current
+    if (!nav) return
+    const align = () => {
+      const cur = nav.querySelector<HTMLElement>("[aria-current=step]")?.closest("li")
+      if (!cur) return
+      // Medido na tela: a posição de encaixe de um card é a borda esquerda dele menos o scroll-pl-1 (4px).
+      const n = nav.getBoundingClientRect(), pad = 4
+      const snapOf = (el: Element) => Math.max(0, el.getBoundingClientRect().left - n.left + nav.scrollLeft - pad)
+      // Encosta a etapa atual na esquerda (card inteiro). No fim do trilho, onde ela não alcança a esquerda, para no
+      // último encaixe de card que cabe: assim o card mais à esquerda nunca fica cortado no meio das letras.
+      const maxReach = nav.scrollWidth - nav.clientWidth
+      const curSnap = snapOf(cur)
+      const fit = [...nav.querySelectorAll<HTMLElement>("li:has(button)")].map(snapOf).filter((x) => x <= maxReach + 1)
+      const target = curSnap <= maxReach ? curSnap : Math.max(0, ...fit)
+      // Instantâneo: evita corrida entre a animação e o snap quando a largura muda no load (barra lateral recolhendo).
+      if (Math.abs(nav.scrollLeft - target) > 1) nav.scrollTo({ left: target, behavior: "auto" })
+    }
+    // Realinha ao abrir/trocar de etapa, no próximo quadro e quando o trilho muda de largura (ex.: a barra lateral
+    // recolhe e o navegador trava o scroll no limite, cortando o card da esquerda).
+    const id = requestAnimationFrame(align)
+    const late = setTimeout(align, 80)
+    const ro = new ResizeObserver(() => requestAnimationFrame(align))
+    ro.observe(nav)
+    return () => { cancelAnimationFrame(id); clearTimeout(late); ro.disconnect() }
   }, [open, chips.length, tab])
   const openStage = stages.find((s) => s.id === open)
   const saving = canEdit && (!live || d.autosave.touched || d.autosave.state.kind !== "idle")
@@ -155,7 +172,8 @@ export function WizardBody({ permit, tab: tabIn, startTemplate }: { permit: Perm
     <RailArrows {...railScroll} />
     </div>
     <div className="relative">
-    <nav ref={railRef} aria-label="Etapas da PT" className="no-scrollbar -mx-1 overflow-x-auto px-1 pt-1 pb-1">
+    {/* snap pela borda: a etapa encaixa pela esquerda e nenhum card para cortado no meio das letras (as setas levam às demais). */}
+    <nav ref={railRef} aria-label="Etapas da PT" className="no-scrollbar -mx-1 snap-x snap-mandatory scroll-pl-1 scroll-pr-1 overflow-x-auto px-1 pt-1 pb-1">
       {/* Every stage fits: the chips share the whole width (no empty end); more than fit: the rail scrolls (arrows). */}
       <ol className="flex w-max min-w-full items-stretch">
         {chips.map((c, i) => <Fragment key={c.key}>
@@ -164,7 +182,8 @@ export function WizardBody({ permit, tab: tabIn, startTemplate }: { permit: Perm
         </Fragment>)}
       </ol>
     </nav>
-    <RailFades edges={railScroll.edges} from="from-card" />
+    {/* Só o fade da direita: a etapa atual encosta na esquerda (sem corte), então não há card a esmaecer ali; a seta ‹ indica as anteriores. */}
+    <RailFades edges={{ left: false, right: railScroll.edges.right }} from="from-card" />
     </div>
     </div>
   )
@@ -188,7 +207,7 @@ export function WizardBody({ permit, tab: tabIn, startTemplate }: { permit: Perm
       {/* Abas sempre no topo (rascunho incluso), encostadas na base da faixa do cabeçalho. */}
       <PageHeader title={(live?.scope || d.scope.trim() || (live ? permitName(live) : "")) || "Nova PT"} meta={meta}
         actions={live ? { secondary: [{ label: "Imprimir", icon: PrinterIcon, onClick: () => print() }], menu: [{ label: "Imprimir em branco", icon: PrinterIcon, onClick: () => print(true) }, ...(canEdit && live.state === "rascunho" ? [{ label: "Excluir rascunho", icon: Trash2Icon, destructive: true, disabled: sim.serverDown, onClick: () => setDiscarding(true) }] : [])] } : undefined}
-        tabs={<TabsList className="w-full lg:w-fit">{TABS.map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList>} />
+        tabs={<TabsList className="w-full lg:w-fit">{TABS.map(([k, l, Icon]) => <TabsTrigger key={k} value={k}><Icon aria-hidden className="hidden sm:block" />{l}</TabsTrigger>)}</TabsList>} />
       {/* Before the first save only: then the model is fixed and shown once, in Dados da PT. */}
       {canEdit && !live && <ModelSwitch d={d} state={state} />}
       {sim.serverDown && <DownBanner id="wz-down" now={sim.now} note={canEdit ? DOWN_SAVE_NOTE : `Preencher, assinar, devolver e retomar voltam com o servidor.${live && !awaitsResume(live) && STOPPABLE.includes(live.state) ? " Parar continua disponível." : ""}`} />}
@@ -205,8 +224,8 @@ export function WizardBody({ permit, tab: tabIn, startTemplate }: { permit: Perm
             {ver && stages.filter((st) => railStatus(st.id) !== "futura").map((st) => <StageStep key={st.id} permit={live} ver={ver} stage={st} n={stages.indexOf(st) + 2} status={railStatus(st.id) as Exclude<StageChipStatus, "devolvida">} view={rail.find((r) => r.stage.id === st.id)} editing={false} />)}
           </AttachmentOpenContext.Provider> : <PanelCard><EmptyState icon={FileTextIcon} title="PT ainda não enviada" description="A PT completa, com todas as etapas, aparece aqui depois do envio." /></PanelCard>}</TabsContent>
           {/* Every tab in the same white card as the stages (the table inside loses its own frame). */}
-          <TabsContent value="equipe">{live?.number ? <PanelCard className="[&_.app-table]:border-0"><Team permit={live} /></PanelCard> : <PanelCard><EmptyState icon={UsersIcon} title="Sem equipe ainda" description="A equipe indicada na PT aparece aqui depois do envio." /></PanelCard>}</TabsContent>
-          <TabsContent value="historico">{live ? <PanelCard><History permit={live} /></PanelCard> : <PanelCard><EmptyState icon={ClockIcon} title="Sem histórico ainda" description="O histórico registra os eventos assim que a PT é criada." /></PanelCard>}</TabsContent>
+          <TabsContent value="equipe">{live?.number ? <PanelCard className="[&_.app-table]:border-0"><Team permit={live} /></PanelCard> : <PanelCard><EmptyState icon={UserRoundGroupIcon} title="Sem equipe ainda" description="A equipe indicada na PT aparece aqui depois do envio." /></PanelCard>}</TabsContent>
+          <TabsContent value="historico">{live ? <PanelCard><History permit={live} /></PanelCard> : <PanelCard><EmptyState icon={ClipboardClockIcon} title="Sem histórico ainda" description="O histórico registra os eventos assim que a PT é criada." /></PanelCard>}</TabsContent>
         </SidePanel>
       </Tabs>
       {/* The bar stays on every tab: Parar must always be in reach. Off Etapas, its step actions bring Etapas back. */}
