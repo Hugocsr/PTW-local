@@ -292,6 +292,8 @@
   /* Rola, mas sem barra visível (listas internas do menu e do command palette). */
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  /* O X que limpa a busca (type="search") é clicável: pede a mãozinha, como qualquer controle. */
+  input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
   /* Keyboard focus, everywhere: 2px ink + 2px white outside it, readable on any surface (WCAG 2.2 · 2.4.13).
      Zero specificity: a component's own focus style (`focus-ring`, ring on fields) wins. */
   :where(a[href], button, summary, [role="button"], [role="tab"], [role="link"], [tabindex]:not([tabindex="-1"])):focus-visible {

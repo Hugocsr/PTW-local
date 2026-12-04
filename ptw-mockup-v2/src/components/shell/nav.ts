@@ -1,4 +1,4 @@
-import { BoxIcon, LayoutGridIcon, ListTreeIcon, ScrollTextIcon, ClipboardListIcon, FileTextIcon, LibraryBigIcon, PaletteIcon, ShieldCheckIcon, CircleUserRoundIcon, UsersIcon, UsersRoundIcon, PuzzleIcon } from "lucide-react"
+import { BoxIcon, LayoutGridIcon, LayersIcon, ListTreeIcon, ScrollTextIcon, ClipboardListIcon, LibraryBigIcon, PaletteIcon, ShieldCheckIcon, CircleUserRoundIcon, UsersIcon, UsersRoundIcon, PuzzleIcon } from "lucide-react"
 import type { NavigationGroup, NavigationView } from "@/core/navigation"
 
 /**
@@ -10,7 +10,7 @@ export const NAV = {
   solicitacoes: { title: "Solicitações de PT", icon: ClipboardListIcon },
   ativos: { title: "Ativos", icon: ListTreeIcon },
   pessoas: { title: "Usuários", icon: CircleUserRoundIcon, keywords: "pessoas usuários cargos perfis grupos acesso" },
-  modelos: { title: "Modelos de PT", icon: FileTextIcon },
+  modelos: { title: "Modelos de PT", icon: LayersIcon },
   catalogos: { title: "Catálogos", icon: LibraryBigIcon, keywords: "tipos listas cargos opções" },
   auditoria: { title: "Auditoria", icon: ScrollTextIcon },
   identidade: { title: "Identidade visual", icon: PaletteIcon },

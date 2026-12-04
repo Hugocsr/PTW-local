@@ -7,7 +7,7 @@ import type { ScopeDraft } from "../useScopeDraft"
 export function modelOption(tpl: PermitTemplate, ver: TemplateVersion | undefined, state: RegistryState): ModelOption {
   const v = ver ?? tpl.versions.find((x) => x.status === "ativa")
   return {
-    id: tpl.id, name: tpl.name, version: v?.number ?? 0, holdsEquipment: v?.holdsEquipment ?? true,
+    id: tpl.id, name: tpl.name, version: v?.number ?? 0, holdsEquipment: v?.holdsEquipment ?? true, maxWindowHours: v?.maxWindowHours ?? null,
     // A kind of work that only repeats the model name says nothing new.
     workTypes: state.workTypes.filter((w) => v?.workTypeIds.includes(w.id)).map((w) => w.label).filter((l) => l.toLowerCase() !== tpl.name.toLowerCase()),
     stages: v?.stages.map((s) => ({ name: s.name, kind: s.kind ?? undefined })) ?? [],
@@ -23,8 +23,8 @@ const lostOf = (d: ScopeDraft) => {
 /** The Nova PT starts here: the model first, in a large dialog, before the wizard (the rail waits behind it). */
 export function ModelChoice({ d, state, open, onOpenChange }: { d: ScopeDraft; state: RegistryState; open: boolean; onOpenChange: (o: boolean) => void }) {
   return <ModelPickerDialog open={open} onOpenChange={onOpenChange} options={d.templates.map((t) => modelOption(t, undefined, state))}
-    title="Nova PT: qual é o trabalho?" description="O modelo define as etapas, os locais e ativos aceitos e quem assina. Dá para trocar enquanto o rascunho não é salvo."
-    confirm="Começar com este modelo" onConfirm={(id) => { d.setTemplateId(id); onOpenChange(false) }}
+    title="Escolha o modelo para começar" description="O modelo define as etapas, os locais e ativos aceitos e quem assina. Dá para trocar enquanto o rascunho não é salvo."
+    confirm="Confirmar modelo" onConfirm={(id) => { d.setTemplateId(id); onOpenChange(false) }}
     focusAfter={(ok) => document.getElementById(ok ? "wz-scope" : "wz-choose-model")} />
 }
 
