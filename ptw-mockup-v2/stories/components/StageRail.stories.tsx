@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { Fragment, useState } from "react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { MandatoryStage } from "@/components/registry/MandatoryStage"
-import { RailLine, StageChip, StageLockCorner, StageNumber } from "@/components/registry/StageChip"
+import { RailLine, RailProgress, StageChip, StageLockCorner, StageNumber } from "@/components/registry/StageChip"
 
 /**
  * Trilho de etapas do modelo de PT (aba Etapas, `@/components/registry/StageChip`). Um cartão por etapa,
@@ -60,4 +60,59 @@ export const CabecalhoDaEtapaFixa: Story = {
       <MandatoryStage kind="dados" name="Escopo" className="max-sm:w-full sm:ml-auto" />
     </header>
   ),
+}
+
+/**
+ * O trilho de uma PT (Nova PT e página da PT): cada etapa diz o estado em palavras e ícone, nunca só cor.
+ * Concluída leva ✓ verde; "Não feita" leva o traço; a futura fica apagada; tracejada é a que ainda não abre
+ * (o Escopo precisa estar completo antes).
+ */
+export const TrilhoDaPT: Story = {
+  name: "Trilho da PT (estados)",
+  parameters: { controls: { disable: true } },
+  render: function Render() {
+    const [on, setOn] = useState(2)
+    const chips = [
+      { name: "Escopo", meta: "Concluída", status: "feita" as const },
+      { name: "Solicitação", meta: "Concluída", status: "feita" as const },
+      { name: "Emissão", meta: "Sua vez", status: "atual" as const },
+      { name: "Bloqueio", meta: "Não feita", status: "pulada" as const },
+      { name: "Aceite da área", meta: "Ainda não chegou", status: "futura" as const },
+    ]
+    return (
+      <ol className="flex min-w-max items-stretch">
+        {chips.map((c, i) => (
+          <Fragment key={c.name}>
+            {i > 0 && <RailLine done={c.status === "feita" && chips[i - 1].status === "feita"} />}
+            <StageChip n={i + 1} name={c.name} meta={c.meta} status={c.status} on={on === i} onClick={() => setOn(i)} />
+          </Fragment>
+        ))}
+      </ol>
+    )
+  },
+}
+
+/** Escopo ainda incompleto: as etapas seguintes aparecem, tracejadas, e não abrem. */
+export const TrilhoBloqueado: Story = {
+  name: "Trilho da PT com o Escopo incompleto",
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <ol className="flex min-w-max items-stretch">
+      <StageChip n={1} name="Escopo" meta="Em preenchimento" status="atual" on onClick={() => {}} />
+      <RailLine />
+      <StageChip n={2} name="Solicitação" meta="Conclua o Escopo" status="futura" disabled on={false} onClick={() => {}} />
+      <RailLine />
+      <StageChip n={3} name="Emissão" meta="Conclua o Escopo" status="futura" disabled on={false} onClick={() => {}} />
+    </ol>
+  ),
+}
+
+/** Acima do trilho da PT: em que etapa ela está, de quantas, e quantas já foram concluídas. */
+export const Progresso: Story = {
+  name: "Progresso do trilho",
+  render: () => <div className="flex flex-col gap-3">
+    <RailProgress n={3} total={6} done={2} current="Emissão" />
+    <RailProgress n={1} total={6} done={0} current="Escopo" />
+    <RailProgress n={6} total={6} done={6} />
+  </div>,
 }

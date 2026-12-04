@@ -19,6 +19,7 @@ import { isUndoing, settled, type Cell, type DataPort, type SessionState } from 
 import { setDemoBrandOverride } from "../brand"
 import { assetLocal, auditFacetsOf, auditPageOf, auditRows, boardLocal, pageOf } from "./query"
 import { registryStep } from "./registry"
+import { memoryDrafts } from "./drafts"
 
 /** A value with listeners. Setting the very same value tells nobody. */
 export interface Box<T> extends Cell<T> { set(next: T): void }
@@ -190,6 +191,7 @@ export function createMemoryPort(scenario: Scenario, { tz = DEFAULT_TZ, onReset 
         return ok ? attachment : null
       },
       urlOf: (sha) => permits.get().blobs[sha]?.url,
+      ...memoryDrafts({ session, permits, registry, record, ctx, unit }),
       load: async (key) => permits.get().permits.find((p) => p.id === key || p.number === key) ?? null,
     },
 

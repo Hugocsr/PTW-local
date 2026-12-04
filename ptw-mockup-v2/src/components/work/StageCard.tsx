@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { sectionStatus, type FormAnswers, type ItemAnswer } from "@/core/form"
 import { joinWhens } from "@/core/formLayout"
 import type { FormSection, Stage } from "@/registry/types"
-import { FormAnswersView, FormFill, FormSectionHeader, useFormContext } from "../registry/FormFill"
+import { FormAnswersView, FormFill, FormSectionHeader, SECTION_BLOCK, useFormContext } from "../registry/FormFill"
 
 /** `pulada`: left unsigned because the area is being handed back (core `handBackStage`). */
 export type StageCardStatus = "feita" | "atual" | "futura" | "pulada"
@@ -76,9 +76,9 @@ export function StageCard({ n, stage, stages, sections, answers, status, turn, e
               <FormFill form={form} stages={stages} stageId={stage.id} answers={answers} actor={actor} onChange={onAnswer} />
             </div>
           )}
-          <section className="flex min-w-0 flex-col gap-4" aria-labelledby={`pf-${stage.id}-sig`}>
+          <section className="flex min-w-0 flex-col gap-6" aria-labelledby={`pf-${stage.id}-sig`}>
             {sections.length > 0 && <FormSectionHeader id={`pf-${stage.id}-sig`} title={t("stage.signatures")} />}
-            {typeof signatures === "function" ? signatures(gate) : signatures}
+            <div className={cn("min-w-0", sections.length > 0 && SECTION_BLOCK)}>{typeof signatures === "function" ? signatures(gate) : signatures}</div>
           </section>
         </>
       ) : (
@@ -99,9 +99,9 @@ export function StageCard({ n, stage, stages, sections, answers, status, turn, e
         <div className="min-w-0"><FormAnswersView form={form} stages={stages} answers={answers} showStage={false} /></div>
       )}
 
-      <section className="flex min-w-0 flex-col gap-4" aria-labelledby={`pf-${stage.id}-sig`}>
+      <section className="flex min-w-0 flex-col gap-6" aria-labelledby={`pf-${stage.id}-sig`}>
         {sections.length > 0 && <FormSectionHeader id={`pf-${stage.id}-sig`} title={t("stage.signatures")} />}
-        {typeof signatures === "function" ? signatures(gate) : signatures}
+        <div className={cn("min-w-0", sections.length > 0 && SECTION_BLOCK)}>{typeof signatures === "function" ? signatures(gate) : signatures}</div>
       </section>
       </div>
       ))}

@@ -33,7 +33,7 @@ export function ElectricalPanel({ permit, ver, form }: { permit: Permit; ver: Te
   const issuerSlots = ver.stages.filter((s) => s.kind === "emissao").flatMap((s) => s.slots.map((sl) => sl.id))
   const issuer = signatures.some((s) => s.permitId === permit.id && s.rev === permit.revision && !s.voidedAt && s.personId === sim.personId && issuerSlots.includes(s.slotId))
   const can = newer && issuer && ["emitida", "ativa", "suspensa", "expirada"].includes(permit.state)
-  return <section className="flex min-w-0 flex-col gap-2 border-t pt-3" aria-label={t("electrical.controlsAria")}>
+  return <section data-electrical tabIndex={-1} className="flex min-w-0 flex-col gap-2 border-t pt-3" aria-label={t("electrical.controlsAria")}>
     <h3 className="type-section">{newer ? t("electrical.title2027") : t("electrical.titleCurrent")}</h3>
     <p className="type-meta text-muted-foreground">{newer ? t("electrical.ref2027") : t("electrical.refCurrent")}</p>
     {shift && <p className="type-meta">{t("electrical.shift", { start: dmHms(shift.start, tz), end: dmHms(shift.end, tz) })}</p>}

@@ -11,7 +11,7 @@ const dm = (iso: string) => dmHms(iso).slice(0, 5)
 const hm = hms
 
 /** "06/11 08:00:00–17:00:00" (local to the unit), or both dates when the window crosses midnight. */
-export function fmtWindow(p: Permit) {
+export function fmtWindow(p: Pick<Permit, "windowStart" | "windowEnd">) {
   return dayOf(p.windowStart) === dayOf(p.windowEnd)
     ? `${dm(p.windowStart)} ${hm(p.windowStart)}–${hm(p.windowEnd)}`
     : `${dm(p.windowStart)} ${hm(p.windowStart)} – ${dm(p.windowEnd)} ${hm(p.windowEnd)}`

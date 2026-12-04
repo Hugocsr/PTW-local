@@ -136,7 +136,7 @@ Sistema de Permissão de Trabalho (PT) para uma planta, rodando localmente, sem 
 
 - `PermitDetailView`: dados em cima (largura inteira, 2 colunas em `md`, 3 em `lg`), depois estado (esquerda) e cartão "Próxima ação" (direita). No celular: estado → ações → dados. A ordem do DOM é sempre estado → ações → dados; só `md:order-first` sobe os dados.
 - O espaço da barra fixa "Parar o trabalho" (celular) vem de `max-md:has-[[data-stop-bar]]:pb-20` na `Page`; não coloque espaçador dentro da faixa.
-- Modo demonstração não cria rascunho (a memória não tem `permits.create`): para ver a PT em rascunho use a API.
+- Modo demonstração cria, altera e exclui rascunho (`data/memory/drafts.ts`, com auditoria e as mesmas recusas: PTW04, PTW05, PTW08, PTW15, PTW17).
 
 ## SPEC 025 · Status da PT (01/12/2026)
 

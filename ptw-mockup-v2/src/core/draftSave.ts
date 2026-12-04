@@ -46,13 +46,21 @@ export interface SaveState {
 }
 
 /** The indicator beside the title. Short: it is read in passing. */
+/** "Só o solicitante: só o solicitante altera o rascunho" → the detail alone, when it repeats the title. */
+export function unrepeated(message: string): string {
+  const i = message.indexOf(": ")
+  if (i <= 0) return message
+  const head = message.slice(0, i).toLocaleLowerCase("pt-BR"), rest = message.slice(i + 2)
+  return rest.toLocaleLowerCase("pt-BR").startsWith(head) ? rest : message
+}
+
 export function saveLabel(s: SaveState, missing = ""): string {
   switch (s.kind) {
     case "waiting": return "Alterações pendentes…"
     case "saving": return "Salvando…"
     case "saved": return s.at ? `Salvo às ${s.at}` : "Salvo"
     case "offline": return "Sem conexão com o servidor: alterações não salvas"
-    case "error": return s.message ? `Não foi possível salvar: ${s.message}` : "Não foi possível salvar"
+    case "error": return s.message ? `Não foi possível salvar: ${unrepeated(s.message)}` : "Não foi possível salvar"
     case "blocked": return s.message ?? "Corrija os campos para salvar"
     case "incomplete": return missing ? `Escolha ${missing} para o rascunho começar a ser salvo` : "Rascunho ainda não salvo"
     default: return ""

@@ -21,6 +21,7 @@ import { dashboardTab, legacyDashboardHash } from "@/core/dashboard"
 import { useMyWork } from "@/components/work/useMyWork"
 import { mustActCount } from "@/core/myWork"
 import { PermitDetailView } from "@/components/work/PermitDetailView"
+import { PermitWizardView } from "@/components/work/PermitWizard"
 import { SimControl } from "@/components/work/SimControl"
 import { CommandPalette } from "@/components/shell/CommandPalette"
 import { LanguageToggle } from "@/components/shell/LanguageToggle"
@@ -59,12 +60,15 @@ const VIEWS = {
  * open), `#pessoas/<id>`; `#ativo/<id>` and `#local/<id>` are the full page of one asset or place
  * (relations, people, history), opened from Gestão de Ativos.
  */
-type Route = { view: ViewKey | "empresa"; permitId?: string; tab?: string; recordId?: string; newPermit?: boolean; page?: "ativo" | "local" }
+/** `wizard`: the PT as one wizard, under review beside the current pages (`#nova-pt-v2`, `#pt-v2/<id>`; local, temporary). */
+type Route = { view: ViewKey | "empresa"; permitId?: string; tab?: string; recordId?: string; newPermit?: boolean; page?: "ativo" | "local"; wizard?: boolean }
 /** Old names: Locais is part of Gestão de Ativos (SGI). Minha área, Pendências, Campo and Desabilitados are the Dashboard (SPEC 001, legacyDashboardHash). */
 const ALIAS: Record<string, string> = { locais: "ativos", usuarios: "pessoas" }
 const fromHash = (): Route => {
   const [head, id, tab] = window.location.hash.slice(1).split("/")
   // SPEC 014: the form names the draft it created (`#nova-pt/<id>`); opening that address (reload, link) goes to the draft.
+  if (head === "nova-pt-v2") return { view: "solicitacoes", newPermit: true, wizard: true }
+  if (head === "pt-v2" && id) return { view: "solicitacoes", permitId: id, wizard: true, tab }
   if (head === "nova-pt") return id ? { view: "solicitacoes", permitId: id, tab: "etapas" } : { view: "solicitacoes", newPermit: true }
   if (head === "pt" && id) return { view: "solicitacoes", permitId: id, tab: tab ?? "etapas" }
   // SPEC 014: "#solicitacoes/rascunhos" opens the list on the person's drafts.
@@ -93,7 +97,7 @@ const fromHash = (): Route => {
   return { view: key in VIEWS ? (key as ViewKey) : "dashboard" }
 }
 /** The one spelling of a route; unknown, aliased or over-long hashes are rewritten to it. */
-const canonical = (r: Route) => r.newPermit ? "nova-pt" : r.page && r.recordId ? `${r.page}/${r.recordId}` : r.recordId ? `${r.view}/${r.recordId}${r.view === "modelos" && r.tab ? `/${r.tab}` : ""}` : r.permitId ? `pt/${r.permitId}/${r.tab ?? "etapas"}` : r.view === "dashboard" && r.tab ? `dashboard/${r.tab}` : (r.view === "auditoria" || r.view === "grupos" || r.view === "perfis" || r.view === "catalogos" || r.view === "solicitacoes") && r.tab ? `${r.view}/${r.tab}` : r.view
+const canonical = (r: Route) => r.wizard ? (r.permitId ? `pt-v2/${r.permitId}${r.tab ? `/${r.tab}` : ""}` : "nova-pt-v2") : r.newPermit ? "nova-pt" : r.page && r.recordId ? `${r.page}/${r.recordId}` : r.recordId ? `${r.view}/${r.recordId}${r.view === "modelos" && r.tab ? `/${r.tab}` : ""}` : r.permitId ? `pt/${r.permitId}/${r.tab ?? "etapas"}` : r.view === "dashboard" && r.tab ? `dashboard/${r.tab}` : (r.view === "auditoria" || r.view === "grupos" || r.view === "perfis" || r.view === "catalogos" || r.view === "solicitacoes") && r.tab ? `${r.view}/${r.tab}` : r.view
 const normalize = (): Route => {
   const r = fromHash()
   const want = `#${canonical(r)}`
@@ -234,13 +238,14 @@ function Shell() {
         {/* Padding only: each screen owns its frame through <Page> (72rem, shell/Page.tsx). */}
         <main id="workspace-content" tabIndex={-1} className="flex w-full min-w-0 flex-col gap-4 px-4 pt-5 pb-8 outline-none md:px-6 md:pt-6 lg:px-8">
           <Suspense fallback={<p className="type-meta" role="status">Carregando…</p>}>
-            {!routeAllowed ? <Page><PageHeader title="Acesso não disponível" /><p className="type-body">Sua conta não tem acesso a esta tela.</p><a href="#dashboard" className="type-body underline underline-offset-2">Voltar para o Dashboard</a></Page> : route.newPermit ? <NewPermitView /> : route.permitId ? <PermitDetailView id={route.permitId} tab={route.tab ?? "etapas"} /> : route.recordId ? (route.page === "ativo" ? <AssetDetailView id={route.recordId} /> : route.page === "local" ? <LocationDetailView id={route.recordId} /> : route.view === "pessoas" ? <PersonDetailView id={route.recordId} /> : route.view === "modelos" ? <TemplatesView recordId={route.recordId} versionId={route.tab} /> : <AssetManagementView recordId={route.recordId} />) : route.view === "dashboard" ? <DashboardView tab={route.tab} /> : route.view === "solicitacoes" ? <QuadroView segment={route.tab} /> : route.view === "auditoria" ? <AuditView key={route.tab ?? ""} permitFilter={route.tab?.slice(3)} /> : route.view === "grupos" ? <GroupsView tab={route.tab} /> : route.view === "perfis" ? <ProfilesView tab={route.tab} /> : route.view === "catalogos" ? <CatalogsView tab={route.tab} /> : <View />}
+            {!routeAllowed ? <Page><PageHeader title="Acesso não disponível" /><p className="type-body">Sua conta não tem acesso a esta tela.</p><a href="#dashboard" className="type-body underline underline-offset-2">Voltar para o Dashboard</a></Page> : route.wizard ? <PermitWizardView key={route.permitId ?? "new"} id={route.permitId} tab={route.tab} /> : route.newPermit ? <NewPermitView /> : route.permitId ? <PermitDetailView id={route.permitId} tab={route.tab ?? "etapas"} /> : route.recordId ? (route.page === "ativo" ? <AssetDetailView id={route.recordId} /> : route.page === "local" ? <LocationDetailView id={route.recordId} /> : route.view === "pessoas" ? <PersonDetailView id={route.recordId} /> : route.view === "modelos" ? <TemplatesView recordId={route.recordId} versionId={route.tab} /> : <AssetManagementView recordId={route.recordId} />) : route.view === "dashboard" ? <DashboardView tab={route.tab} /> : route.view === "solicitacoes" ? <QuadroView segment={route.tab} /> : route.view === "auditoria" ? <AuditView key={route.tab ?? ""} permitFilter={route.tab?.slice(3)} /> : route.view === "grupos" ? <GroupsView tab={route.tab} /> : route.view === "perfis" ? <ProfilesView tab={route.tab} /> : route.view === "catalogos" ? <CatalogsView tab={route.tab} /> : <View />}
           </Suspense>
         </main>
         {!demo && <ResourceFooter />}
       </SidebarInset>
       {/* Toast sempre no canto inferior direito (lugar mais comum), no celular e no computador: um só lugar para o "Desfazer". */}
-      <Toaster position="bottom-right" />
+      {/* Above the fixed action bar (it holds the button the message is about). */}
+      <Toaster position="bottom-right" offset={{ bottom: 96 }} mobileOffset={{ bottom: 152 }} />
     </SidebarProvider>
   )
 }

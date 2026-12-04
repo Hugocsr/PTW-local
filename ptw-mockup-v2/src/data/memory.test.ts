@@ -365,3 +365,27 @@ describe("consultas em memória = DataTable de hoje (cenário exemplo)", () => {
     expect(port.queries.changed.get()).toBe(0)
   })
 })
+
+describe("memory drafts (local demo): a Nova PT can be followed from the first field", () => {
+  it("creates, updates and discards a draft of the session's person", async () => {
+    const port = createMemoryPort(exemplo)
+    const tpl = exemplo.registry.templates.find((t) => t.versions.some((v) => v.status === "ativa"))!
+    const s = port.session.get()
+    const made = await port.permits.create!({ templateId: tpl.id, locationId: "l", assetIds: [], team: {}, windowStart: s.now, windowEnd: s.now, scope: "Teste" })
+    expect("code" in made).toBe(false)
+    const p = made as Permit
+    expect(p).toMatchObject({ state: "rascunho", number: null, authorId: s.personId, revision: 1 })
+    const upd = await port.permits.updateDraft!(p.id, { locationId: "l", assetIds: [], team: {}, windowStart: s.now, windowEnd: s.now, scope: "Outro" })
+    expect((upd as Permit).scope).toBe("Outro")
+    expect(await port.permits.discard!(p.id, "Rascunho excluído pelo solicitante")).toBeNull()
+    expect(port.permits.get().permits.find((x) => x.id === p.id)?.state).toBe("cancelada")
+    // Every write is in the audit log (Histórico), and the chain stays whole.
+    const mine = port.audit.get().filter((e) => e.entityId === p.id || (e.data as { para?: { permit_id?: string } }).para?.permit_id === p.id)
+    expect(mine.length).toBeGreaterThanOrEqual(3)
+    expect((await port.audit.verify()).ok).toBe(true)
+    // Someone else cannot touch it (SPEC 014).
+    port.session.setPerson(exemplo.registry.people.find((x) => x.id !== s.personId)!.id)
+    expect(await port.permits.updateDraft!(p.id, { locationId: "l", assetIds: [], team: {}, windowStart: s.now, windowEnd: s.now, scope: "x" })).toMatchObject({ code: "PTW17" })
+    expect(port.audit.get().at(-1)).toMatchObject({ ok: false })
+  })
+})

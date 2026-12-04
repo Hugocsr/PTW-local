@@ -183,9 +183,10 @@ export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions,
           : <Button variant="ghost" className={backCls} onClick={back.onClick}>{backBody}</Button>)}
         {/* Celular: título (com a tag inline) em cima, ações numa linha própria embaixo. Do md pra cima,
             lado a lado com as ações à direita. */}
-        <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:gap-6">
+        {/* Only a menu (no primary): it stays on the title's line, never alone on a row of its own. */}
+        <div className={cn("flex min-w-0 gap-3 md:flex-row md:items-start md:gap-6", primary ? "flex-col" : "flex-row items-start")}>
           {/* Ícone + bloco de texto (título e subtítulo): o ícone centraliza no bloco inteiro. */}
-          <div className="flex min-w-0 items-center gap-3 md:flex-1">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             {Icon && (
               <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary max-sm:hidden">
                 <Icon className="size-5" />
@@ -202,7 +203,7 @@ export function PageHeader({ back, icon: Icon, title, meta, titleBadge, actions,
           {(primary || secondary.length > 0 || menu.length > 0) && (
             // Celular: a linha de ações vai de ponta a ponta e o botão primário estica; do md pra cima
             // ela encolhe ao conteúdo, à direita do título.
-            <div className="flex items-center gap-2 max-md:w-full md:shrink-0">
+            <div className={cn("flex shrink-0 items-center gap-2", primary && "max-md:w-full")}>
               {secondary.map((a) => <ActionButton key={a.label} a={a} variant="secondary" className="max-lg:hidden" />)}
               {(secondary.length > 0 || menu.length > 0) && <MoreMenu secondary={secondary} menu={menu} />}
               {primary && <ActionButton a={primary} variant="default" className="max-md:flex-1" />}
@@ -262,7 +263,7 @@ export function PropertyList({ items, className, flow }: { items: { label: strin
   if (flow) return (
     <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]", className)}>
       {items.map((r) => (
-        <div key={r.label} className={cn("flex min-w-0 flex-col gap-1", r.wide && "col-span-full border-b border-border pb-4")}>
+        <div key={r.label} className={cn("flex min-w-0 flex-col gap-1", r.wide && "col-span-full border-b border-border pb-4 last:border-b-0 last:pb-0")}>
           <dt className="type-label">{r.label}</dt>
           {/* min-h + items-center para os valores com ícone (Origem, Criada em) alinharem com os de texto puro na mesma linha. */}
           <dd className="flex min-h-5 min-w-0 items-center break-words type-body">{r.value}</dd>
@@ -298,7 +299,7 @@ export function PropertyList({ items, className, flow }: { items: { label: strin
  */
 /** A card of the side panel (facts, readiness): white, border, 24 px inside, rounded 16. One look for every panel card. */
 export function PanelCard({ children, className, ...rest }: React.ComponentProps<"div">) {
-  return <div {...rest} className={cn("flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-6 shadow-elev-2", className)}>{children}</div>
+  return <div data-slot="panel-card" {...rest} className={cn("flex min-w-0 flex-col gap-6 rounded-2xl border bg-card p-6 shadow-elev-2", className)}>{children}</div>
 }
 
 export function SidePanel({ label, actions, properties, children, panelWidth = "20rem", below, fitMain }: {
@@ -329,7 +330,8 @@ export function SidePanel({ label, actions, properties, children, panelWidth = "
               <aside aria-label={label} className="shrink-0">
                 <PanelCard>
                   {actions}
-                  {properties && <div className={cn(actions && "border-t pt-4")}>{properties}</div>}
+                  {/* empty:hidden: a facts block that renders nothing leaves no divider behind. */}
+                  {properties && <div className={cn("empty:hidden", actions && "border-t pt-4")}>{properties}</div>}
                 </PanelCard>
               </aside>
             )}
@@ -337,7 +339,7 @@ export function SidePanel({ label, actions, properties, children, panelWidth = "
           </div>
         </div>
       )}
-      <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">{children}</div>
+      <div data-slot="side-panel-main" className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">{children}</div>
     </div>
   )
 }
